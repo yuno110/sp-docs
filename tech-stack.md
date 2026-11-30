@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v44
-updated: 2026-11-26
+version: v45
+updated: 2026-11-30
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -506,6 +506,7 @@ account-cleanup:
 | `spring.mail.username`·`password` | **비밀값** | `application.yml` 에 기본값을 두지 않는다(§4.3). **운영 프로파일은 둘 다 있어야 한다** — 비었거나 미해석 `${…}` 리터럴이면 기동이 실패한다. 로컬은 Mailpit 이 인증을 받지 않으므로 `application-local.yml` 이 둘 다 빈 값으로 준다(§4.7.1). **하나만 있으면 어느 프로파일이든 기동이 실패한다** |
 | SMTP 타임아웃 | 정본 값 | 연결 5초, 읽기 10초, 쓰기 10초. **JavaMail 의 기본은 무한 대기다** — 없으면 SMTP 가 응답하지 않을 때 발송 스레드가 영영 묶인다. 2026-11-20 I-09(`D-26`): 연결은 받고 아무것도 보내지 않는 SMTP 에서 발송 하나가 읽기 타임아웃 10초에 끊겼다. 연결 타임아웃(SYN 에 답하지 않는 경우)은 재지 않았다 |
 | 암호화 연결 | 정본 값 | **운영 프로파일은 STARTTLS 를 필수로 하거나 SMTPS 로 연결한다**(예: `mail.smtp.starttls.required: true`). 어느 쪽인지는 SMTP 제공자가 정한다. 로컬 Mailpit 은 평문이다 |
+| `spring.mail.properties.mail.debug` | 정본 값 | **운영 프로파일에서 참이면 기동이 실패한다**(2026-11-27 `D-33`, 사용자 결정). Angus 는 그 Session 속성이 켜지면 SMTP 대화를 logback 밖 — Session 의 디버그 출력, 주지 않으면 표준 출력 — 에 직접 써, 운영의 INFO 문턱([conventions.md §8.2](conventions.md))이 닿지 않는다. 참의 판정은 Angus 와 같다(`Boolean.parseBoolean`). 검사는 메일의 기동 가드(`MailStartupGuard`)가 한다. 로컬·테스트에서는 막지 않는다 |
 | `mail.from` | **정책값** | 보내는 주소. 기본값이 없다 |
 | `mail.frontend-base-url` | **정책값** | 링크의 기준 주소(예: 화면의 오리진). 기본값이 없고 비었거나 `${…}` 이거나 `http`·`https` 의 절대 URL 이 아니면 기동이 실패한다. **요청의 `Host` 로 대신하지 않는다**([security.md §12](security.md)) |
 | `mail.executor.issue.queue-capacity` | 편의값 | 발급 작업(계정 찾기·발송 상한·토큰 넣기 — DB 일만)의 대기열 상한. 넘으면 버리고 WARN([requirements/member.md §11.5](requirements/member.md)). 보내지 않을 요청(없는 이메일의 재설정·재발송 등)도 한 칸을 쓴다. **100 은 앞 판의 한 대기열 값을 그대로 둔 것이다** — 발급 작업은 SMTP 를 기다리지 않아 DB 의 속도로 빠지므로, 2026-11-20 I-09 가 한 대기열을 채운 요청 속도로는 차지 않을 것으로 본다(추정 — 나눈 뒤 그 조건으로는 재지 않았다. 2026-11-24 I-14 의 관련 관측은 둘이다: 대기열 2칸의 측정에서 발송 스레드가 SMTP 에 붙잡힌 지 0.27초 만에 대상 계정의 새 토큰 행이 생겼고, 운영값 100 에서 재설정 요청·재발송의 응답 시간을 재는 동안(요청 간격 20ms·300ms) 버림 WARN 이 0 이었다 — `D-29`) |
@@ -537,10 +538,11 @@ account-cleanup:
 
 ### 4.8 서비스의 logback 설정 파일
 
-**2026-11-24 `D-31` 이 서비스마다 같은 요건으로 정했다.** 앞 판은 board 의 요건으로 §4.5 에 있었다(2026-11-20 `D-25`). 서비스는 `src/main/resources/logback-spring.xml` 을 갖는다 — [conventions.md §8.1](conventions.md)의 필터를 두는 자리다. 무엇을 버리고 왜인지, 서비스마다 어느 제약 이름을 맞추는지는 그 절이 갖는다. 요건:
+**2026-11-24 `D-31` 이 서비스마다 같은 요건으로 정했다.** 앞 판은 board 의 요건으로 §4.5 에 있었다(2026-11-20 `D-25`). 서비스는 `src/main/resources/logback-spring.xml` 을 갖는다 — [conventions.md §8.1](conventions.md)의 필터를 두는 자리다. 무엇을 버리고 왜인지, 서비스마다 어느 제약 이름을 맞추는지는 그 절이 갖는다. **운영 프로파일의 INFO 문턱도 이 파일에 둔다**(2026-11-27 `D-33`) — 무엇을 버리고 왜인지는 [conventions.md §8.2](conventions.md)가 갖는다. 요건:
 
-- **Boot 의 기본 출력을 바꾸지 않는다** — Boot 의 `defaults.xml`·`console-appender.xml` 을 포함하고 루트(INFO)에 콘솔만 단다. `base.xml` 을 포함하지 않는다 — 그 파일은 파일 appender 를 함께 달아, 설정 파일이 없을 때는 없던 파일 출력(`LOG_FILE` 이 없으면 임시 디렉터리의 `spring.log`)이 생긴다(spring-boot 3.5.16 의 `base.xml` 읽기). `logging.level.*` 속성(예: 운영의 SQL·바인드 로거)은 그대로 적용된다(Boot 의 동작 — 서비스마다 `ProdProfileTest` 가 그 두 로거에 걸린 수준으로 확인한다. board 는 B-26 이, auth·member 는 2026-11-25 AU-25·M-17 이 더했다). `logging.file.name`·`logging.file.path`·`logging.structured.format.console` 은 이 파일이 있으면 적용되지 않으므로, 그 속성을 쓰려면 이 파일을 함께 고친다(2026-11-24 코드 읽기 — 서비스마다 커밋된 설정에 없다)
-- **`<springProfile>` 로 가르지 않는다.** 필터는 모든 프로파일에 같다 — 테스트 프로파일도 이 파일을 읽는다
+- **Boot 의 기본 출력을 바꾸지 않는다** — Boot 의 `defaults.xml`·`console-appender.xml` 을 포함하고 루트(INFO)에 콘솔만 단다. `base.xml` 을 포함하지 않는다 — 그 파일은 파일 appender 를 함께 달아, 설정 파일이 없을 때는 없던 파일 출력(`LOG_FILE` 이 없으면 임시 디렉터리의 `spring.log`)이 생긴다(spring-boot 3.5.16 의 `base.xml` 읽기). `logging.level.*` 속성(예: 운영의 SQL·바인드 로거)은 그대로 적용된다(Boot 의 동작 — 서비스마다 `ProdProfileTest` 가 그 두 로거에 걸린 수준으로 확인한다. board 는 B-26 이, auth·member 는 2026-11-25 AU-25·M-17 이 더했다) — 운영 프로파일에서는 DEBUG·TRACE 로 둔 수준이 출력을 내지 않는다(아래 운영 블록). `logging.file.name`·`logging.file.path`·`logging.structured.format.console` 은 이 파일이 있으면 적용되지 않으므로, 그 속성을 쓰려면 이 파일을 함께 고친다(2026-11-24 코드 읽기 — 서비스마다 커밋된 설정에 없다)
+- **[conventions.md §8.1](conventions.md)의 필터는 `<springProfile>` 로 가르지 않는다.** 모든 프로파일에 같다 — 테스트 프로파일도 이 파일을 읽는다
+- **운영 블록(`<springProfile name="prod">`)에는 INFO 문턱(`InfoThresholdLogFilter`) 하나만 둔다**([conventions.md §8.2](conventions.md)). appender·로거 수준·UNIQUE 충돌의 필터를 블록에 넣지 않는다 — 운영과 로컬의 출력이 문턱 말고는 갈리지 않게 한다. 앞 판은 「**`<springProfile>` 로 가르지 않는다.** 필터는 모든 프로파일에 같다」 였다(`D-25` 가 §4.5 에 쓰고 `D-31` 이 이 절로 옮겼다)
 - 의존성을 더하지 않는다 — logback 은 Boot 의 기본 로깅이다
 
 **auth·member 는 2026-11-25 부터 이 파일을 갖는다** — AU-25(sp-auth `c1c53cc`)·M-17(sp-member `c1d6fd6`)이 더했다([plan/phase2-auth-member.md](plan/phase2-auth-member.md), `D-32`).

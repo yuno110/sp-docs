@@ -2,8 +2,8 @@
 title: 코드 컨벤션
 type: spec
 status: rule
-version: v32
-updated: 2026-11-26
+version: v33
+updated: 2026-11-30
 read_when: "코드를 작성하거나 리뷰할 때. 패키지를 새로 만들 때"
 related: [tech-stack.md, adr/0007-shared-code-policy.md, process/dev-workflow.md]
 ---
@@ -205,7 +205,7 @@ public class PostService {
 
 > 0007의 재검토 조건("서비스가 3개째가 될 때")은 auth 분리로 **이미 발동했고, 재검토 결과 복제를 유지하기로 했다.** 결론은 0007에 기록되어 있다. 복제본이 3벌이 되므로 형식 일치 확인이 2자 비교에서 3자 비교가 된다([plan/integration.md](plan/integration.md) I-04).
 
-### 7.1 복제 대상 (약 75줄)
+### 7.1 복제 대상
 
 | 항목 | 정본 |
 | --- | --- |
@@ -213,8 +213,11 @@ public class PostService {
 | `PageResponse` | [api-contract.md §7.1](api-contract.md) |
 | `BaseTimeEntity` | [domain-model.md §1.1](domain-model.md) |
 | `BusinessException` | 이 문서 §6 |
+| `InfoThresholdLogFilter`·`LoggingStartupGuard` — 운영 프로파일의 INFO 문턱과 그 기동 가드(2026-11-27 `D-33`) | 이 문서 §8.2 |
 
 복제본 파일 상단에 정본 위치를 주석으로 남긴다.
+
+> 앞 판의 머리는 「복제 대상 (약 75줄)」 이었다. `D-33` 이 로깅의 두 클래스를 더해 그 양이 맞지 않아 뺐다. 복제량에 걸린 재검토 조건은 [adr/0007](adr/0007-shared-code-policy.md)에 있다 — 두 클래스를 더한 뒤 그 조건에 닿는지는 코드가 생긴 뒤에 센다.
 
 ```java
 // 정본: sp-docs/api-contract.md §7
@@ -234,6 +237,7 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) { }
 
 - 비밀번호·토큰·개인키를 로그에 남기지 않는다
 - 로컬 프로파일만 SQL 로그를 켠다. 운영은 끈다
+- 운영 프로파일은 INFO 미만의 로그를 내지 않는다 — 문턱과 기동 가드(§8.2)
 
 ### 8.1 정상 경합의 UNIQUE 충돌이 남기는 Hibernate 로그
 
@@ -255,13 +259,13 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) { }
 | **WARN 줄은 그대로 둔다** | 제약 이름이 없어 그 줄만으로는 어느 충돌인지 가를 수 없다 — 거르면 다른 제약의 WARN 도 함께 사라진다. 중복 값이 실리지 않고 ERROR 경보가 아니다. **충돌의 빈도를 로그에서 세는 흔적이 이 줄이다** |
 | **로거의 수준을 바꾸지 않는다** | 그 로거는 Hibernate 가 변환하는 모든 SQL 오류를 남긴다. 게다가 ERROR 가 꺼져 있으면 WARN 줄도 남기지 않는다(Hibernate 6.6 의 `logExceptions` 코드 읽기) — 수준을 내리면 진짜 제약 위반과 다른 SQL 오류가 흔적 없이 조용해진다 |
 | **버린다. 수준을 낮춰 다시 남기지 않고, 잡는 코드도 로그를 더하지 않는다** | 버리는 것은 실패가 아니라 앱이 정본의 응답으로 바꾼 충돌을 프레임워크가 한 번 더 보고한 줄이다. 흔적은 위 WARN 이 남긴다. 같은 제약의 충돌이라도 코드가 잡지 않은 경로에서 나면 예외가 §6.1 의 마지막 그물에 닿아 핸들러가 ERROR 를 남긴다 — 실패는 그 줄로 드러난다([../AGENTS.md](AGENTS.md) 불변식 9) |
-| **필터는 logback 의 컨텍스트 수준 필터(TurboFilter)이고 서비스의 `logback-spring.xml` 에 둔다.** 프로파일을 가리지 않는다 | 모든 appender 에 함께 걸린다. 프로파일마다 다르면 로컬에서 본 로그와 운영의 경보가 갈린다. 설정 파일의 요건은 [tech-stack.md §4.8](tech-stack.md). 필터 클래스는 서비스마다 각자 쓴다(§7.2) |
+| **필터는 logback 의 컨텍스트 수준 필터(TurboFilter)이고 서비스의 `logback-spring.xml` 에 둔다.** 프로파일을 가리지 않는다 | 모든 appender 에 함께 걸린다. 프로파일마다 다르면 로컬에서 본 로그와 운영의 경보가 갈린다. 설정 파일의 요건은 [tech-stack.md §4.8](tech-stack.md). 필터 클래스는 서비스마다 각자 쓴다(§7.2). 운영 프로파일에만 거는 INFO 문턱은 이 필터와 따로다(§8.2) |
 
 **409 로 응답하는 충돌도 넣는다**(2026-11-24 `D-31`, 사용자 결정). 코드가 잡아 정본이 정한 응답으로 바꾸므로 실패가 아니고, 그 응답에 맞는 줄은 핸들러가 남기는 클라이언트 오류의 WARN 이다(§6.1 의 「로그 수준을 가른다」). 프레임워크의 ERROR 가 그 위에 남으면 흔한 가입·닉네임 경합이 ERROR 경보가 된다. 그 ERROR 줄에는 이메일·닉네임이 중복 값으로 실린다(2026-11-25 I-15 의 기준선 — 위 「무엇이 남나」, 아래 문단). 충돌의 빈도는 위 WARN `SQL Error: 1062` 로 센다. 같은 제약의 위반이라도 코드가 잡지 않은 경로에서 나면 핸들러의 ERROR 로 드러난다(위 표의 「버린다」 행).
 
-**중복 값이 로그에 실리지 않게 하는 것도 이 규칙의 효과다.** 로그에 실린 값은 DB 가 그 값에 거는 규칙 밖에 남는다 — 판정 키는 판정 행의 보존 상한(24시간 + 정리 주기, [security.md §9](security.md)) 밖에, 닉네임은 탈퇴가 그 값을 비우는 것([domain-model.md §3.1](domain-model.md)) 밖에 남는다. 메일 경로의 로그도 이메일을 싣지 않는다([security.md §12](security.md)). 앞 판은 「판정 키가 로그에 실리지 않게 하는 것도 이 규칙의 효과다」 였다(`D-25`).
+**중복 값이 로그에 실리지 않게 하는 것도 이 규칙의 효과다.** 로그에 실린 값은 DB 가 그 값에 거는 규칙 밖에 남는다 — 판정 키는 판정 행의 보존 상한(24시간 + 정리 주기, [security.md §9](security.md)) 밖에, 닉네임은 탈퇴가 그 값을 비우는 것([domain-model.md §3.1](domain-model.md)) 밖에 남는다. 메일 경로에서 서비스가 남기는 줄도 이메일을 싣지 않는다([security.md §12](security.md)). **이 효과는 INFO 이상의 줄에서 맞는다.** 2026-11-26 프로브가 루트만 DEBUG 로 올리자 이 로거와 무관하게 라이브러리의 DEBUG 줄이 같은 값을 실었다 — 쓰기마다 Hibernate 의 flush 엔터티 목록(`EntityPrinter`)이 판정 키·닉네임·이메일을, 메일 발송에서 Angus 가 받는 주소를, Spring MVC 의 본문 읽기가 요청 본문의 이메일을 실었다([plan/phase1.md](plan/phase1.md)의 D-33). 운영 프로파일에서는 §8.2 의 문턱이 그 줄을 막는다(효과는 I-16 이 재기 전까지 코드 읽기다). 메일 문장의 앞 판은 「메일 경로의 로그도 이메일을 싣지 않는다」 였다(`D-31`). 첫 문장의 앞 판은 「판정 키가 로그에 실리지 않게 하는 것도 이 규칙의 효과다」 였다(`D-25`).
 
-**그 효과는 그 로거의 DEBUG 가 꺼져 있을 때만 맞는다**(`D-32` — M-17 의 리뷰가 2026-11-25 에 찾았다). 세 서비스 모두 그렇다. hibernate-core 6.6.53.Final 의 `logExceptions` 는 그 로거의 DEBUG 가 켜져 있으면 WARN·ERROR 앞에 DEBUG 한 줄을 더 남기고 그 줄에 위반 예외를 붙인다. 줄의 문면은 Hibernate 의 메시지와 SQL 이고, 붙은 예외의 메시지가 드라이버의 위반 문면(`Duplicate entry '…' for key '…'`)이다. Boot 의 콘솔 형식이 붙은 예외를 찍으므로(`%wEx`) 그 문면 — 중복 값과 제약 이름 — 이 로그에 실린다. 2026-11-25 javap 와 spring-boot 3.5.16 의 `defaults.xml` 읽기다. 필터는 ERROR 가 아니면 판정하지 않으므로 그 줄은 지나간다 — 세 필터의 단위 테스트가 「ERROR 가 아닌 수준은 버리지 않는다」 를 DEBUG 로도 고정한다. 그 줄의 문면에는 제약 이름도 없어 문면으로는 맞출 수 없다. 세 서비스의 `application-prod.yml` 은 SQL·바인드 로거만 `warn` 에 고정하고, 서비스의 `logback-spring.xml` 과 Boot 의 `defaults.xml` 도 이 로거의 수준을 정하지 않는다. 그래서 루트를 DEBUG 로 올리면(`LOGGING_LEVEL_ROOT=DEBUG`) 그 줄이 난다(코드 읽기). **잰 것은 M-17 리뷰의 H2 변이뿐이다** — 그 로거만 DEBUG 로 올리자 sp-member `LogbackSpringConfigTest` 의 충돌 테스트가 모두 빨갰다(변이 기록 — 셋 모두 소프트 단언을 모은 자리에서 실패해 어느 단언이 깨졌는지는 남지 않았다). auth·board 는 코드 읽기뿐이고, 실 MySQL 에서는 어느 서비스도 재지 않았다. **막는 방법은 정하지 않았다** — 후보와 그것이 위 규칙 표와 어떻게 맞물리는지는 [plan/phase1.md](plan/phase1.md)의 D-32 가 적고, 고르는 것은 사용자 결정이다. 위 「무엇이 남나」 의 두 줄도 그 로거의 DEBUG 가 꺼져 있을 때의 것이다.
+**그 효과는 그 로거의 DEBUG 가 꺼져 있을 때만 맞는다**(`D-32` — M-17 의 리뷰가 2026-11-25 에 찾았다). 세 서비스 모두 그렇다. hibernate-core 6.6.53.Final 의 `logExceptions` 는 그 로거의 DEBUG 가 켜져 있으면 WARN·ERROR 앞에 DEBUG 한 줄을 더 남기고 그 줄에 위반 예외를 붙인다. 줄의 문면은 Hibernate 의 메시지와 SQL 이고, 붙은 예외의 메시지가 드라이버의 위반 문면(`Duplicate entry '…' for key '…'`)이다. Boot 의 콘솔 형식이 붙은 예외를 찍으므로(`%wEx`) 그 문면 — 중복 값과 제약 이름 — 이 로그에 실린다. 2026-11-25 javap 와 spring-boot 3.5.16 의 `defaults.xml` 읽기다. 필터는 ERROR 가 아니면 판정하지 않으므로 그 줄은 지나간다 — 세 필터의 단위 테스트가 「ERROR 가 아닌 수준은 버리지 않는다」 를 DEBUG 로도 고정한다. 그 줄의 문면에는 제약 이름도 없어 문면으로는 맞출 수 없다. 세 서비스의 `application-prod.yml` 은 SQL·바인드 로거만 `warn` 에 고정하고, 서비스의 `logback-spring.xml` 과 Boot 의 `defaults.xml` 도 이 로거의 수준을 정하지 않는다. 그래서 루트를 DEBUG 로 올리면(`LOGGING_LEVEL_ROOT=DEBUG`) 그 줄이 난다. M-17 리뷰의 H2 변이가 먼저 쟀다 — 그 로거만 DEBUG 로 올리자 sp-member `LogbackSpringConfigTest` 의 충돌 테스트가 모두 빨갰다(변이 기록 — 셋 모두 소프트 단언을 모은 자리에서 실패해 어느 단언이 깨졌는지는 남지 않았다). **2026-11-26 프로브가 실 MySQL 에서 auth·member 를 쟀다** — 루트만 DEBUG 로 올린 실행에서 경합의 충돌마다 그 DEBUG 줄이 WARN `SQL Error: 1062` 와 같은 수로 났고, 그 줄마다 중복 값(이메일·닉네임)이 실렸다([plan/phase1.md](plan/phase1.md)의 D-33). board 는 코드 읽기뿐이다. 앞 판은 「**잰 것은 M-17 리뷰의 H2 변이뿐이다** … 실 MySQL 에서는 어느 서비스도 재지 않았다」 였다(`D-32`). **운영 프로파일에서는 §8.2 의 문턱이 그 줄을 막는다**(2026-11-27 `D-33`, 사용자 결정 — 효과는 I-16 이 재기 전까지 코드 읽기다). 문턱은 로거의 수준을 바꾸지 않고 INFO 미만의 출력만 버리므로 위 규칙 표의 「로거의 수준을 바꾸지 않는다」 와 어긋나지 않는다 — 그 로거의 WARN·ERROR 와 이 필터의 판정은 그대로다. **로컬·테스트 프로파일에서 막는 방법은 정하지 않았다** — 후보와 그것이 위 규칙 표와 어떻게 맞물리는지는 [plan/phase1.md](plan/phase1.md)의 D-32 가 적고, 고르는 것은 사용자 결정이다. 앞 판은 「**막는 방법은 정하지 않았다**」 였다(`D-32`). 위 「무엇이 남나」 의 두 줄도 그 로거의 DEBUG 가 꺼져 있을 때의 것이다.
 
 **제약을 더하려면 정본이 먼저다.** 그 충돌의 결과를 정한 정본 문장과, 그 충돌만 잡아 그 응답으로 바꾸는 코드가 있어야 목록에 넣는다 — 위 표의 「충돌의 결과 — 정본」 과 「잡아 바꾸는 코드」 열이 그것이다. 잡지 않는 제약을 넣으면 실패의 ERROR 가 사라진다. 앞 판은 「그 충돌을 정상 결과로 정한 정본 문장과, 그 충돌만 잡아 정상 응답으로 바꾸는 코드」 였다(`D-25`).
 
@@ -274,6 +278,82 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) { }
 > **로그인 실패 카운터의 `uk_login_attempt_email_key` 는 2026-11-23 `D-27` 부터 이 규칙에 들지 않는다** — 세는 문장이 그 키의 충돌을 갱신으로 바꿔 UNIQUE 충돌을 내지 않고, 그래도 나면 다시 하지 않고 실패로 드러낸다([domain-model.md §2.5](domain-model.md)). `D-27` 앞의 판은 그것을 「다시 한다」 로 정상 결과로 바꾸는 갈래에 적었고, 아래 측정에서 그 충돌은 나지 않았다.
 >
 > **로그인 실패 카운터는 2026-11-20 I-08 이 실 MySQL 에서 쟀다**(`D-26`). 같은 키의 동시 첫 실패에서 UNIQUE 충돌(1062)은 없었고 교착(1213)이 났다. 교착마다 그 로거가 WARN `SQL Error: 1213, SQLState: 40001` 과 ERROR `Deadlock found when trying to get lock; try restarting transaction` 을 남겼고, `LoginAttemptService` 가 세지 못한 실패의 WARN 을 남겼다. 그 ERROR 는 위 표의 규칙이 버리지 않는 「다른 SQL 오류」 다 — 그 줄에는 위 표의 제약 이름이 없어, `D-31` 이 auth 에 넓힌 필터도 버리지 않는다. 앞 판은 「위 표의 필터는 board 의 것이고 auth 에는 없다」 였다. 세지 못한 실패라 [security.md §11](security.md)의 한계로 적었다. **`D-27` 이 그 교착을 고친다**(2026-11-23, 코드는 AU-23, 앱의 재측정은 I-13 — [plan/phase2-auth-member.md](plan/phase2-auth-member.md), [plan/phase2-frontend-integration.md](plan/phase2-frontend-integration.md)). 고친 뒤에도 같은 키를 처음 넣은 트랜잭션이 되돌아가면 교착이 남고([domain-model.md §2.5](domain-model.md)), 그때도 같은 세 줄 — 그 로거의 WARN·ERROR 와 `LoginAttemptService` 의 WARN — 이 남을 것으로 본다(추정 — 그 경우를 잰 프로브는 앱 밖이라 로그를 보지 않았다).
+
+### 8.2 운영 프로파일의 INFO 문턱
+
+**2026-11-27 `D-33` 이 정했다(사용자 결정).** 운영 프로파일에서는 로그 출력이 INFO 미만을 버린다 — 로거의 수준을 DEBUG·TRACE 로 올려도 그 줄은 나가지 않는다. 그 문턱은 설정값·환경변수로 풀 수 없고, 문턱을 비켜 가는 설정이 있으면 서비스가 뜨지 않는다(아래 「기동 가드」 — 가드가 이름으로 아는 설정과 JVM 의 로그 선택이다. 남는 길은 아래 「남는 것」). 운영에서 DEBUG 를 보려면 코드를 바꿔 다시 배포한다. **로컬·테스트 프로파일에는 문턱이 없다.**
+
+**왜.** 2026-11-26 프로브가 운영 설정의 고정(SQL·바인드 로거 `warn`)을 맞추고 루트만 DEBUG 로 올리자, 라이브러리 로거의 DEBUG 줄이 평문 비밀번호·RT·링크 토큰·BCrypt 해시·이메일·닉네임·원 IP 등을 실었다. 루트만 INFO 로 둔 대조에서는 DEBUG 줄도 값이 실린 줄도 없었다. 운영 설정은 그 두 로거만 고정해, 루트의 수준은 환경변수 하나로 오른다. 잰 방법·로거·버린 대안은 [plan/phase1.md](plan/phase1.md)의 D-33 이 적는다.
+
+| 규칙 | 이유 |
+| --- | --- |
+| **문턱은 logback 의 TurboFilter 클래스 `InfoThresholdLogFilter` 다.** 이벤트의 수준이 INFO 미만이면 `DENY`, 그 밖은 `NEUTRAL` 로 답한다. `ACCEPT` 는 돌려주지 않는다. 문턱의 수준은 코드의 상수다 | logback 은 TurboFilter 를 로거의 수준보다 먼저 본다 — `DENY` 면 `isDebugEnabled()` 가 거짓이 되고 이벤트를 만들지 않는다. 그래서 수준을 어디서 올리든(`LOGGING_LEVEL_*`·`--debug`·actuator 의 loggers) 그 줄은 나가지 않고, 콘솔 문턱의 속성·환경변수(`LOGGING_THRESHOLD_CONSOLE`·`CONSOLE_LOG_THRESHOLD`)는 그 뒤의 appender 필터라 닿지 않는다. `ACCEPT` 는 로거 수준의 판정을 건너뛰게 한다 — `NEUTRAL` 이면 §8.1 의 필터와 놓는 순서가 판정을 바꾸지 않는다. 상수라 설정으로 바꿀 자리가 없다 |
+| **서비스의 `logback-spring.xml` 의 운영 블록(`<springProfile name="prod">`)에 이 필터 하나만 둔다** — 파일의 요건은 [tech-stack.md §4.8](tech-stack.md) | 결정이 운영만이다 — 블록 밖에 두면 로컬·테스트의 DEBUG·TRACE 까지 막는다. 블록에 다른 것을 넣지 않아 운영과 로컬의 출력이 문턱 말고는 갈리지 않는다. §8.1 의 필터는 블록 밖이다(그 절의 규칙 표) |
+| **클래스는 서비스마다 같은 코드이고 `global/config` 에 둔다**(복제 대상, §7.1) | 판정에 서비스마다 다른 것이 없다. 자리는 §8.1 의 필터와 같다 |
+
+**JUL 의 줄도 거른다.** Angus·Tomcat 은 JUL 로 쓰고, Boot 가 건 JUL→SLF4J 브리지가 그 줄을 logback 에 넘긴다. 그 줄은 JUL 쪽에서 만들어진 뒤 브리지에서 버려진다 — 수준을 JUL 로 옮기는 장치(`LevelChangePropagator`)는 문턱을 모른다. 브리지가 걸리지 않거나, 걸려도 JUL 의 로거에 따로 단 핸들러가 있으면 그 줄은 문턱 밖이다 — 아래 가드가 그렇게 만드는 설정을 막는다.
+
+**기동 가드 — `LoggingStartupGuard`**(사용자 결정 2026-11-27 — 「기동 가드로 막는다」). 운영 프로파일이 켜져 있고 아래 키 가운데 하나라도 있으면 — Connector/J 의 속성은 연결 URL·드라이버 속성 안에, JVM 의 로그 선택은 JVM 의 입력 인자 안에 있으면 — 기동을 실패시킨다. 행마다 넣은 결정은 그 행이 적는다. **운영 프로파일이 켜졌는가는 Spring 의 `acceptsProfiles` 로 가른다** — 활성 프로파일에 운영 프로파일이 들거나, 활성 프로파일이 없을 때 기본 프로파일(`spring.profiles.default`)에 들면 켜진 것이다(Spring Framework 6.2.19 `AbstractEnvironment` javap). 문턱의 운영 블록(`<springProfile>` — spring-boot 3.5.16 `SpringProfileModelHandler` javap)과 auth 의 `MailStartupGuard` 가 같은 판정이다. 활성 프로파일만 보면 기본 프로파일로 켠 운영에서 문턱은 걸리고 가드는 돌지 않는다. 클래스는 서비스마다 같은 코드이고 `global/config` 에 둔다(§7.1).
+
+| 키 | 읽는 쪽 | 그 키가 하는 일 |
+| --- | --- | --- |
+| `logging.config` | Boot 의 로깅 리스너 — Environment 의 모든 출처(환경변수 `LOGGING_CONFIG`, `-D`, `SPRING_APPLICATION_JSON`, 기동 인자, 설정 파일) | 다른 logback 설정을 읽게 해 문턱과 §8.1 의 필터를 함께 없앤다. 그 파일은 jar 안의 Boot `base.xml` 이어도 된다 |
+| `org.springframework.boot.logging.LoggingSystem` | Boot 의 `LoggingSystem.get` — 시스템 속성 | Boot 의 로깅 시스템을 바꾸거나 끈다 — `logback-spring.xml` 을 읽지 않는다 |
+| `java.util.logging.config.file`·`java.util.logging.config.class`·`java.util.logging.manager` | JDK 의 JUL `LogManager` — 시스템 속성 | 앞의 둘은 JUL 의 설정을 바꾼다. 그 설정이 JUL 의 루트에 핸들러를 둘 이상 두거나 콘솔 핸들러가 아닌 핸들러를 두면 Boot 가 JUL→SLF4J 브리지를 걸지 않는다 — JUL 의 줄이 logback 밖의 핸들러로, 그 설정의 수준대로 나간다. 브리지가 걸려도, 그 설정이 루트가 아닌 로거에 핸들러를 달고 부모에 넘기지 않게 하면(`<로거>.handlers`·`<로거>.useParentHandlers`) 그 로거의 줄은 logback 밖으로 나간다(JDK 21.0.12.1 `LogManager` 소스). 뒤의 것은 `LogManager` 를 그 이름의 클래스로 바꾼다 — 클래스패스에 핸들러를 따로 읽는 Tomcat 의 `ClassLoaderLogManager` 가 있다(tomcat-embed-core 10.1.55). 그 관리자에서 브리지가 어떻게 걸리는지는 확인하지 못했다 — 2026-11-30 에 넓게 넣었다 |
+| `log4j.provider`, 옛 이름 `log4j2.loggerContextFactory` | log4j-api — 시스템 속성과 환경변수. 출처마다 log4j-api 의 정규형(시스템 속성은 `log4j2.` 로 시작하는 낙타 꼴, 환경변수는 `LOG4J_` 로 시작하는 큰 글자 낱말)을 먼저 찾고, 없으면 그 이름 그대로 찾는다(log4j-api 2.24.3 `PropertiesUtil` javap) | log4j-api 의 공급자를 고른다. Hibernate 의 로그는 jboss-logging → log4j-api → SLF4J 로 logback 에 닿는다. 공급자를 log4j-api 의 SimpleProvider 로 바꾸면 그 줄이 표준 오류로 나가 문턱과 §8.1 의 필터를 함께 비켜 간다 |
+| `jdk.httpclient.HttpClient.log`·`jdk.internal.httpclient.debug` | JDK 의 HttpClient — 시스템 속성. 앞의 것은 그 속성이 없으면 JDK 의 `conf/net.properties` 를 본다 | HttpClient 의 로그를 켠다 — board 가 member 를 부르는 요청이 그 클라이언트로 간다. 앞의 것은 System.Logger 에 INFO 로 쓰고, `headers` 를 주면 요청 헤더를 가리지 않고 통째로 싣는다. 그 요청에는 내부 API 키 헤더가 있고([api-contract.md §5](api-contract.md)) 그 줄은 INFO 라 문턱이 막지 못한다. 뒤의 것은 디버그 출력을 표준 오류·표준 출력에 직접 쓸 수 있다(JDK 21.0.12.1 소스 읽기). 2026-11-30 사용자 결정으로 넣었다 |
+| JDK 가 표준 출력·표준 오류에 직접 쓰는 디버그·추적 속성 — 이름은 [plan/phase2-auth-member.md](plan/phase2-auth-member.md)의 AU-26 이 갖는다(예: `javax.net.debug`·`java.security.debug`) | JDK — 시스템 속성 | 켜면 그 JDK 코드가 디버그·추적 출력을 표준 출력·표준 오류에, 또는 자기가 붙인 콘솔 핸들러로 바로 쓴다 — 문턱과 §8.1 의 필터가 닿지 않는다. 무엇을 싣는지는 속성마다 다르다 — 예: `javax.net.debug` 는 TLS 의 기록을 쓰고, 옵션에 따라 키 생성 자료와 암호화 전의 평문을 싣는다(JDK 21.0.12.1 `SSLLogger` 소스). auth 의 운영 SMTP 연결은 암호화되고([tech-stack.md §4.7](tech-stack.md)), DB 연결은 URL 이 `sslMode` 를 주지 않으면 서버가 TLS 를 내세울 때 TLS 로 간다(Connector/J 9.7.0 의 `sslMode` 기본값 `PREFERRED` — 재지 않았다). 2026-11-30 사용자 결정으로 넣었다. 찾은 범위와 방법은 아래 「JDK 의 직접 출력 속성」 |
+| Connector/J 의 진단 속성 — Connector/J 가 「Debugging/Profiling」 으로 묶은 속성과, 그 속성을 켜는 설정 묶음을 고르는 `useConfigs`. 이름은 AU-26 이 갖는다 | Connector/J — 연결 URL 의 질의와 호스트 자리, 연결에 넘긴 드라이버 속성. 시스템 속성·환경변수에서는 읽지 않는다(Connector/J 9.7.0 소스) | 질의·프로파일링·느린 질의·프로토콜 추적을 Connector/J 의 로거에 쓴다. 기본 로거는 수준을 가리지 않고 표준 오류에 직접 쓴다(Connector/J 9.7.0 `StandardLogger`) — 문턱과 §8.1 의 필터가 닿지 않는다. 연결 URL 은 환경변수 `DB_URL` 로 줄 수 있어([tech-stack.md §4.3](tech-stack.md)) 그 환경변수 하나로 켜진다. 2026-11-30 사용자 결정으로 넣었다 |
+| Connector/J 의 `queryInterceptors` | Connector/J — 위 행과 같은 자리 | 질의마다 부를 클래스를 고른다. jar 안의 `ServerStatusDiffInterceptor` 를 고르면 질의마다 서버의 세션 상태(`SHOW SESSION STATUS`)의 차이를 Connector/J 의 로거에 INFO 로 쓴다 — 기본 로거라 표준 오류로 가고, 싣는 것은 상태 계수기다(Connector/J 9.7.0 `ServerStatusDiffInterceptor` 소스). Connector/J 는 그 속성을 「Debugging/Profiling」 이 아닌 「Statements」 묶음에 둔다. 2026-11-30 사용자 결정으로 넣었다 |
+| `hikaricp.configurationFile` | HikariCP — 시스템 속성 | Hikari 가 그 설정 파일에서 연결 URL 과 드라이버 속성을 받는다 — 위 두 행의 속성이 가드가 보지 않는 파일로 들어온다(HikariCP 6.3.3 `HikariConfig`·`PropertyElf` javap). 가드는 파일을 열지 않고 키로 막는다. Connector/J 행의 결정(2026-11-30)이 닿는 길이라 함께 넣었다 |
+| JVM 의 로그 가운데 값을 싣는 선택 — `-Xlog` 가 태그 묶음 `exceptions`·`arguments` 를 켜는 선택과, 같은 값을 파일에 쓰는 진단 플래그(`LogVMOutput`·`LogCompilation`). 꼴의 목록은 AU-26 이 갖는다 | HotSpot — JVM 의 옵션. 명령행과, JVM·런처가 읽는 환경변수(`JAVA_TOOL_OPTIONS`·`_JAVA_OPTIONS`·`JDK_JAVA_OPTIONS`)·인자 파일에서 온다 | JVM 이 자기 로그를 logback 밖 — 표준 출력이나 그 선택이 준 파일 — 에 쓴다. 앞의 묶음은 던져진 예외의 메시지를, 뒤의 묶음과 두 플래그는 JVM 인자(`-D` 의 값)와 프로그램 인자를 싣는다. 2026-11-30 사용자 결정으로 넣었다 — 막는 것과 막지 않는 것은 아래 「JVM 의 로그」 |
+
+- **있으면 실패한다 — 값을 따지지 않는다.** Boot 는 `logging.config` 가 비었거나 `-D` 로 시작하면 무시하지만 가드는 그 규칙을 따라 하지 않는다 — 운영에서 이 키를 쓸 까닭이 없고, 값의 규칙을 옮겨 오면 그 규칙이 바뀔 때 틈이 생긴다. **값이 빈 키도 실패한다** — 판정은 키가 있는가이고, 실패 메시지가 그 키의 이름을 실으므로 운영자는 그 키를 지우고 다시 띄우면 된다. JVM 의 로그는 키가 아니라 선택을 본다 — 아래 「JVM 의 로그」
+- **그 키를 읽는 쪽이 보는 출처를 모두 본다.** `logging.config` 는 Environment 로, 시스템 속성만 읽는 키는 시스템 속성으로, log4j-api 의 키는 log4j-api 가 읽는 출처와 이름 꼴로 본다. JDK HttpClient 의 로그 속성과 JDK 의 디버그 속성은 시스템 속성으로 본다 — HttpClient 의 로그 속성이 없을 때 JDK 가 보는 `conf/net.properties` 는 JDK 설치의 파일이다(아래 「남는 것」). JVM 의 로그 선택은 JVM 의 입력 인자로 본다 — 그 목록에 명령행과 환경변수·인자 파일의 옵션이 모두 든다(아래 「JVM 의 로그」)
+- **Connector/J 의 속성은 Boot 가 연결 URL 과 드라이버 속성을 받는 자리마다 Environment 로 본다** — `spring.datasource.url`(환경변수 `DB_URL` 이 채우는 자리표시자를 푼 값), 그것을 덮는 Hikari 의 자리, Hikari 의 드라이버 속성, Flyway 가 따로 여는 연결의 자리다. 자리의 목록은 AU-26 이 갖는다. URL 은 Connector/J 가 읽는 대로 읽는다 — 키의 퍼센트 인코딩을 풀고 앞뒤 공백을 지우며, 질의뿐 아니라 호스트 자리(괄호 꼴, 여러 호스트)의 속성도 본다. Connector/J 는 호스트마다 그 속성으로 질의의 값을 덮는다(Connector/J 9.7.0 `ConnectionUrlParser`·`ConnectionUrl` 소스). Hikari 의 드라이버 속성은 값도 접두사와 무관하게 URL 로 읽는다 — Connector/J 는 URL 의 접두사도 퍼센트 인코딩을 풀고 대소문자를 가리지 않고 맞춘다(같은 소스). **이름은 대소문자를 가리지 않고 견준다** — Connector/J 는 이 속성들을 이름 그대로만 읽으므로 가드가 Connector/J 보다 넓게 본다. 넓게 막는 것은 되고 좁게 막으면 안 된다
+- **로깅의 초기화보다 먼저 돈다.** 가드는 `EnvironmentPostProcessor` 이고 `META-INF/spring.factories` 로 등록한다 — auth 의 `MailStartupGuard` 와 같은 모양이다. Boot 는 환경 후처리기를 부르는 리스너를 로깅 리스너(`LoggingApplicationListener`)보다 먼저 부르고, 순서를 주지 않은 후처리기는 설정 파일·프로파일·`SPRING_APPLICATION_JSON` 을 읽는 후처리기 뒤에 돈다. 그래서 가드는 `logging.config` 의 출처를 모두 본 뒤, Boot 가 그 키로 설정을 읽기 전에 돈다. Boot 가 로깅 시스템을 고르는 것은 그보다 앞서지만, 가드가 컨텍스트를 만들기 전에 기동을 멈춘다
+- **문턱과 한 클래스로 묶지 않는다.** `logging.config` 가 설정 파일을 바꾸면 문턱 필터는 생기지도 않는다 — 가드는 logback 설정 밖에서 돌아야 한다
+- **실패 메시지는 키의 이름을 싣고 값을 싣지 않는다** — `MailStartupGuard` 가 비밀 키에 하는 것과 같다. Connector/J 의 속성이면 그 속성을 찾은 자리의 이름도 싣고, URL 은 싣지 않는다. JVM 의 로그 선택이면 걸린 태그 묶음이나 플래그의 이름을 싣고 입력 인자는 싣지 않는다 — 같은 목록에 `-D` 의 값이 있다
+
+**JDK 의 직접 출력 속성은 JDK 의 소스를 훑어 찾았다**(2026-11-30 사용자 결정 — `javax.net.debug` 와 함께, JDK 가 표준 오류에 바로 쓰는 다른 디버그 속성도 같은 규칙으로 넣는다). 이름이 `.debug` 로 끝나지 않아도 디버그·추적 출력을 켜는 속성(예: 추적·로그 수준·호출 기록의 속성)은 같은 성질로 보아 넣었다. 이름과 근거, 다시 확인하는 방법은 AU-26 이 갖는다.
+- **범위** — 서비스를 띄우는 JDK 의 이미지 — Temurin 21.0.12.1(21.0.12.1+1) — 에 든 런타임 모듈의 Java 소스(`lib/src.zip`)다. JDK 도구의 모듈(컴파일러·jshell·jlink·디버거 등)은 그 도구가 띄운 JVM 에서 돌아 넣지 않았다 — 서비스의 main 코드가 그 API 를 부르지 않는 동안이다(2026-11-30 `git grep` 으로 그 모듈의 패키지를 찾아 없었다)
+- **방법** — 속성 이름 꼴의 문자열 가운데 디버그·추적·로그 낱말을 가진 것과, 표준 출력·표준 오류에 쓰는 파일이 시스템 속성을 읽는 자리를 뽑아 읽었다. 읽는 자리는 이름을 문자열로 — 같은 파일의 문자열 상수로 건넨 것도 — 받는 읽기 함수의 호출이다. 함수의 범위는 이름에 `Prop` 이 든 함수(JDK 안에서 감싼 함수를 포함한다)와 AU-26 이 이름을 든 JDK 의 속성 읽기 도우미이고, 함수의 목록은 AU-26 이 갖는다 — 2026-11-30 리뷰 2라운드 뒤에 감싼 함수까지 넓혀 다시 훑었다. 그 속성이 켜는 출력이 표준 출력·표준 오류나 자기가 붙인 콘솔 핸들러로 바로 가면 넣었다. **System.Logger·JUL 로 쓰는 속성은 넣지 않았다** — 클래스패스에 System.Logger 의 공급자가 없으면 System.Logger 는 JUL 로 가고(JDK 21.0.12.1 `LoggerFinderLoader`·`BootstrapLogger` 소스), JUL 은 Boot 가 건 브리지로 logback 에 닿아 문턱이 거른다. 2026-11-30 에 서비스의 의존성이 오는 Gradle 캐시의 jar 에서 그 공급자의 등록(`META-INF/services/java.lang.System$LoggerFinder`)을 찾아 없었다. Boot 는 JUL 의 루트에 핸들러가 없거나, 하나이고 그것이 콘솔 핸들러(`ConsoleHandler`)일 때 브리지를 건다 — JDK 의 기본 `conf/logging.properties` 가 그렇고, 그 조건을 바꾸는 JUL 의 설정 속성은 위 가드 표가 막는다
+- **빠졌을 수 있는 것** — 네이티브 코드(HotSpot·런처·AWT 의 네이티브 부분)가 읽는 속성은 `src.zip` 에 없다. 실행 중에 이름을 지어 읽는 속성과, 디버그 낱말이 없는 이름을 출력하지 않는 파일이 읽어 다른 파일의 출력을 켜는 속성은 걸러지지 않았을 수 있다. 감싼 함수로 읽는 속성은 그 함수의 이름에 `Prop` 이 들 때만 걸렸다 — 이름이 그렇지 않은 감싼 함수로 읽는 속성은 빠졌을 수 있다 — 예: `NetProperties.get` 으로 읽는 `sun.net.http.captureRules`(2026-11-30 리뷰 3라운드가 찾았다. 파일에 써 [plan/phase1.md](plan/phase1.md)의 D-33 이 「다루지 않는다」 에 적는다). 접두사로 읽는 옵션 틀(예: JVMCI 를 켠 JVM 의 `graal.*`·`jvmci.*`)과 설정 파일 안의 디버그 옵션(예: JAAS 설정의 `debug`)은 하나의 시스템 속성 이름이 아니다. JDK 의 판이 바뀌면 다시 훑는다 — 그 결과는 새 D 항목이 받고, 바뀐 이름은 새 구현 항목이 가드에 옮긴다. done 이 된 AU-26 의 본문은 고치지 않으므로 그때의 목록은 그 새 항목이 갖는다
+- **가드보다 앞선 출력은 막지 못한다** — 클래스를 올릴 때 그 속성을 읽는 코드는 가드가 돌기 전에 이미 썼을 수 있다. 가드는 그 서비스가 그 뒤로 요청을 받지 못하게 한다
+
+**JVM 의 로그는 값을 싣는 선택만 막는다**(2026-11-30 사용자 결정 — 「값을 싣는 선택만 막는다」). JVM 은 자기 로그(`-Xlog`)를 logback 밖에 쓴다. 가드는 JVM 의 입력 인자에서 로그 선택을 읽어, 값을 싣는 선택이 있으면 기동을 실패시킨다. 아래는 2026-11-30 에 Temurin 21.0.12.1 에서 지어낸 입력으로 잰 것이다 — 서비스로 잰 것이 아니다. 목록·근거와 다시 재는 방법은 AU-26 이 갖는다.
+- **무엇을 값으로 보았나** — 지어낸 표지를 예외 메시지·`-D` 의 값·프로그램 인자·환경변수·스레드 이름에 넣고 모든 태그를 가장 낮은 수준(trace)으로 켰다. 값 — 예외 메시지, `-D` 의 값, 프로그램 인자 — 을 실은 태그 묶음은 `exceptions` 와 `arguments` 둘이고, 둘 다 info 에서 싣는다. 다른 묶음이 실은 것은 스레드 이름과 클래스 이름이다 — 코드가 짓는 이름이라 값으로 보지 않았다. 환경변수의 표지는 어느 줄에도 없었다
+- **막는 것** — 그 두 묶음을 info·debug·trace 로 켜는 선택이다. 그 묶음을 이름으로 고른 것(와일드카드 포함)과 모든 태그를 고른 것(`all`, 선택이 없는 `-Xlog`)이 든다. 같은 값 — JVM 인자와 시스템 속성 — 을 파일에 쓰는 진단 플래그도 막는다. 출력처는 가리지 않는다 — 표준 출력이든 파일이든 logback 밖이다
+- **막지 않는 것** — 그 두 묶음에 닿지 않는 선택(예: GC·세이프포인트의 로그)과, 수준이 `warning`·`error`·`off` 인 선택이다. JVM 의 기본 설정이 이미 모든 태그의 `warning` 을 표준 출력에 쓰므로(`jcmd` 의 `VM.log list`) 그 수준의 선택은 싣는 것을 늘리지 않는다. `-verbose` 의 갈래도 표지를 싣지 않았다. 그래서 운영에서 GC 로그를 켜는 것은 그대로 된다
+- **입력 인자로 본다** — 명령행의 옵션과, JVM·런처가 읽는 환경변수(`JAVA_TOOL_OPTIONS`·`_JAVA_OPTIONS`·`JDK_JAVA_OPTIONS`)와 인자 파일에서 온 옵션이 모두 그 목록에 들었다 — 환경변수 하나로 준 선택도 막힌다. 런처가 처리하는 옵션은 그 목록에 들지 않는다(아래 「남는 것」)
+- **순서를 따지지 않는다** — 뒤의 옵션이 그 선택을 끄더라도 막는다. 넓게 막는 것은 되고 좁게 막으면 안 된다
+- **빠졌을 수 있는 것** — 값을 싣는 묶음은 그 실행이 지난 코드에서 셌다 — 그 실행이 지나지 않은 경로(예: 클래스를 다시 정의하는 경로)의 묶음은 재지 않았다. 태그는 JDK 의 판마다 바뀐다 — 판이 바뀌면 다시 재고, 그 결과는 위 「JDK 의 직접 출력 속성」 의 결과와 같은 자리가 받는다
+
+**auth 는 메일의 가드가 `mail.debug` 를 막는다**(사용자 결정 2026-11-27). auth 의 `MailStartupGuard` 가 운영 프로파일에서 `spring.mail.properties.mail.debug` 가 참이면 기동을 실패시킨다 — 요건은 [tech-stack.md §4.7](tech-stack.md). Angus 는 그 Session 속성이 켜지면 SMTP 대화를 logback 밖 — Session 의 디버그 출력, 주지 않으면 표준 출력 — 에 직접 써 문턱이 닿지 않는다. 메일의 키라 메일의 기동 검사에 둔다. 그래서 `LoggingStartupGuard` 는 서비스마다 같은 코드로 남는다.
+
+**가드가 보지 않는 것**
+- 시스템 속성 `logback.configurationFile` — Boot 는 기동을 시작할 때 logback 의 모든 출력을 막는 TurboFilter 를 걸고, 자기 설정을 읽을 때 logback 컨텍스트를 멈추고 비운 뒤 그 필터를 떼고 그 속성을 무시한다고 경고한다. 그 파일이 일하는 것은 기동을 시작하기 전의 틈뿐이다 — 그 틈에 무엇이 찍히는지는 재지 않았다
+- 시스템 속성 `mail.debug` — 메일 Session 의 속성은 Boot 가 `spring.mail.*` 로 만든 것뿐이라 JVM 의 시스템 속성이 그 Session 에 닿지 않는다. 발송이 Session 없는 정적 `Transport.send` 를 쓰지 않는 동안이다
+- 시스템 속성 `sun.java.launcher.diag`(런처의 `-Xdiag`) — 런처의 진단 출력을 켠다. JDK 가 그 속성을 시스템 속성의 목록에서 숨겨 가드가 볼 수 없고, JVM 의 입력 인자에도 남지 않는다(2026-11-30 측정). 그 출력은 `main` 앞이라 가드가 돌기 전에 나간다(JDK 21.0.12.1 `System`·`LauncherHelper` 소스)
+- 시스템 속성 `jdk.module.showModuleResolution`(런처의 `--show-module-resolution`) — 모듈의 해석 기록을 표준 출력에 쓴다. JDK 가 그 속성을 읽으면서 시스템 속성에서 지워 가드가 시스템 속성으로 볼 수 없다(JDK 21.0.12.1 `ModuleBootstrap` 소스). JVM 의 입력 인자에는 `-D` 꼴로 남지만(2026-11-30 측정) 가드는 입력 인자에서 JVM 의 로그 선택만 본다 — 그 출력은 모듈의 이름과 위치이고(같은 측정) `main` 앞에 끝난다
+- Connector/J 의 드라이버 속성을 바꾸는 클래스(`propertiesTransform`)와 Flyway 의 `spring.flyway.jdbc-properties.*` — 앞의 것은 클래스패스의 클래스여야 한다(아래 「남는 것」 의 jar·클래스패스 줄). 뒤의 것은 Boot 가 Flyway 에 DataSource 를 주므로 드라이버에 닿지 않는다(spring-boot-autoconfigure 3.5.16·flyway-core 11.7.2 javap)
+
+**남는 것 — 문턱도 가드도 막지 않는다**
+- **운영 프로파일이 켜지지 않은 운영.** 문턱과 가드는 운영 프로파일에서만 일한다. 운영을 무엇으로 켜는지는 정본에 없고, 저장소에 배포 스크립트가 없다. 켜졌는지는 Boot 가 기동 때 INFO 로 남기는 프로파일 줄로 본다 — 활성 프로파일이 없으면 그 줄은 기본 프로파일을 싣는다(spring-boot 3.5.16 `SpringApplication` javap). 문턱과 가드는 둘 다 기본 프로파일로 켠 운영에서도 일한다(위 「기동 가드」 의 머리)
+- **가드가 이름을 모르는 출력.** 가드는 이름으로 막는다 — JVM 의 로그도 태그 묶음과 플래그의 이름으로 막는다. JDK 를 훑어 찾지 못한 속성(위 「JDK 의 직접 출력 속성」 의 「빠졌을 수 있는 것」)과, 값을 싣지 않는다고 본 JVM 의 로그 선택(위 「JVM 의 로그」)은 막지 않는다. 라이브러리는 JDK 처럼 훑지 않았다 — 판정한 것은 이 절의 가드 표와 「가드가 보지 않는 것」 의 것, 그리고 [plan/phase1.md](plan/phase1.md)의 D-33 이 「다루지 않는다」 에 적은 것이다. 그 「다루지 않는다」 에는 찾았지만 가드에 넣지 않은 설정 — logback 을 거치지 않거나 logback 밖의 파일에 쓰게 하는 것 — 이 사용자 결정의 후보로 있다. 그래서 설정값·환경변수·시스템 속성으로 logback 을 비켜 가는 길이 모두 막힌 것은 아니다
+- **로그 선택이 아닌 JVM 의 출력과, 기동 뒤에 켜는 JVM 의 로그.** 가드는 JVM 의 입력 인자에서 로그 선택만 본다. 런처가 처리하는 옵션은 입력 인자에 들지 않는다 — 예: `-XshowSettings` 는 `main` 앞에 시스템 속성(`-D` 의 값)과 프로그램 인자를 표준 오류에 쓴다. 런처가 읽는 환경변수 `_JAVA_LAUNCHER_DEBUG` 도 `main` 앞에 같은 값을 표준 출력에 쓴다. 힙 덤프·JFR 의 기록·JVM 이 죽을 때 쓰는 오류 파일도 값을 싣는다 — 로그 선택이 아니어서 막지 않는다. 실행 중에 JVM 의 진단 명령(예: `jcmd` 의 `VM.log`)으로 켠 로그 선택은 가드가 돈 뒤다. 2026-11-30 에 지어낸 입력으로 쟀고, 목록은 [plan/phase1.md](plan/phase1.md)의 D-33 이 「다루지 않는다」 에 적는다 — 가드에 넣을지는 사용자 결정의 후보다
+- **Connector/J 가 연결의 실패를 알리는 경고.** 여러 호스트의 연결 URL 에서 한 호스트로의 연결이 실패하면 Connector/J 는 그 호스트의 정보 — 호스트·포트와, `user`·`password` 를 뺀 연결 속성 — 를 예외와 함께 WARN 으로 자기 로거에 쓴다(Connector/J 9.7.0 `FailoverConnectionProxy`·`HostInfo` 소스). 기본 로거라 표준 오류로 가고(위 가드 표의 Connector/J 행), 진단 속성이 아니어서 가드가 막지 않는다. 연결 URL 에 다른 비밀(예: 인증서 저장소의 비밀번호)을 실으면 그 줄에 실린다. 세 서비스의 기본 URL 은 호스트가 하나다(세 `application.yml`) — 연결 URL 은 환경변수 `DB_URL` 로 바뀐다
+- **가드가 기동을 멈춘 뒤의 출력.** 기동이 실패하면 Boot 는 실패를 알리기 전에 로깅 시스템을 정리한다(spring-boot 3.5.16 `SpringApplication` javap). 가드는 로깅의 초기화보다 앞서 돌므로, 실패의 보고와 그 뒤의 줄은 `logback-spring.xml` 이 아니라 logback 의 기본 설정 — 루트 DEBUG, Boot 의 형식이 아닌 줄 — 으로 나간다(logback-classic 1.5.34 javap). 시스템 속성 `org.springframework.boot.logging.LoggingSystem` 을 `none` 으로 주면 Boot 가 기동을 시작할 때 거는 막음(위 「가드가 보지 않는 것」 의 첫 줄)도 없어, 가드보다 앞선 줄도 그 기본 설정으로 나간다. 가드의 메시지는 값을 싣지 않는다(위 「실패 메시지」). 그 창에 무엇이 찍히는지는 재지 않았다 — I-16 이 가드의 음성 확인에서 본다
+- **INFO 이상으로 찍히는 줄.** Tomcat 이 거른 쿼리 조각·잘못된 Cookie 헤더의 첫 건은 INFO 로 값을 실을 수 있다(코드 읽기, 재지 않았다). 로거의 수준을 DEBUG 로 올리면 JUL 의 CONFIG 가 브리지에서 INFO 가 된다 — 프로브의 루트 DEBUG 실행에서 Angus 가 INFO 로 더 낸 줄에는 값이 없었다(그 줄을 CONFIG 로 본 것은 프로브의 추정이다)
+- **jar 나 클래스패스, JDK 설치를 바꾸는 것.** 결정이 운영에서 DEBUG 를 보는 길로 정한 「코드를 바꿔 다시 배포한다」 와 같은 자리다. 설정값·환경변수·시스템 속성으로 여는 길 가운데 문턱은 수준을 올리는 것을, 가드는 그 표의 키를 막는다 — 그 밖의 길은 위 「가드가 이름을 모르는 출력」 이다. JDK 설치의 `conf/net.properties` 는 HttpClient 의 로그 속성(위 가드 표)에 기본값을 줄 수 있다 — 이 PC 의 JDK 21.0.12.1 설치의 그 파일에는 그 키가 없고(2026-11-30 읽기), 가드는 시스템 속성만 본다
+
+**테스트의 요건**(정의는 AU-26·M-18·B-27)
+- 필터의 단위 테스트가 수준마다 판정을 고정한다 — INFO 미만은 `DENY`, INFO 이상은 `NEUTRAL`, 어느 수준에서도 `ACCEPT` 가 아니다
+- 가드의 단위 테스트가 대상 키마다 운영 프로파일에서 기동이 실패하고, 키가 없거나 운영 프로파일이 아니면 지나가는 것을 고정한다. Connector/J 의 속성은 그 속성을 받는 자리와 URL 의 꼴마다 고정하고, 서비스의 지금 연결 URL 이 지나가는 것도 고정한다. JVM 의 로그는 입력 인자의 목록을 판정에 값으로 건네 막는 선택과 막지 않는 선택을 꼴마다 고정한다 — 테스트는 JVM 의 상태를 바꾸지 않는다. 운영 프로파일은 활성 프로파일로 켠 것과 기본 프로파일로 켠 것을 함께 고정한다. auth 의 `MailStartupGuard` 의 `mail.debug` 도 같다
+- `logback-spring.xml` 의 내용을 단언한다 — 운영 블록에 이 필터 하나만 있고, §8.1 의 필터는 블록 밖에 있다
+- **순서와 무관하게 전체 스위트가 통과한다.** 테스트는 한 JVM 을 나눠 쓰고, Boot 는 로깅을 한 번 초기화하면 다시 하지 않는다 — 컨텍스트가 닫히거나 기동이 실패해 정리가 돈 뒤, 다음에 새로 만드는 컨텍스트가 다시 초기화한다. 운영 프로파일의 컨텍스트가 먼저 로깅을 초기화하면, 다시 초기화될 때까지 같은 JVM 의 뒤 테스트가 TRACE 로 잡으려는 줄이 빈다. 그래서 문턱의 실제 동작은 테스트의 컨텍스트로 재지 않고 I-16 이 운영 프로파일의 실서버에서 잰다. 테스트 JVM 을 나누려고 `build.gradle` 을 바꾸지 않는다
+
+**문턱과 가드의 효과는 I-16 이 재기 전까지 코드 읽기다**(2026-11-27·30 — logback-classic·logback-core 1.5.34, spring-boot 3.5.16, Spring Framework 6.2.19, jul-to-slf4j 2.0.18, jboss-logging 3.6.3, log4j-api 2.24.3, angus jakarta.mail 2.0.5, Connector/J 9.7.0, HikariCP 6.3.3, flyway-core 11.7.2, JDK 21.0.12.1 의 javap·소스. JVM 의 로그 선택은 같은 JDK 에서 지어낸 입력으로 쟀고 서비스로 잰 것이 아니다). 다른 수단(운영 전용 콘솔, logback 의 `DynamicThresholdFilter`)과 쓰지 않는 것(운영 블록의 루트 수준, `logging.threshold.console`)은 [plan/phase1.md](plan/phase1.md)의 D-33 이 적는다.
 
 ## 9. 테스트
 

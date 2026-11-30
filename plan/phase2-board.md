@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v8
-updated: 2026-11-24
+version: v9
+updated: 2026-11-30
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -22,7 +22,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 단계 | 항목 | 성격 |
 | --- | --- | --- |
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
-| **결함 수정** | B-17, B-18, B-25, B-26 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다 |
+| **결함 수정** | B-17, B-18, B-25, B-26, B-27 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
 
 ```
@@ -33,6 +33,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-18 집계 덮어쓰기 (B-14 뒤)
            B-25 조회수 판정의 격리 수준 (B-21 뒤 — I-07 이 찾았다)
            B-26 UNIQUE 충돌의 Hibernate ERROR (B-20·B-25 뒤 — I-11 이 찾았다)
+           B-27 운영 문턱·기동 가드 (B-26 뒤, auth·member 의 같은 항목 뒤 — D-33 이 세웠다)
 기능
   글       B-18 -> B-19 카테고리 -> B-21 상세·조회수 -> B-24 내려받기·지우기·첨부 목록
   좋아요   B-20 (B-14·B-16 뒤)
@@ -58,9 +59,10 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`) |
 | B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23 |
 | B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`) |
-| B-26 | B-20, B-25, `D-25` | B-20 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`) |
+| B-26 | B-20, B-25, `D-25` | B-20 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`) |
+| B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`) |
 
-**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다. 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
+**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
 ## 2. 경로 소유와 마이그레이션 번호
 
@@ -822,6 +824,71 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 
 > **H2 의 녹색은 MySQL 의 문면에서 맞춘다는 근거가 아니다.** 단위 테스트는 I-11 의 문면 모양으로 맞추는 조건을 고정하고, 앱으로는 I-12 가 잰다.
 
+### B-27 운영 프로파일의 INFO 문턱과 기동 가드 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | B-26, auth·member 계획의 운영 문턱 항목 둘(auth 의 것, 이어서 member 의 것), `D-33`(정본 개정 — [phase1.md](phase1.md)) — 두 클래스를 member 의 그 항목의 커밋에서 옮기므로 그 항목이 `done` 이어야 한다(§1.2 아래 문단) |
+| 병렬 | §1.2 |
+| 공유 파일 | `logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest` — B-26 의 산출물. `application-prod.yml` — 1차 B-09 의 산출물 |
+| 마이그레이션 | 없음 |
+| 참조 | [../conventions.md §8.2](../conventions.md)·§7.1·§8.1, [../tech-stack.md §4.8](../tech-stack.md)·§4.5, [../security.md §1.2](../security.md)·§6, [../nfr.md §5](../nfr.md), [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md), [phase1.md](phase1.md) D-33, [phase2-auth-member.md](phase2-auth-member.md)의 운영 문턱 항목 둘, [../process/review-policy.md §4.1](../process/review-policy.md) |
+
+**2026-11-30 `D-33` 이 세웠다.** 사용자가 2026-11-27 에 정했다 — 운영 프로파일은 INFO 미만의 로그를 내지 않고, 그 문턱은 설정값·환경변수로 풀 수 없으며, 문턱을 비켜 가는 설정이 있으면 서비스가 뜨지 않는다. JDK HttpClient 의 로그 속성은 2026-11-30 사용자 결정으로 가드에 들었다 — board 가 member 를 부르는 요청이 그 클라이언트로 가고 그 요청에 내부 API 키 헤더가 있다([../conventions.md §8.2](../conventions.md)의 가드 표). 같은 날 독립 리뷰 1라운드 뒤의 사용자 결정으로 JDK 가 표준 출력·표준 오류에 직접 쓰는 디버그 속성과 연결 URL·드라이버 속성의 Connector/J 진단 속성이, 리뷰 2라운드 뒤의 사용자 결정으로 Connector/J 의 `queryInterceptors` 와 JVM 의 로그 가운데 값을 싣는 선택이 들었다 — 세 서비스에 같다. 수단·대상·한계는 그 절이 정본이고, 항목의 정의는 auth·member 계획의 운영 문턱 항목(auth 의 것)이 갖는다 — 이 항목은 board 에서 다른 것만 적는다. **완료된 B-26 의 산출물을 고치므로** 그 항목의 완료 기준과 먼저 대조한다 — UNIQUE 충돌 필터의 판정과 운영의 SQL·바인드 로거 고정은 그대로다.
+
+**무엇이 틀렸나**(sp-board `ea21555`, 2026-11-30 코드 읽기)
+- **운영 프로파일이 INFO 미만을 막지 않고, 문턱을 비켜 가는 설정을 막는 것이 없다.** `application-prod.yml` 은 SQL·바인드 로거만 `warn` 에 고정하고 `logback-spring.xml` 은 프로파일을 가리지 않는 UNIQUE 필터 하나만 둔다. 2026-11-26 프로브의 루트 DEBUG 에서 board 의 줄도 값을 실었다 — 예: flush 의 엔터티 목록의 판정 키, 로그인한 요청의 원 IP([phase1.md](phase1.md)의 D-33). JDK HttpClient 의 로그 속성은 프로브가 주지 않았다
+- **가드를 등록할 파일이 없다** — board 에는 `META-INF/spring.factories` 가 없다(2026-11-30 `git ls-tree`)
+- **주석이 낡았고, 파일 내용의 단언이 없다.** `application-prod.yml` 의 주석과 `ProdProfileTest` 의 javadoc 은 정본이 드는 근거를 「바인드 파라미터 로그에 비밀번호가 평문으로 실린다」 로 옮기고, 루트 수준이 올라갈 때(`LOGGING_LEVEL_ROOT=DEBUG`)를 그 고정이 일하는 순간으로 든다 — 바인드 로거에 실리는 것은 인코딩된 해시이고(board 에는 비밀 컬럼이 없다) 그 값 줄은 TRACE 다([../security.md §1.2](../security.md)). `logback-spring.xml` 의 머리 주석은 「springProfile 로 가르지 않는다 - 필터는 모든 프로파일에 같다」 다. `LogbackSpringConfigTest` 에는 `<springProfile>` 을 보는 단언이 없다 — 운영 블록이 생기거나 빠져도 빨개지는 테스트가 없다
+
+**고치는 모양** — auth·member 계획의 운영 문턱 항목(auth 의 것)의 그림에서 `MailStartupGuard` 의 줄을 뺀 것이다([../conventions.md §8.2](../conventions.md) 그대로).
+- **두 클래스는 member 의 그 항목의 커밋에서 옮긴다** — 패키지 줄만 바꾼다. 다른 것을 바꿔야 하면 멈추고 보고한다 — 세 벌이 같은 코드여야 한다([../conventions.md §7.1](../conventions.md)). 단위 테스트도 옮기고, 패키지 말고 바꾼 것이 있으면 보고에 적는다
+- `META-INF/spring.factories` 를 새로 두고 `LoggingStartupGuard` 하나를 등록한다
+- `logback-spring.xml` 의 머리 주석이 가리키는 [../tech-stack.md §4.5](../tech-stack.md)는 바꾸지 않는다 — §4.5 가 §4.8 을 가리킨다([phase1.md](phase1.md)의 D-31·D-33)
+- 가드의 출처와 이름 꼴, 빈 값, 메시지, 운영 프로파일의 판정(`acceptsProfiles` — 기본 프로파일 포함), 테스트가 JVM 의 시스템 속성·환경변수·입력 인자를 바꾸지 않는 것은 그 항목의 「고치는 모양」 그대로다. JDK 의 디버그 속성의 이름, Connector/J 의 속성(`queryInterceptors` 포함)의 이름·자리·URL 의 꼴, JVM 의 입력 인자에서 막는 선택과 판정에 건네는 입력 인자의 목록도 그 항목의 것 그대로다. JDK HttpClient 의 두 키는 board 에서 실제로 쓰이는 클라이언트의 것이다 — 키는 세 서비스에 같게 막는다
+
+**산출물**
+- `global/config/InfoThresholdLogFilter`·`global/config/LoggingStartupGuard` 와 그 단위 테스트 — member 의 그 항목에서 옮긴다
+- 가드의 등록과 순서를 보는 실제 기동 테스트 — auth 의 그 항목의 (c) 의 꼴, board 의 앱으로
+- `src/main/resources/META-INF/spring.factories` — 새 파일
+- `src/main/resources/logback-spring.xml` — 운영 블록과 머리 주석([../tech-stack.md §4.8](../tech-stack.md))
+- `LogbackSpringConfigTest` — 파일 내용의 단언(auth 의 그 항목의 (e))을 새로 두고, 「남지 않음」 단언(같은 항목의 (g))을 더한다
+- `ProdProfileTest` — javadoc. 「남지 않음」 의 수단이 이 클래스에 들면 그것도
+- `application-prod.yml` — 주석
+- 주석·javadoc 은 [../security.md §1.2](../security.md)·[../nfr.md §5](../nfr.md)·[../conventions.md §8.2](../conventions.md)와 맞춘다
+- **복제 대상의 줄 수** — 아래 「줄 수를 센다」. 보고에 적는다
+
+**줄 수를 센다**([../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md)의 「그 뒤에 바뀐 것」) — 세 벌이 모두 생기는 것이 이 항목이라 이 항목의 구현이 센다. **수를 셀 뿐 재검토를 열지 않는다** — 그 수를 보고 재검토를 열지는 사용자가 정한다.
+- **무엇을** — 센 날의 [../conventions.md §7.1](../conventions.md) 표가 드는 복제 대상 전부의 main 소스다. 항목은 이 계획이 나열하지 않는다 — 그날의 표를 읽는다. 서비스마다 그 형을 선언한 파일을 찾아 파일마다 한 번 센다(한 파일이 둘을 선언해도 한 번). 표의 항목인데 어느 서비스에 없으면 없다고 적는다
+- **어떻게** — 서비스마다 한 벌씩 따로 센다. ADR 은 어느 줄로 셌는지 적지 않았다(확인 못 함) — 그래서 물리 줄과 코드 줄(빈 줄과 주석만 있는 줄을 뺀 줄)을 함께 센다. board 의 것은 이 항목의 작업 트리에서, auth·member 의 것은 센 날의 그 저장소 HEAD 를 `git show` 로 읽는다 — 그 HEAD 가 운영 문턱 항목의 커밋을 품는지 먼저 본다. 다른 저장소의 작업 트리를 바꾸지 않는다
+- **세는 도구를 먼저 시험한다** — 지어낸 입력(빈 줄, `//` 주석, 여러 줄의 블록 주석, javadoc, 코드 뒤의 주석, `//`·`/*` 가 든 문자열)에서 기대한 수가 나오는 것을 보고 센다. 도구와 그 시험을 보고에 적는다
+- **세 벌의 두 클래스가 같은지 본다** — 패키지 줄 말고 같다. 다르면 멈추고 보고한다
+- **보고** — 서비스마다·파일마다의 두 수와 한 벌의 합을 적고, ADR 의 두 기준(재검토 결과의 「200줄」, 재검토 조건의 「300줄」)을 나란히 적는다. 두 기준이 한 벌의 수인지 세 벌의 수인지, 어느 줄인지는 ADR 에 없어(확인 못 함) 넘었는지를 이 항목이 판정하지 않는다
+
+**완료 기준**
+- [ ] **고치기 전에 검증표에서 「고치기 전 코드에서 깨진다」 를 적은 줄이 지금 코드에서 빨개지는 것을 보았다** — 새로 둔 파일 내용의 단언이다(지금은 운영 블록이 없다). 빨갛다는 것은 단언의 실패다 — 컴파일 실패는 빨강으로 세지 않는다. 결과를 보고에 적는다
+- [ ] **auth 의 그 항목의 (a)·(b)·(c)·(e)·(f)·(g)·(h)·(i) 를 board 에서 지킨다** — (b) 의 「지금 URL」 은 board 의 `application.yml` 의 기본값이고, (c) 의 실제 기동은 board 의 앱이며, (f) 의 단언은 SQL·바인드 로거의 수준이다. (g) 의 「지금 수준을 낮춰 잡는 테스트」 는 `AttachmentControllerTest`·`AttachmentServiceTest`·`GlobalExceptionHandlerTest`·`LikeServiceTest` 다(2026-11-30 `git grep`) — 문턱이 남으면 그 테스트들이 잡으려는 줄이 비어도 녹색이다. 「남지 않음」 단언은 테스트 프로파일의 `LogbackSpringConfigTest` 에 둔다. (h) 는 네 실행 그대로다 — sp-board `ea21555` 에는 컨텍스트를 닫거나 기동이 실패하는 테스트 클래스가 없고(2026-11-30 `git grep`) (c) 의 실제 기동 테스트가 처음 더하므로, 맨 앞의 두 클래스 사이는 여기서도 `TEST-*.xml` 로 본다
+- [ ] **세 벌이 같다** — 두 클래스를 auth·member 의 그 항목의 커밋(`git show`)과 견줘 패키지 줄 말고 차이가 없다
+- [ ] **줄 수를 셌다** — 위 「줄 수를 센다」 의 글머리를 모두 지켜 보고에 적었다
+- [ ] B-26 의 완료 기준이 그대로다 — UNIQUE 필터의 판정과 실제 출력, 운영의 로거 수준
+- [ ] 기존 테스트가 깨지지 않는다
+- [ ] **실서버의 측정은 이 항목의 완료 기준이 아니다** — I-16 이 잰다(§4.1)
+
+**검증** — auth 의 그 항목의 검증표에서 `mail.debug` 의 두 줄을 빼고 `ProdProfileTest` 줄의 「STARTTLS 가 필수다」 를 뺀 것과 아래 줄. `./gradlew test`
+
+| 케이스 | 기대 결과 |
+| --- | --- |
+| 두 클래스를 auth·member 의 그 항목의 커밋과 견준다 | 패키지 줄 말고 같다 |
+| `logback-spring.xml` 의 내용 | auth 의 그 항목의 (e) — 문턱 클래스의 이름은 board 의 패키지다. **고치기 전 코드에서 깨진다** |
+| `META-INF/spring.factories` | `LoggingStartupGuard` 하나를 등록한다. 등록을 뺀 변이에서 실제 기동의 줄이 깨진다 |
+| 세는 도구의 시험 — 지어낸 입력 | 입력마다 기대한 물리 줄·코드 줄이 나온다 |
+| B-26 의 검증표 | 그대로 통과한다 |
+
+**변이** — auth 의 그 항목의 변이 표에서 `mail.debug` 의 줄을 뺀 것이다. 변이마다 빨개지는 테스트를 보고에 적는다.
+
+> **이 항목은 운영 프로파일로 띄운 실서버를 재지 않는다** — 그 자리는 I-16 이다([phase2-frontend-integration.md](phase2-frontend-integration.md)). 테스트의 녹색은 문턱의 판정·파일의 내용·가드의 판정과 등록을 고정할 뿐이다. 한 JVM 의 테스트 컨텍스트는 어느 것이 먼저 로깅을 초기화했느냐에 따라 운영 블록을 읽지 않으므로, 운영 프로파일의 실제 출력은 실서버로 잰다.
+
 ## 4. 넘기는 것
 
 ### 4.1 통합 계획이 I 항목으로 세울 측정 대상
@@ -836,6 +903,7 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 | 같은 글의 동시 첫 조회 — 서로 다른 조회자(조건부 UPDATE 의 간격 락과 INSERT 의 교착)·같은 조회자(+1 한 번). **2026-11-19 I-07 이 쟀다 — 반복 읽기에서 서로 다른 조회자·같은 조회자·서로 다른 새 글의 첫 조회가 교착했고(500 `C005`) 집계는 지켜졌다. 2026-11-20 `D-24` 가 순서를 바꾸지 않고 판정 트랜잭션을 READ COMMITTED 로 정했다.** B-25 뒤 같은 세 조합을 다시 잰다(I-11) | [../requirements/board.md §9.3](../requirements/board.md)의 블록인용 | B-21, B-25 |
 | 상세 응답의 `viewCount` 가 판정의 커밋을 보는가 — MySQL 의 반복 읽기에서 | [../requirements/board.md §9.3](../requirements/board.md) | B-21 (H2 의 격리 수준은 B-21 이 잰다) |
 | 경합의 UNIQUE 충돌(판정 행·좋아요)이 남기는 로그 수준 — ERROR 면 [../conventions.md §6.1](../conventions.md)과 어긋난다. 2026-11-19 I-07 에서는 두 경로 모두 충돌이 0건이었다(판정은 충돌 전에 교착했다). **2026-11-20 I-11 이 판정 행의 충돌에서 `SqlExceptionHelper` 의 ERROR 를 쟀고, 같은 날 `D-25` 가 그 줄만 버리기로 정했다**([../conventions.md §8.1](../conventions.md)). B-26 뒤 그 ERROR 가 없고 WARN 은 남는지 다시 잰다(I-12) | [../requirements/board.md §9.3](../requirements/board.md)의 블록인용, [../domain-model.md §6.1](../domain-model.md), [../conventions.md §8.1](../conventions.md) | B-20, B-21, B-25, B-26 |
+| **§5.4 의 board 목록 밖이다 — 2026-11-30 `D-33`.** 운영 프로파일로 띄운 board 에 루트 TRACE 와 문턱을 풀려는 설정을 모두 줘도 DEBUG·TRACE 의 줄과 값이 실린 줄이 없는가. 가드 표의 키(JDK HttpClient 의 두 키 포함)를 하나씩 주면 서비스가 뜨지 않는가. auth·member 계획의 같은 항목과 함께 I-16 이 잰다 | [../conventions.md §8.2](../conventions.md), B-27 의 「무엇이 틀렸나」 | B-27 |
 | 동시 답글, 같은 부모에 대한 답글 작성과 부모 삭제 — 교착과 집계 | [phase2.md §5.4](phase2.md), [../domain-model.md §6](../domain-model.md)의 블록인용 | B-17, B-22 |
 | 동시 업로드가 개수 상한을 넘지 않는가 | [../domain-model.md §6.2](../domain-model.md) | B-23 |
 | 같은 첨부의 동시 삭제가 `attachment_count` 를 한 번만 줄이는가 | [../domain-model.md §6.2](../domain-model.md) | B-24 |
