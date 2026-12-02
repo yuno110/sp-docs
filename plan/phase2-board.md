@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v9
-updated: 2026-11-30
+version: v10
+updated: 2026-12-02
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -879,11 +879,11 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 
 | 케이스 | 기대 결과 |
 | --- | --- |
-| 두 클래스를 auth·member 의 그 항목의 커밋과 견준다 | 패키지 줄 말고 같다 |
 | `logback-spring.xml` 의 내용 | auth 의 그 항목의 (e) — 문턱 클래스의 이름은 board 의 패키지다. **고치기 전 코드에서 깨진다** |
 | `META-INF/spring.factories` | `LoggingStartupGuard` 하나를 등록한다. 등록을 뺀 변이에서 실제 기동의 줄이 깨진다 |
-| 세는 도구의 시험 — 지어낸 입력 | 입력마다 기대한 물리 줄·코드 줄이 나온다 |
 | B-26 의 검증표 | 그대로 통과한다 |
+
+> **2026-12-02 `D-34` 가 위 표에서 「두 클래스를 auth·member 의 그 항목의 커밋과 견준다」·「세는 도구의 시험 — 지어낸 입력」 두 줄을 뺐다.** [../process/review-policy.md §4](../process/review-policy.md)는 「검증 표의 케이스가 **모두 테스트 코드로** 있는가. **관측으로 대체할 수 없다**」 를 묻고, §5.3 은 「**검증 표에는 테스트로 덮을 수 있는 것만 넣는다.** 넣으면 테스트가 강제되므로, 개발 유틸리티의 출력이나 사람이 한 번 보면 끝나는 것은 **완료 기준**에 둔다」 고 적는다 — 앞의 줄은 `git show` 로 세 벌을 맞대 보는 일이고, 뒤의 줄은 개발 유틸리티의 시험이다. 같은 내용이 위 완료 기준 「**세 벌이 같다**」 와, 완료 기준 「**줄 수를 셌다**」 가 모두 받는 「줄 수를 센다」 의 「세 벌의 두 클래스가 같은지 본다」·「세는 도구를 먼저 시험한다」 에 있어 옮길 것이 없다. 위 머리가 물려받는 auth 의 그 항목의 표에서도 같은 날 「맨 앞 순서의 `TEST-*.xml`」 줄이 빠졌다(그 표 뒤의 블록인용) — 그 내용은 위 완료 기준의 「맨 앞의 두 클래스 사이는 여기서도 `TEST-*.xml` 로 본다」 에 있고, 머리의 문장(「auth 의 그 항목의 검증표에서 `mail.debug` 의 두 줄을 빼고 …」)은 그대로 맞는다. 앞 판의 두 줄은 「두 클래스를 auth·member 의 그 항목의 커밋과 견준다 | 패키지 줄 말고 같다」·「세는 도구의 시험 — 지어낸 입력 | 입력마다 기대한 물리 줄·코드 줄이 나온다」 였다. **B-27 의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)) — B-27 은 세 벌이 패키지 줄만 다르다고 적고 줄 수를 적었다(sp-board `0321787` 의 커밋 메시지).
 
 **변이** — auth 의 그 항목의 변이 표에서 `mail.debug` 의 줄을 뺀 것이다. 변이마다 빨개지는 테스트를 보고에 적는다.
 
@@ -900,10 +900,10 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 | 같은 댓글의 동시 삭제가 `comment_count` 를 한 번만 줄이는가 | [phase2.md §5.4](phase2.md), [../domain-model.md §6](../domain-model.md)의 블록인용 | B-17 |
 | 같은 글의 동시 좋아요·취소에서 `like_count` 가 `post_like` 행 수와 같은가, 순서(`post` 먼저)가 교착을 막는가 | [../domain-model.md §6.1](../domain-model.md) | B-20 |
 | **`like_count` 가 0 인 글에서 같은 계정의 누르기와 취소가 겹칠 때** `like_count` 가 `post_like` 행 수와 같은가 — 취소의 감소가 0행이고, 그 감소와 행 삭제 사이에 누르기가 커밋하는 경우다. 0행 감소가 `post` 행의 락을 쥐는지는 DB 에 달렸다: 2026-11-16 B-20 의 H2 프로브에서는 쥐지 않아 `like_count` 1·`post_like` 0 이 남았고, MySQL 의 반복 읽기가 쥐는지를 잰다(추정: 쥔다). 두 연결로 문장을 그 차례로 낸다(B-20 의 H2 프로브와 같은 방법). 누르기의 증가가 취소의 커밋까지 기다렸는지는 관측값으로 적는다. **어긋나면 결함이다** — 취소의 1)을 `post` 의 잠금 읽기로 바꿔 0행 감소에서도 `post` 행의 락을 쥐게 하는 정본 결정을 연다([../domain-model.md §6.1](../domain-model.md)의 「1)을 잠금 읽기로 잡고 증가를 근거 행이 생긴 뒤에 하는 모양도 요건을 지킨다」 는 누르기 쪽 모양이라 이 창을 닫지 않는다) | [../domain-model.md §6](../domain-model.md)·§6.1, B-20 의 H2 프로브([phase1.md](phase1.md) `D-21`) | B-20 |
-| 같은 글의 동시 첫 조회 — 서로 다른 조회자(조건부 UPDATE 의 간격 락과 INSERT 의 교착)·같은 조회자(+1 한 번). **2026-11-19 I-07 이 쟀다 — 반복 읽기에서 서로 다른 조회자·같은 조회자·서로 다른 새 글의 첫 조회가 교착했고(500 `C005`) 집계는 지켜졌다. 2026-11-20 `D-24` 가 순서를 바꾸지 않고 판정 트랜잭션을 READ COMMITTED 로 정했다.** B-25 뒤 같은 세 조합을 다시 잰다(I-11) | [../requirements/board.md §9.3](../requirements/board.md)의 블록인용 | B-21, B-25 |
+| 같은 글의 동시 첫 조회 — 서로 다른 조회자(조건부 UPDATE 의 간격 락과 INSERT 의 교착)·같은 조회자(+1 한 번). **2026-11-19 I-07 이 쟀다 — 반복 읽기에서 서로 다른 조회자·같은 조회자·서로 다른 새 글의 첫 조회가 교착했고(500 `C005`) 집계는 지켜졌다. 2026-11-20 `D-24` 가 순서를 바꾸지 않고 판정 트랜잭션을 READ COMMITTED 로 정했다.** B-25 뒤 같은 세 조합을 I-11 이(2026-11-20, sp-board `7105f09`) 쟀다 | [../requirements/board.md §9.3](../requirements/board.md)의 블록인용 | B-21, B-25 |
 | 상세 응답의 `viewCount` 가 판정의 커밋을 보는가 — MySQL 의 반복 읽기에서 | [../requirements/board.md §9.3](../requirements/board.md) | B-21 (H2 의 격리 수준은 B-21 이 잰다) |
-| 경합의 UNIQUE 충돌(판정 행·좋아요)이 남기는 로그 수준 — ERROR 면 [../conventions.md §6.1](../conventions.md)과 어긋난다. 2026-11-19 I-07 에서는 두 경로 모두 충돌이 0건이었다(판정은 충돌 전에 교착했다). **2026-11-20 I-11 이 판정 행의 충돌에서 `SqlExceptionHelper` 의 ERROR 를 쟀고, 같은 날 `D-25` 가 그 줄만 버리기로 정했다**([../conventions.md §8.1](../conventions.md)). B-26 뒤 그 ERROR 가 없고 WARN 은 남는지 다시 잰다(I-12) | [../requirements/board.md §9.3](../requirements/board.md)의 블록인용, [../domain-model.md §6.1](../domain-model.md), [../conventions.md §8.1](../conventions.md) | B-20, B-21, B-25, B-26 |
-| **§5.4 의 board 목록 밖이다 — 2026-11-30 `D-33`.** 운영 프로파일로 띄운 board 에 루트 TRACE 와 문턱을 풀려는 설정을 모두 줘도 DEBUG·TRACE 의 줄과 값이 실린 줄이 없는가. 가드 표의 키(JDK HttpClient 의 두 키 포함)를 하나씩 주면 서비스가 뜨지 않는가. auth·member 계획의 같은 항목과 함께 I-16 이 잰다 | [../conventions.md §8.2](../conventions.md), B-27 의 「무엇이 틀렸나」 | B-27 |
+| 경합의 UNIQUE 충돌(판정 행·좋아요)이 남기는 로그 수준 — ERROR 면 [../conventions.md §6.1](../conventions.md)과 어긋난다. 2026-11-19 I-07 에서는 두 경로 모두 충돌이 0건이었다(판정은 충돌 전에 교착했다). **2026-11-20 I-11 이 판정 행의 충돌에서 `SqlExceptionHelper` 의 ERROR 를 쟀고, 같은 날 `D-25` 가 그 줄만 버리기로 정했다**([../conventions.md §8.1](../conventions.md)). B-26 뒤 그 ERROR 가 없고 WARN 은 남는 것을 I-12 가(2026-11-20, sp-board `2bc10d9`) 쟀다 — 좋아요의 충돌은 그 측정에 없었다 | [../requirements/board.md §9.3](../requirements/board.md)의 블록인용, [../domain-model.md §6.1](../domain-model.md), [../conventions.md §8.1](../conventions.md) | B-20, B-21, B-25, B-26 |
+| **§5.4 의 board 목록 밖이다 — 2026-11-30 `D-33`.** 운영 프로파일로 띄운 board 에 루트 TRACE 와 문턱을 풀려는 설정을 모두 줘도 DEBUG·TRACE 의 줄과 값이 실린 줄이 없는가. 가드 표의 키(JDK HttpClient 의 두 키 포함)를 하나씩 주면 서비스가 뜨지 않는가. auth·member 계획의 같은 항목과 함께 I-16 이(2026-12-02, sp-board `458e794`) 쟀다 — 가드의 키는 묶음마다 한 번 이상, 세 서비스에 나눠 주었다(I-16 의 「가드의 음성 확인」) | [../conventions.md §8.2](../conventions.md), B-27 의 「무엇이 틀렸나」 | B-27 |
 | 동시 답글, 같은 부모에 대한 답글 작성과 부모 삭제 — 교착과 집계 | [phase2.md §5.4](phase2.md), [../domain-model.md §6](../domain-model.md)의 블록인용 | B-17, B-22 |
 | 동시 업로드가 개수 상한을 넘지 않는가 | [../domain-model.md §6.2](../domain-model.md) | B-23 |
 | 같은 첨부의 동시 삭제가 `attachment_count` 를 한 번만 줄이는가 | [../domain-model.md §6.2](../domain-model.md) | B-24 |

@@ -2,8 +2,8 @@
 title: 보안 설계
 type: explanation
 status: living
-version: v28
-updated: 2026-11-30
+version: v29
+updated: 2026-12-02
 read_when: "인증·인가를 구현하거나, JWT 키를 다루거나, 권한 검증 위치를 정할 때"
 related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
 ---
@@ -34,7 +34,7 @@ related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
 
 세 저장소의 커밋된 템플릿 `application-local.yml.example` 이 `org.hibernate.orm.jdbc.bind: trace` 를 켠다([conventions.md §8](conventions.md)이 로컬에서 SQL 로그를 켜라고 적는다). 그래서 **auth 의 `account` 에 쓰기가 일어날 때마다 저장된 BCrypt 해시가 로컬 로그에 찍힌다**(I-05 실측: 한 세션에 4건). member·board 에는 비밀 컬럼이 없어 해당하지 않는다.
 
-**운영은 바인드 로그를 끄고, INFO 미만의 로그를 내지 않는다.** `application-prod.yml` 이 세 저장소 모두 `org.hibernate.SQL: warn` 과 `org.hibernate.orm.jdbc.bind: warn` 이다(실측). 바인드 파라미터에 실리는 것은 이미 인코딩된 해시이고, 그 값 줄은 TRACE 다. **그 고정만으로는 막지 못했다** — 2026-11-26 프로브가 운영 설정의 고정을 맞추고 루트만 DEBUG 로 올리자 같은 해시가 Hibernate 의 flush 엔터티 목록(`EntityPrinter`)으로, 평문 비밀번호(정책 위반 값을 포함한다)가 Spring MVC 의 본문 읽기·예외 해석의 DEBUG 줄로 실렸다([plan/phase1.md](plan/phase1.md)의 D-33). 빈 DB 의 첫 기동이면 Flyway 가 치환한 관리자 해시도 DEBUG 로 실린다(코드 읽기, 재지 않았다). 그래서 운영 프로파일은 INFO 미만의 출력을 버리는 문턱과, 그 문턱을 비켜 가는 설정이 있으면 기동을 멈추는 가드를 갖는다([conventions.md §8.2](conventions.md), 2026-11-27 `D-33` — 효과는 I-16 이 재기 전까지 코드 읽기다). 둘이 막지 못하는 길도 그 절이 적는다. 앞 판은 「**운영은 영향이 없다.** … **평문 비밀번호는 어느 프로파일에서도 남지 않는다** — 바인드 파라미터에 실리는 것은 이미 인코딩된 해시다」 였다(`D-03`) — 바인드 로그로 좁히면 참이다.
+**운영은 바인드 로그를 끄고, INFO 미만의 로그를 내지 않는다.** `application-prod.yml` 이 세 저장소 모두 `org.hibernate.SQL: warn` 과 `org.hibernate.orm.jdbc.bind: warn` 이다(실측). 바인드 파라미터에 실리는 것은 이미 인코딩된 해시이고, 그 값 줄은 TRACE 다. **그 고정만으로는 막지 못했다** — 2026-11-26 프로브가 운영 설정의 고정을 맞추고 루트만 DEBUG 로 올리자 같은 해시가 Hibernate 의 flush 엔터티 목록(`EntityPrinter`)으로, 평문 비밀번호(정책 위반 값을 포함한다)가 Spring MVC 의 본문 읽기·예외 해석의 DEBUG 줄로 실렸다([plan/phase1.md](plan/phase1.md)의 D-33). 빈 DB 의 첫 기동이면 Flyway 가 치환한 관리자 해시도 DEBUG 로 실린다(코드 읽기, 재지 않았다). 그래서 운영 프로파일은 INFO 미만의 출력을 버리는 문턱과, 그 문턱을 비켜 가는 설정이 있으면 기동을 멈추는 가드를 갖는다([conventions.md §8.2](conventions.md), 2026-11-27 `D-33`). 2026-12-02 I-16 이 운영 프로파일에 루트 TRACE 를 주고 프로브의 경로를 돌렸고 그 DEBUG 줄은 없었다(sp-board `458e794`) — 빈 DB 로는 띄우지 않았다. 둘이 막지 못하는 길도 그 절이 적는다. 앞 판은 「**운영은 영향이 없다.** … **평문 비밀번호는 어느 프로파일에서도 남지 않는다** — 바인드 파라미터에 실리는 것은 이미 인코딩된 해시다」 였다(`D-03`) — 바인드 로그로 좁히면 참이다.
 
 **로컬·테스트에는 문턱이 없다** — `D-33` 의 결정이 운영만이다. 루트를 DEBUG 로 올리면 위의 줄이 로컬 로그에도 실린다. 아래 조건은 그 로그에도 적용된다.
 
@@ -438,7 +438,7 @@ ADMIN에게 **수정 권한을 주지 않는다.** 타인 글의 내용 변조�
 
 | 항목 | 통제 |
 | --- | --- |
-| 저장하는 값 | `HMAC-SHA256(비밀키, remoteAddr)` 의 hex. 원 IP 는 저장하지도, 로그에 남기지도 않는다. **라이브러리의 DEBUG·TRACE 줄은 주소를 싣는다** — 2026-11-26 프로브가 루트만 DEBUG 로 올리자 세 서비스 모두 인증된 요청마다 원 IP 를 실었다(Security 의 `BearerTokenAuthenticationFilter`). 비로그인 요청의 주소는 Security 의 TRACE 줄에만 있다(코드 읽기 — 그 실행에서 0 건). 운영 프로파일은 그 줄을 INFO 문턱으로 막는다([conventions.md §8.2](conventions.md), 2026-11-27 `D-33` — 효과는 I-16 이 재기 전까지 코드 읽기다). 로컬·테스트에는 문턱이 없다 |
+| 저장하는 값 | `HMAC-SHA256(비밀키, remoteAddr)` 의 hex. 원 IP 는 저장하지도, 로그에 남기지도 않는다. **라이브러리의 DEBUG·TRACE 줄은 주소를 싣는다** — 2026-11-26 프로브가 루트만 DEBUG 로 올리자 세 서비스 모두 인증된 요청마다 원 IP 를 실었다(Security 의 `BearerTokenAuthenticationFilter`). 비로그인 요청의 주소는 Security 의 TRACE 줄에만 있다(코드 읽기 — 그 실행에서 0 건). 운영 프로파일은 그 줄을 INFO 문턱으로 막는다([conventions.md §8.2](conventions.md), 2026-11-27 `D-33`) — 2026-12-02 I-16 이 운영 프로파일에 루트 TRACE 를 주고 인증된 요청을 돌렸고 주소를 실은 줄이 없었다(sp-board `458e794`). 비로그인 요청의 TRACE 줄은 그 측정에 대조가 없어 코드 읽기로 남는다. 로컬·테스트에는 문턱이 없다 |
 | 비밀키 | 환경변수로 주입하고 **기본값이 없다.** 비었거나 짧으면 **기동이 실패한다**([tech-stack.md §4.5](tech-stack.md)). 다른 비밀과 같이 다룬다([tech-stack.md §4.3](tech-stack.md)) |
 | 왜 해시가 아니라 HMAC 인가 | IPv4 는 약 43억 개뿐이라 키 없는 해시는 전수 대입으로 되돌릴 수 있다. 키가 있으면 DB 만 유출돼서는 되돌릴 수 없다 |
 | 보존 | 판정 행은 24시간이 지나면 판정에 쓰이지 않고 주기적으로 지운다. **최대 보존은 24시간 + 정리 주기**다([tech-stack.md §4.5](tech-stack.md)) |
@@ -528,7 +528,7 @@ ADMIN에게 **수정 권한을 주지 않는다.** 타인 글의 내용 변조�
 | 다른 주소로 보낸다 | 계정에 저장된 주소로 보낸다. 요청에 실린 표기로 보내지 않는다([requirements/member.md §11](requirements/member.md)) |
 | 응답이 계정의 존재를 알려준다 | 재설정 요청·재발송은 언제나 202 다. **요청 스레드는 DB 일을 하지 않고** 조회·발급·발송을 뒤의 작업에 넘긴다 — 응답 시간이 계정 유무로 갈리지 않는다. 2026-11-20 I-09(`D-26`)가 응답 시간을 쟀다 — 있음·없음의 중앙값 차가 3ms 이하였고 p 는 0.1 보다 컸다. 검출 한계는 약 4ms(검정력 80%)라 **측정은 그보다 큰 차이만 배제한다.** 「요청 스레드가 계정을 조회하지 않는다」 를 떠받치는 것은 코드 대조다. **그래서 보내지 않을 요청을 요청 스레드에서 거르지 않는다**(2026-11-23 `D-28`) — 그 요청은 발송과 나뉜 발급 대기열의 칸만 쓴다([requirements/member.md §11.3](requirements/member.md)·§11.5) |
 | 한 주소에 메일을 쏟는다 | 발급 작업이 보는 계정 id·목적마다 시간당 3통, 그 앞에 이메일 키 시간당 3(§10.1). 가입은 IP 단위 시간당 10 이다 — 남의 주소로 가입하면 그 주소에 인증 메일이 간다 |
-| 로그가 비밀을 담는다 | 토큰·링크·SMTP 비밀번호를 로그에 남기지 않는다. 발송 실패는 계정 id·목적·예외의 종류만 남긴다. **대기열이 버린 작업은 작업의 종류(발급·발송)·계정 id·목적만 남긴다** — 이메일도 싣지 않는다. 재발송·재설정의 발급 작업은 계정 id 가 없다(2026-11-23 `D-28`, [requirements/member.md §11.5](requirements/member.md)). **서비스의 줄이 그렇고, 라이브러리의 DEBUG 줄은 싣는다** — 2026-11-26 프로브가 루트만 DEBUG 로 올리자 RT 전체(Hibernate 의 flush 엔터티 목록), 링크 토큰(Spring MVC 의 본문 읽기), 받는 주소(Angus)가 실렸다. SMTP 비밀번호의 자리는 Angus 가 기본으로 가려서 찍는다(`mail.debug.auth.password` 의 기본이 거짓 — 코드 읽기, SMTP 인증은 재지 않았다). 운영 프로파일은 그 줄을 INFO 문턱으로 막고, Angus 가 SMTP 대화를 logback 밖에 쓰게 하는 `mail.debug` 가 켜져 있으면 뜨지 않는다([conventions.md §8.2](conventions.md), [tech-stack.md §4.7](tech-stack.md), 2026-11-27 `D-33` — 효과는 I-16 이 재기 전까지 코드 읽기다). 로컬·테스트에는 문턱이 없다 |
+| 로그가 비밀을 담는다 | 토큰·링크·SMTP 비밀번호를 로그에 남기지 않는다. 발송 실패는 계정 id·목적·예외의 종류만 남긴다. **대기열이 버린 작업은 작업의 종류(발급·발송)·계정 id·목적만 남긴다** — 이메일도 싣지 않는다. 재발송·재설정의 발급 작업은 계정 id 가 없다(2026-11-23 `D-28`, [requirements/member.md §11.5](requirements/member.md)). **서비스의 줄이 그렇고, 라이브러리의 DEBUG 줄은 싣는다** — 2026-11-26 프로브가 루트만 DEBUG 로 올리자 RT 전체(Hibernate 의 flush 엔터티 목록), 링크 토큰(Spring MVC 의 본문 읽기), 받는 주소(Angus)가 실렸다. SMTP 비밀번호의 자리는 Angus 가 기본으로 가려서 찍는다(`mail.debug.auth.password` 의 기본이 거짓 — 코드 읽기. 그 줄은 문턱 아래라 아래 측정도 가림은 보지 않았다). 운영 프로파일은 그 줄을 INFO 문턱으로 막고, Angus 가 SMTP 대화를 logback 밖에 쓰게 하는 `mail.debug` 가 켜져 있으면 뜨지 않는다([conventions.md §8.2](conventions.md), [tech-stack.md §4.7](tech-stack.md), 2026-11-27 `D-33`). 2026-12-02 I-16 이 운영 프로파일에 루트 TRACE 를 주고 쟀다(sp-board `458e794`) — 그 DEBUG 줄이 없었다. SMTP 인증의 경로도 지났다 — 세션마다 서버가 인증을 내세웠고 AUTH LOGIN 이 받아들여졌으며, 그 로그에 지어낸 SMTP 계정의 표지가 없었다. `mail.debug` 를 준 기동은 포트를 열지 않고 끝났다. 로컬·테스트에는 문턱이 없다 |
 | 메일이 평문으로 오간다 | **운영은 SMTP 에 암호화 연결을 요구한다.** 로컬의 Mailpit 은 평문이고 밖으로 보내지 않는다([tech-stack.md §4.7](tech-stack.md)) |
 | 시험용 발송기가 운영에 들어간다 | 메일을 메모리에 모으는 발송기는 **테스트 소스에만** 둔다. 운영 프로파일에서 그것이 선택되면 기동을 실패시킨다 |
 

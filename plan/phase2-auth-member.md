@@ -2,8 +2,8 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v10
-updated: 2026-11-30
+version: v11
+updated: 2026-12-02
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
 ---
@@ -1115,9 +1115,10 @@ logback-spring.xml
 | 단위 — `mail.debug` 거짓·없음, 또는 운영 프로파일이 아님 | 지나간다 |
 | `logback-spring.xml` 의 내용 | 위 (e). **고치기 전 코드에서 깨진다** |
 | 테스트 프로파일의 「남지 않음」 단언 — (h) 의 세 순서와 두 클래스 실행 | 문턱이 없고 지어낸 DEBUG·TRACE 줄이 잡힌다 |
-| 맨 앞 순서의 `TEST-*.xml` | `ProdProfileTest` 다음에 `LogbackSpringConfigTest` 가 시작하고, 그 사이에 시작한 클래스가 없다 |
 | `ProdProfileTest` — (h) 의 세 순서와 두 클래스 실행 | 운영 프로파일로 뜨고, SQL·바인드 로거에 `WARN` 이 걸려 있고, STARTTLS 가 필수다 |
 | AU-14·AU-25 의 검증표 | 그대로 통과한다 — AU-25 의 「`<springProfile>` 이 없다」 줄은 (e) 가 대신한다 |
+
+> **2026-12-02 `D-34` 가 위 표에서 「맨 앞 순서의 `TEST-*.xml`」 줄을 뺐다.** [../process/review-policy.md §4](../process/review-policy.md)는 「검증 표의 케이스가 **모두 테스트 코드로** 있는가. **관측으로 대체할 수 없다**」 를 묻고, §5.3 은 「**검증 표에는 테스트로 덮을 수 있는 것만 넣는다.** 넣으면 테스트가 강제되므로, 개발 유틸리티의 출력이나 사람이 한 번 보면 끝나는 것은 **완료 기준**에 둔다」 며 완료 기준에 둘 것으로 「Gradle 태스크 출력」 을 든다 — 그 줄은 Gradle 테스트 태스크가 남긴 `TEST-*.xml` 의 시각을 사람이 보는 것이다. 같은 내용이 위 (h) 의 「순서를 흐리는 것」(두 클래스 사이에 시작한 클래스가 없는 것을 `TEST-*.xml` 의 시각으로 본다)과 「순서가 서지 않으면 멈추고 보고한다」 에 있어 옮길 것이 없다. M-18·B-27 의 검증표는 이 표를 물려받아 그 줄이 함께 빠진다 — 두 항목의 완료 기준은 「맨 앞의 두 클래스 사이는 여기서도 `TEST-*.xml` 로 본다」 를 갖는다. 앞 판의 줄은 「맨 앞 순서의 `TEST-*.xml` | `ProdProfileTest` 다음에 `LogbackSpringConfigTest` 가 시작하고, 그 사이에 시작한 클래스가 없다」 였다. **AU-26 의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)) — 그 순서는 (h) 가 완료 기준으로 요구하고, AU-26 은 순서 실행 넷을 확인했다고 적는다(sp-auth `52503d4` 의 커밋 메시지).
 
 **변이** — (i) 의 대상이다.
 
@@ -1415,10 +1416,11 @@ logback-spring.xml
 
 | 케이스 | 기대 결과 |
 | --- | --- |
-| 두 클래스를 AU-26 의 커밋과 견준다 | 패키지 줄 말고 같다 |
 | `logback-spring.xml` 의 내용 | AU-26 의 (e) — 문턱 클래스의 이름은 member 의 패키지다. **고치기 전 코드에서 깨진다** |
 | `META-INF/spring.factories` | `LoggingStartupGuard` 하나를 등록한다. 등록을 뺀 변이에서 실제 기동의 줄이 깨진다 |
 | M-17 의 검증표 | 그대로 통과한다 — 「`<springProfile>` 이 없다」 줄은 내용 단언이 대신한다 |
+
+> **2026-12-02 `D-34` 가 위 표에서 「두 클래스를 AU-26 의 커밋과 견준다」 줄을 뺐다.** [../process/review-policy.md §4](../process/review-policy.md)는 「검증 표의 케이스가 **모두 테스트 코드로** 있는가. **관측으로 대체할 수 없다**」 를 묻고, §5.3 은 사람이 한 번 보면 끝나는 것을 **완료 기준**에 두며 검증표에 잘못 넣은 예로 「`git log -p`·`git grep` 결과」 를 든다 — 그 줄은 `git show` 로 두 벌을 맞대 보는 일이다. 같은 내용이 위 완료 기준 「**두 벌이 같다**」 에 있어 옮길 것이 없다. 위 머리가 물려받는 AU-26 의 표에서도 같은 날 「맨 앞 순서의 `TEST-*.xml`」 줄이 빠졌다(그 표 뒤의 블록인용) — 그 내용은 위 완료 기준의 「맨 앞의 두 클래스 사이는 여기서도 `TEST-*.xml` 로 본다」 에 있고, 머리의 문장(「AU-26 의 검증표에서 `mail.debug` 의 두 줄을 빼고 …」)은 그대로 맞는다. 앞 판의 줄은 「두 클래스를 AU-26 의 커밋과 견준다 | 패키지 줄 말고 같다」 였다. **M-18 의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)) — M-18 은 두 클래스가 패키지 줄만 다르다고 적는다(sp-member `2eacd3d` 의 커밋 메시지).
 
 **변이** — AU-26 의 변이 표에서 `mail.debug` 의 줄을 뺀 것이다. 변이마다 빨개지는 테스트를 보고에 적는다.
 
@@ -1450,7 +1452,7 @@ logback-spring.xml
 | `C009` 의 본문·헤더를 auth·member 가 같게 내는가 — 둘의 비교다 | [../api-contract.md §8.1](../api-contract.md)의 `C009` 문단, [../conventions.md §6.1](../conventions.md) | AU-19, M-15 |
 | multipart 매핑이 세 서비스에서 같고, 한도를 넘는 multipart 가 실서버에서 413 `C008` 인가 — MockMvc 는 서블릿 컨테이너의 한도를 거치지 않는다 | [../conventions.md §6.1](../conventions.md)의 블록인용 | AU-13, M-14 (board 의 같은 매핑과 함께) |
 
-**결함 수정 항목이 실서버로 넘긴 것**(2026-11-17 `D-22`, AU-23 의 줄은 2026-11-23 `D-27`, AU-24 의 줄은 같은 날 `D-28`, AU-25·M-17 의 줄은 2026-11-24 `D-31`, AU-26·M-18 의 줄은 2026-11-30 `D-33`) — [phase2.md §5.4](phase2.md)의 단락에 없다. AU-22 의 줄은 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-08 이 함께 쟀고, AU-23 의 줄은 같은 문서의 I-13 이(2026-11-23), AU-24 의 줄은 I-14 가(2026-11-24), AU-25·M-17 의 줄은 I-15 가(2026-11-25, sp-board `ea21555`) 쟀다. AU-26·M-18 의 줄은 board 의 같은 항목(B-27)과 함께 같은 문서의 I-16 이 잰다.
+**결함 수정 항목이 실서버로 넘긴 것**(2026-11-17 `D-22`, AU-23 의 줄은 2026-11-23 `D-27`, AU-24 의 줄은 같은 날 `D-28`, AU-25·M-17 의 줄은 2026-11-24 `D-31`, AU-26·M-18 의 줄은 2026-11-30 `D-33`) — [phase2.md §5.4](phase2.md)의 단락에 없다. AU-22 의 줄은 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-08 이 함께 쟀고, AU-23 의 줄은 같은 문서의 I-13 이(2026-11-23), AU-24 의 줄은 I-14 가(2026-11-24), AU-25·M-17 의 줄은 I-15 가(2026-11-25, sp-board `ea21555`) 쟀다. AU-26·M-18 의 줄은 board 의 같은 항목(B-27)과 함께 같은 문서의 I-16 이(2026-12-02, sp-board `458e794`) 쟀다 — 가드의 키는 묶음마다 한 번 이상, 세 서비스에 나눠 주었다(I-16 의 「가드의 음성 확인」).
 
 | 대상 | 근거 | 항목 |
 | --- | --- | --- |
