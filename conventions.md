@@ -2,8 +2,8 @@
 title: 코드 컨벤션
 type: spec
 status: rule
-version: v34
-updated: 2026-12-02
+version: v35
+updated: 2026-12-03
 read_when: "코드를 작성하거나 리뷰할 때. 패키지를 새로 만들 때"
 related: [tech-stack.md, adr/0007-shared-code-policy.md, process/dev-workflow.md]
 ---
@@ -348,10 +348,10 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) { }
 - **INFO 이상으로 찍히는 줄.** Tomcat 이 거른 쿼리 조각·잘못된 Cookie 헤더의 첫 건은 INFO 로 값을 실을 수 있다(코드 읽기, 재지 않았다). 로거의 수준을 DEBUG 로 올리면 JUL 의 CONFIG 가 브리지에서 INFO 가 된다 — Angus 의 `Session` 은 판과 공급자 표, 그리고 설정 파일(공급자·주소 맵)을 읽은 결과를 JUL 로거 `jakarta.mail` 에 CONFIG 로 쓰고, 브리지는 FINE 보다 높고 INFO 이하인 수준을 INFO 로 넘긴다(angus jakarta.mail 2.0.5·jul-to-slf4j 2.0.18 javap). 프로브의 루트 DEBUG 실행과, 2026-12-02 I-16 이 루트 TRACE 를 준 운영 프로파일 실행에서 auth 의 첫 발송이 그 줄을 냈고 값은 없었다(sp-board `458e794`). 앞 판의 괄호는 「그 줄을 CONFIG 로 본 것은 프로브의 추정이다」 였다(`D-33`)
 - **jar 나 클래스패스, JDK 설치를 바꾸는 것.** 결정이 운영에서 DEBUG 를 보는 길로 정한 「코드를 바꿔 다시 배포한다」 와 같은 자리다. 설정값·환경변수·시스템 속성으로 여는 길 가운데 문턱은 수준을 올리는 것을, 가드는 그 표의 키를 막는다 — 그 밖의 길은 위 「가드가 이름을 모르는 출력」 이다. JDK 설치의 `conf/net.properties` 는 HttpClient 의 로그 속성(위 가드 표)에 기본값을 줄 수 있다 — 이 PC 의 JDK 21.0.12.1 설치의 그 파일에는 그 키가 없고(2026-11-30 읽기), 가드는 시스템 속성만 본다
 
-**테스트의 요건**(정의는 AU-26·M-18·B-27)
+**테스트의 요건**(정의는 AU-26·M-18·B-27, 파일 내용의 단언을 강화하는 것은 AU-27·M-19·B-28)
 - 필터의 단위 테스트가 수준마다 판정을 고정한다 — INFO 미만은 `DENY`, INFO 이상은 `NEUTRAL`, 어느 수준에서도 `ACCEPT` 가 아니다
 - 가드의 단위 테스트가 대상 키마다 운영 프로파일에서 기동이 실패하고, 키가 없거나 운영 프로파일이 아니면 지나가는 것을 고정한다. Connector/J 의 속성은 그 속성을 받는 자리와 URL 의 꼴마다 고정하고, 서비스의 지금 연결 URL 이 지나가는 것도 고정한다. JVM 의 로그는 입력 인자의 목록을 판정에 값으로 건네 막는 선택과 막지 않는 선택을 꼴마다 고정한다 — 테스트는 JVM 의 상태를 바꾸지 않는다. 운영 프로파일은 활성 프로파일로 켠 것과 기본 프로파일로 켠 것을 함께 고정한다. auth 의 `MailStartupGuard` 의 `mail.debug` 도 같다
-- `logback-spring.xml` 의 내용을 단언한다 — 운영 블록에 이 필터 하나만 있고, §8.1 의 필터는 블록 밖에 있다
+- `logback-spring.xml` 의 내용이 [tech-stack.md §4.8](tech-stack.md)의 요건대로인지 단언한다 — 포함하는 리소스, TurboFilter, 운영 블록의 자리와 내용, §8.1 의 필터의 자리다(2026-12-03 `D-35`). **요소는 logback 이 읽는 대로 센다** — 이름공간 접두사를 떼고, logback·Boot 가 이름으로 처리 규칙을 둔 요소(예: `include`·`springProfile`)는 대소문자를 가리지 않으며, 그런 규칙이 없어 감싼 요소의 객체에 속성으로 넣는 `turboFilter` 는 첫 글자 말고는 글자 그대로 맞춘다(logback-core·logback-classic 1.5.34, spring-boot 3.5.16 javap). 다르게 세면 문턱이 걸리지 않거나 비켜 가는 파일이 녹색으로 지나간다 — 그런 꼴은 [plan/phase1.md](plan/phase1.md)의 D-35 가 든다. 앞 판은 「`logback-spring.xml` 의 내용을 단언한다 — 운영 블록에 이 필터 하나만 있고, §8.1 의 필터는 블록 밖에 있다」 였다(`D-33`)
 - **순서와 무관하게 전체 스위트가 통과한다.** 테스트는 한 JVM 을 나눠 쓰고, Boot 는 로깅을 한 번 초기화하면 다시 하지 않는다 — 컨텍스트가 닫히거나 기동이 실패해 정리가 돈 뒤, 다음에 새로 만드는 컨텍스트가 다시 초기화한다. 운영 프로파일의 컨텍스트가 먼저 로깅을 초기화하면, 다시 초기화될 때까지 같은 JVM 의 뒤 테스트가 TRACE 로 잡으려는 줄이 빈다. 그래서 문턱의 실제 동작은 테스트의 컨텍스트로 재지 않고 운영 프로파일의 실서버에서 잰다 — 2026-12-02 I-16 이 쟀다(아래 「문턱과 가드의 효과」). 테스트 JVM 을 나누려고 `build.gradle` 을 바꾸지 않는다
 
 **문턱과 가드의 효과는 2026-12-02 I-16 이 운영 프로파일의 실서버에서 쟀다**(sp-board `458e794` — 방법은 [plan/phase2-frontend-integration.md](plan/phase2-frontend-integration.md)의 I-16, 수는 [plan/phase1.md](plan/phase1.md)의 D-34). 문턱을 풀려는 설정(루트·서비스·라이브러리 로거의 TRACE, 콘솔 문턱의 두 환경변수, `--debug`·`--trace`)을 모두 준 세 서비스가 가드에 막히지 않고 떠서 2026-11-26 프로브의 경로에서 DEBUG·TRACE 의 줄도 값이 실린 줄도 내지 않았고, 가드는 그 표의 키와 auth 의 `mail.debug` 를 하나씩 준 열두 기동을 모두 멈췄다(위 「가드가 기동을 멈춘 뒤의 출력」). 그 측정이 닿지 않아 코드 읽기로 남는 것은 아래다.

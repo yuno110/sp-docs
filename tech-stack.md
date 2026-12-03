@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v45
-updated: 2026-11-30
+version: v46
+updated: 2026-12-03
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -540,9 +540,11 @@ account-cleanup:
 
 **2026-11-24 `D-31` 이 서비스마다 같은 요건으로 정했다.** 앞 판은 board 의 요건으로 §4.5 에 있었다(2026-11-20 `D-25`). 서비스는 `src/main/resources/logback-spring.xml` 을 갖는다 — [conventions.md §8.1](conventions.md)의 필터를 두는 자리다. 무엇을 버리고 왜인지, 서비스마다 어느 제약 이름을 맞추는지는 그 절이 갖는다. **운영 프로파일의 INFO 문턱도 이 파일에 둔다**(2026-11-27 `D-33`) — 무엇을 버리고 왜인지는 [conventions.md §8.2](conventions.md)가 갖는다. 요건:
 
-- **Boot 의 기본 출력을 바꾸지 않는다** — Boot 의 `defaults.xml`·`console-appender.xml` 을 포함하고 루트(INFO)에 콘솔만 단다. `base.xml` 을 포함하지 않는다 — 그 파일은 파일 appender 를 함께 달아, 설정 파일이 없을 때는 없던 파일 출력(`LOG_FILE` 이 없으면 임시 디렉터리의 `spring.log`)이 생긴다(spring-boot 3.5.16 의 `base.xml` 읽기). `logging.level.*` 속성(예: 운영의 SQL·바인드 로거)은 그대로 적용된다(Boot 의 동작 — 서비스마다 `ProdProfileTest` 가 그 두 로거에 걸린 수준으로 확인한다. board 는 B-26 이, auth·member 는 2026-11-25 AU-25·M-17 이 더했다) — 운영 프로파일에서는 DEBUG·TRACE 로 둔 수준이 출력을 내지 않는다(아래 운영 블록). `logging.file.name`·`logging.file.path`·`logging.structured.format.console` 은 이 파일이 있으면 적용되지 않으므로, 그 속성을 쓰려면 이 파일을 함께 고친다(2026-11-24 코드 읽기 — 서비스마다 커밋된 설정에 없다)
+- **Boot 의 기본 출력을 바꾸지 않는다** — Boot 의 `defaults.xml`·`console-appender.xml` 을 포함하고 루트(INFO)에 콘솔만 단다. **포함하는 리소스는 그 둘뿐이고 `include` 의 `resource` 로 적는다**(2026-12-03 `D-35`) — 포함한 리소스의 요소는 그 자리에 바로 적은 것과 같이 걸린다(logback-core 1.5.34 javap). 예를 들어 `base.xml` 을 포함하지 않는다 — 그 파일은 파일 appender 를 함께 달아, 설정 파일이 없을 때는 없던 파일 출력(`LOG_FILE` 이 없으면 임시 디렉터리의 `spring.log`)이 생긴다(spring-boot 3.5.16 의 `base.xml` 읽기). `logging.level.*` 속성(예: 운영의 SQL·바인드 로거)은 그대로 적용된다(Boot 의 동작 — 서비스마다 `ProdProfileTest` 가 그 두 로거에 걸린 수준으로 확인한다. board 는 B-26 이, auth·member 는 2026-11-25 AU-25·M-17 이 더했다) — 운영 프로파일에서는 DEBUG·TRACE 로 둔 수준이 출력을 내지 않는다(아래 운영 블록). `logging.file.name`·`logging.file.path`·`logging.structured.format.console` 은 이 파일이 있으면 적용되지 않는다(2026-11-24 코드 읽기 — 서비스마다 커밋된 설정에 없다). 그 속성을 쓰려면 이 파일과 이 요건을 함께 고친다 — 새 포함이 필요하면 정본을 먼저 고친다
 - **[conventions.md §8.1](conventions.md)의 필터는 `<springProfile>` 로 가르지 않는다.** 모든 프로파일에 같다 — 테스트 프로파일도 이 파일을 읽는다
 - **운영 블록(`<springProfile name="prod">`)에는 INFO 문턱(`InfoThresholdLogFilter`) 하나만 둔다**([conventions.md §8.2](conventions.md)). appender·로거 수준·UNIQUE 충돌의 필터를 블록에 넣지 않는다 — 운영과 로컬의 출력이 문턱 말고는 갈리지 않게 한다. 앞 판은 「**`<springProfile>` 로 가르지 않는다.** 필터는 모든 프로파일에 같다」 였다(`D-25` 가 §4.5 에 쓰고 `D-31` 이 이 절로 옮겼다)
+- **`<springProfile>` 은 운영 블록 하나뿐이고 `configuration` 의 바로 아래에 둔다**(2026-12-03 `D-35`). 다른 요소 안에 두면 문턱이 걸리지 않을 수 있다 — 예: `<root>` 안이면 logback 이 WARN 만 남기고 문턱을 건너뛰고, 서비스는 문턱 없이 뜬다(logback-core·logback-classic 1.5.34, spring-boot 3.5.16 javap — 재지 않았다)
+- **TurboFilter 는 문턱과 [conventions.md §8.1](conventions.md)의 필터 둘뿐이다**(2026-12-03 `D-35`). logback 은 TurboFilter 를 적힌 차례로 묻고 처음 나온 `DENY`·`ACCEPT` 를 답으로 삼는다(같은 javap). 그래서 문턱보다 앞의 필터가 `ACCEPT` 를 낸 DEBUG 줄은 문턱에 묻지 않고 나간다 — M-18 의 리뷰가 그런 줄을 잡았다([plan/phase1.md](plan/phase1.md)의 D-35)
 - 의존성을 더하지 않는다 — logback 은 Boot 의 기본 로깅이다
 
 **auth·member 는 2026-11-25 부터 이 파일을 갖는다** — AU-25(sp-auth `c1c53cc`)·M-17(sp-member `c1d6fd6`)이 더했다([plan/phase2-auth-member.md](plan/phase2-auth-member.md), `D-32`).

@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v87
-updated: 2026-12-02
+version: v88
+updated: 2026-12-03
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -4124,6 +4124,103 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **「고치지 않은 자리」 에 순서 문단을 더했다**(nit) — 1단계의 훑기에 걸리는 [phase2-auth-member.md](phase2-auth-member.md) §1.2 의 순서 문단이 어느 갈래에도 없었다
 - 리뷰가 확인 못 함으로 둔 리뷰 셈의 「모두 info」 와 TRACE 대조의 수준 이름표는 오케스트레이터가 받은 I-16 리뷰 보고에 그대로 있다 — 고치지 않았다
 - 판은 올리지 않았다 — 같은 커밋이다
+
+### D-35 세 서비스의 `logback-spring.xml` 내용 단언을 강화한다 — M-18·B-27 의 리뷰가 찾은 빈틈 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 출처는 오케스트레이터가 받은 M-18·B-27 리뷰 1라운드의 보고(minor)다 — 두 커밋 메시지에는 없다. 코드는 AU-27(sp-auth)·M-19(sp-member)·B-28(sp-board)이 고친다 |
+| 참조 | [../conventions.md §8.2](../conventions.md)·§8.1, [../tech-stack.md §4.8](../tech-stack.md), [phase2-auth-member.md](phase2-auth-member.md)의 AU-26·M-18, [phase2-board.md](phase2-board.md)의 B-27, [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-33·D-34 |
+
+**사용자가 2026-12-02 에 정했다 — 「세 서비스 함께 강화」.** 위 D-34 의 「다루지 않는다」 가 첫 글머리로 넘긴 것이다. (e) 는 AU-26 의 완료 기준 (e) — 세 서비스의 `LogbackSpringConfigTest` 가 `logback-spring.xml` 을 XML 로 읽어 그 내용을 단언하는 것 — 이고, M-18·B-27 이 같은 기준을 물려받았다. **테스트만 고친다** — 앱의 동작과 `logback-spring.xml` 은 그대로다. 두 단계로 나눈다 — 1단계는 이 절이고, 2단계는 정본과 계획을 고친다. 두 단계를 한 커밋으로 낸다(오케스트레이터 2026-12-03). 그 뒤는 AU-27 → M-19 → B-28 의 차례로, 항목마다 사용자에게 물은 뒤 하나씩 한다.
+
+**지금의 (e)**(sp-auth `52503d4`·sp-member `2eacd3d`·sp-board `458e794`, 2026-12-03 `git show`)
+- **세 저장소가 같은 판정이다** — 그 테스트 메서드와 도우미 둘이 패키지 이름 말고 같다(공백을 지우고 견줬다). 자리는 `LogbackSpringConfigTest.java` 의 sp-auth `:321`~`:352`, sp-member `:298`~`:329`, sp-board `:283`~`:314` 다
+- **단언하는 것** — `springProfile` 은 하나이고 `name` 이 `prod` 다. 그 자식은 문턱 클래스의 `turboFilter` 하나이고, 그 이름의 클래스는 logback 의 TurboFilter 다. 문턱 클래스의 `turboFilter` 는 파일에 그것뿐이다. §8.1 의 필터의 `turboFilter` 는 하나이고 `configuration` 의 바로 아래다
+- **보지 않는 것** — 이름공간 접두사가 붙은 요소, `include` 와 그것이 끌어온 리소스, 두 필터가 아닌 클래스의 `turboFilter`, `springProfile` 의 부모. 접두사가 붙은 요소를 세지 못하는 것은 JDK 의 DOM 파서를 기본 설정(이름공간을 모른다)으로 쓰고 적힌 이름(`getTagName`)을 견주기 때문이다(JDK 21.0.12.1 `DocumentBuilderFactory`·`AbstractDOMParser` 소스)
+- **대소문자** — 요소 이름을 모두 대소문자를 가리지 않고 맞춘다. 그 javadoc 은 「logback 이 그렇게 맞춘다」 며 `ElementSelector` 를 든다 — `turboFilter` 에는 맞지 않는 근거다(아래 ⓔ)
+
+**무엇이 틀렸나 — 파일을 이렇게 고쳐도 (e) 가 녹색이다**(ⓐ~ⓓ 는 리뷰가 들었고 ⓔ 는 1단계가 코드를 읽다가 찾았다. logback·Boot 가 하는 일은 2026-12-03 logback-core·logback-classic 1.5.34 와 spring-boot 3.5.16 의 javap 다. 이 항목은 변이를 돌리지 않았다)
+- **ⓐ 이름공간 접두사가 붙은 요소를 더한다** — 예: 지금의 블록을 두고 `<x:springProfile name="prod">` 를 하나 더 둔다. logback 은 이름공간을 아는 SAX 파서로 읽고(`SaxEventRecorder.buildSaxParser` bci 23~25), 접두사를 뗀 이름으로 대소문자를 가리지 않고 규칙을 찾는다(`SaxEventInterpreter.startElement` bci 0~36·`getTagName` bci 0~17, `ElementSelector.equalityCheck`). Boot 의 규칙은 `*/springProfile` 이라(`SpringBootJoranConfigurator.addElementSelectorAndActionAssociations` bci 25~40) 그 블록도 운영 블록이다. 접두사가 붙은 `turboFilter`·`include` 도 접두사가 없는 것과 같이 처리한다
+- **ⓑ `include` 로 다른 리소스를 더한다.** logback 은 포함한 리소스의 요소를 `include` 의 자리에서 이어 처리한다(`IncludeModelHandler.processModelFromIncludedFile`, `DefaultProcessor.mainTraverse` bci 46~115) — 그 리소스의 `turboFilter`·`springProfile` 은 파일에 바로 적은 것과 같이 걸린다. `include` 는 `resource` 말고 `file`·`url` 로도 적는다(`ResourceHandlerBase.getInputURL` bci 17~101)
+- **ⓒ 운영 블록 앞에 `ACCEPT` 를 내는 TurboFilter 를 둔다** — 예: `MarkerFilter` 의 `OnMatch` 를 `ACCEPT` 로. TurboFilter 는 파일에 적힌 차례로 목록에 들고(`LoggerContext.addTurboFilter`), 사슬은 처음 나온 `DENY`·`ACCEPT` 를 답으로 낸다(`TurboFilterList.getTurboFilterChainDecision` bci 52~121). `ACCEPT` 면 로거의 수준도 보지 않는다(`Logger.filterAndLog_0_Or3Plus` bci 18~60). `MarkerFilter` 는 `OnMatch` 만 그렇게 두면 그 marker 를 단 이벤트만 받지만, `OnMismatch` 를 `ACCEPT` 로 두면 marker 가 없는 이벤트를 모두 받는다(`MarkerFilter.decide` bci 11~19). `DynamicThresholdFilter` 도 설정만으로 모든 이벤트를 받게 할 수 있다(`decide` bci 20~73)
+- **ⓓ 운영 블록을 `configuration` 의 바로 아래가 아닌 자리로 옮긴다** — 예: `<root>` 안. `springProfile` 은 어느 깊이에서나 규칙에 맞지만 `turboFilter` 에는 규칙이 없고(`JoranConfigurator`·`JoranConfiguratorBase`·`SpringBootJoranConfigurator` 의 `addElementSelectorAndActionAssociations`), logback 은 그것을 감싼 요소의 객체에 속성으로 넣는다. `<root>` 안이면 그 객체가 루트 로거라(`RootLoggerModelHandler.handle` bci 78~83) 넣을 자리가 없어 WARN 을 남기고 건너뛴다(`ImplicitModelHandler.handle` bci 108~136). Boot 도 그 자리의 `springProfile` 에 WARN 을 남기지만(`SpringProfileIfNestedWithinSecondPhaseElementSanityChecker`) 기동을 멈추는 것은 ERROR 뿐이다(`LogbackLoggingSystem.reportConfigurationErrorsIfNecessary` bci 54~62)
+- **ⓔ 운영 블록의 문턱을 `<turbofilter …>` 로 적는다.** 대소문자를 가리지 않는 것은 규칙이 있는 요소(예: `springProfile`·`include`)다. 규칙이 없는 `turboFilter` 는 `LoggerContext.addTurboFilter` 에서 온 속성 이름을 첫 글자 말고는 글자 그대로 맞춘다(`AggregationAssessor.findAdderMethod`, `BeanUtil.toLowerCamelCase`, `BeanDescription.getAdder`). 그래서 `<TurboFilter …>` 는 걸리고 `<turbofilter …>` 는 ⓓ 처럼 WARN 만 남고 건너뛴다
+
+**문턱이 어떻게 되나 — 잰 것과 읽은 것**
+- **비켜 간다 — 리뷰가 쟀다.** M-18 의 리뷰는 ⓐ(접두사를 단 둘째 운영 블록)·ⓑ(포함한 리소스 안의 운영 블록)·ⓒ 에 `ACCEPT` 를 내는 `MarkerFilter` 를 넣었다. 셋 모두 §8.1 의 필터, `MarkerFilter`, 문턱의 차례로 걸렸고 그 marker 를 단 DEBUG 줄이 문턱을 지나 잡혔다. ⓐ·ⓑ 에서 전체 스위트가 녹색이었다. B-27 의 리뷰는 ⓒ 와 ⓓ 에서 전체 스위트가 녹색인 것을 보았다
+- **걸리지 않는다 — 코드로 읽었다.** ⓓ·ⓔ 다. 재지 않았고 코드 항목도 재지 않는다 — 고친 (e) 의 빨강은 그 파일을 받지 않는다는 것만 말한다
+- **ⓐ·ⓑ 는 더하는 꼴이다.** 더한 블록·리소스의 내용을 (e) 가 보지 않으므로, TurboFilter 가 아니라 로거 수준·appender 를 두어도 [../tech-stack.md §4.8](../tech-stack.md)의 요건에 어긋난 채 녹색이다. 있던 운영 블록을 접두사로 바꿔 적기만 한 파일은 logback 이 같은 블록으로 읽는다 — 꼴만 다르다. 지금의 (e) 는 그 파일에서 빨갛지만(「springProfile 요소는 운영 블록 하나다」) 고친 (e) 에서는 녹색이어도 된다
+
+**고치는 것**(2단계)
+- **정본** — [../tech-stack.md §4.8](../tech-stack.md)에 파일의 요건을 더한다. 포함하는 리소스는 Boot 의 `defaults.xml`·`console-appender.xml` 둘뿐이고 `resource` 로 적는다(ⓐ·ⓑ), `springProfile` 은 운영 블록 하나뿐이고 `configuration` 의 바로 아래다(ⓐ·ⓓ), TurboFilter 는 문턱과 §8.1 의 필터 둘뿐이다(ⓐ·ⓒ). [../conventions.md §8.2](../conventions.md)의 「테스트의 요건」 은 그 요건대로인지 단언하라는 말과 요소를 세는 방법 — logback 이 읽는 대로(ⓐ·ⓔ) — 만 갖는다. 같은 규칙을 두 번 적지 않는다
+- **계획** — AU-27·M-19 의 정의를 [phase2-auth-member.md](phase2-auth-member.md)에, B-28 의 정의를 [phase2-board.md](phase2-board.md)에 두고, 두 계획과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 의 표와 그림에 잇는다. 완료 기준과 변이 목록은 AU-27 이 갖고 M-19·B-28 은 물려받는다. 측정 항목은 세우지 않는다 — 앱의 동작이 그대로다
+
+**정한 것**(2026-12-03 — 1단계의 보고를 받고)
+
+오케스트레이터가 정했다:
+- **ⓐ·ⓑ 는 더하는 꼴로 정의하고 접두사를 금하지 않는다** — 세는 방법이 logback 이 읽는 방법과 같으면 된다
+- **ⓔ 를 범위에 넣는다** — 리뷰가 들지 않은 꼴이지만 문턱이 빠지고(코드 읽기) 「logback 이 읽는 대로 센다」 는 같은 요건이다
+- **파일의 요건은 [../tech-stack.md §4.8](../tech-stack.md)이 갖는다** — 테스트의 요건은 그것을 단언하는 꼴로 쓴다
+- **꼬리표는 [테스트 강화] 다** — 위 D-15 의 「테스트 강화」 와 같은 종류다. 세 계획의 단계 표에 행을 새로 둔다
+- **세 `ProdProfileTest` 의 javadoc 을 코드 항목의 산출물에 넣는다** — 위 D-34 의 「다루지 않는다」 가 남긴 「운영 프로파일의 실제 출력은 I-16 이 잰다」 다. 주석만이고, D-34 절은 그날의 기록이라 고치지 않는다
+- **(e) 가 읽지 않는 설정 파일은 넣지 않는다** — 아래 「다루지 않는다」
+
+이 단계가 정했다:
+- **AU-27 의 변이에는 리뷰가 쓰지 않은 꼴이 있다** — ⓐ 의 둘째 운영 블록 안에 둔 로거 수준, ⓐ 의 `turboFilter`·`include` 와 대소문자를 바꾼 표기, ⓑ 의 Boot 의 다른 리소스와 `file` 이다. 고친 요건마다 그것을 어긴 파일이 하나는 있게 하려고 넣었다
+- **ⓑ 의 Boot 의 다른 리소스는 `file-appender.xml` 로 했다** — 그 appender 는 참조되지 않아 logback 이 WARN 만 남기고 건너뛴다(`AppenderModelHandler.handle` bci 28~54). `base.xml` 을 더하면 루트에 파일 appender 가 달려 변이가 (e) 말고 다른 단언도 깨뜨린다
+
+**고치지 않는 자리** — AU-26·M-18·B-27 의 본문. (e) 의 정의와 변이 표는 그날의 기준이고 그 항목들의 판정도 그대로다 — 강화한 기준은 새 항목이 갖는다.
+
+**다루지 않는다**
+- **앱 코드와 `logback-spring.xml` 의 변경** — 세 파일은 고친 요건을 이미 지킨다(2026-12-03 `git show`)
+- **(e) 가 읽지 않는 설정 파일 — 사용자 결정의 후보다.** Boot 는 `logback-spring.xml` 보다 `logback-test.xml`·`logback.xml`·`logback-test-spring.xml` 을 먼저 고른다(spring-boot 3.5.16 `AbstractLoggingSystem.initializeWithConventions`·`getSpringConfigLocations`, `LogbackLoggingSystem.getStandardConfigLocations`). main 의 리소스에 그런 파일이 생기면 운영은 그것을 쓰고 (e) 는 녹색으로 남는다. `src/test/resources` 에 `logback-spring.xml` 이 생기면 (e) 는 main 의 것 대신 그것을 읽는다([../tech-stack.md §5.1](../tech-stack.md)의 `application.yml` 과 같은 까닭). 앱의 리소스에 Boot 와 같은 경로(`org/springframework/boot/logging/logback/`)의 `defaults.xml`·`console-appender.xml` 을 두면 `include` 가 그것을 대신 읽을 수 있다 — 평평한 클래스패스에서만 본 것이고 Boot jar 의 배치는 보지 않았다(리뷰 1라운드). 지금 세 저장소에 이런 파일은 없다(2026-12-03 `git ls-tree`)
+- **[../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md)의 재검토와 가드의 범위** — 위 D-33·D-34 의 「다루지 않는다」 그대로 사용자 결정의 후보다
+
+**산출물**
+- 1단계 — [phase1.md](phase1.md)의 이 절
+- 2단계 — [../tech-stack.md §4.8](../tech-stack.md), [../conventions.md §8.2](../conventions.md), [phase2-auth-member.md](phase2-auth-member.md)의 AU-27·M-19 와 §1, [phase2-board.md](phase2-board.md)의 B-28 과 §1, [phase2-frontend-integration.md §1.1](phase2-frontend-integration.md)
+- [../docs/checklist.md](../docs/checklist.md)의 `D-35` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. **코드 저장소는 어느 단계에서도 고치지 않는다** — AU-27·M-19·B-28 의 체크리스트 줄은 그 저장소들의 상태 원본이 갖는다([README.md](README.md)의 상태의 위치)
+
+**완료 기준(1단계)**
+- [ ] ⓐ~ⓔ 마다 지금의 (e) 가 지나가는 까닭과 logback·Boot 가 하는 일이 근거(판·클래스·메서드)와 함께 있고, 리뷰가 잰 것과 코드로 읽은 것이 갈린다
+- [ ] 이 단계는 이 절만 고친다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지키고 `application-local.yml` 을 인용하지 않는다
+- [ ] `tools/check_refs.py` 통과
+
+**완료 기준(2단계)**
+- [ ] 위 「고치는 것」 이 든 파일의 요건이 [../tech-stack.md §4.8](../tech-stack.md)에만 있고, [../conventions.md §8.2](../conventions.md)는 그것을 단언하라는 말과 세는 방법을 갖고 앞 판을 남긴다. 「테스트의 요건」 의 머리가 새 항목도 가리킨다
+- [ ] 고친 요건마다 그것을 어긴 변이가 AU-27 에 있다. 고친 (e) 의 빨강이 말하는 것과 말하지 않는 것이 그 완료 기준에서 갈린다
+- [ ] 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있다([../process/review-policy.md §5.3](../process/review-policy.md)) — 커밋을 견주는 것과 변이의 되돌림은 완료 기준이다
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단
+- [ ] 1단계의 산문 규칙과 `tools/check_refs.py` 를 이 단계에도 지킨다
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「지금의 (e)」 를 세 저장소의 그 커밋의 `git show` 와 대조한다 | 맞는다 |
+| ⓐ~ⓔ 와 「다루지 않는다」 의 logback·Boot 문장을 그 판의 jar 의 javap 와 대조한다 | 맞는다 |
+| 고친 요건마다 AU-27 의 변이 표를 읽는다 | 그 요건을 어긴 변이가 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「내용을 단언한다」·「B-27 만 예외」·「AU-22~AU-26」·「M-17, M-18」 로 훑는다 | 걸린 것은 이 줄 말고 [../conventions.md §8.2](../conventions.md)의 앞 판 인용, AU-26 의 (e)(위 「고치지 않는 자리」), 두 계획의 「결함 수정」 행이다. 그 행은 결함 수정 항목만 담아 그대로 참이고, 새 항목은 「테스트 강화」 행에 있다 |
+| sp-docs 의 `git diff --cached --name-only` | `conventions.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-03 이다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-03 — 두 단계를 마친 뒤의 독립 리뷰 1라운드를 받고. 판정은 CHANGES_REQUESTED(major 1·minor 1·nit 8)이고 오케스트레이터가 받은 보고라, 고친 것과 이유를 여기 남긴다)
+- **포함하는 리소스의 규칙을 [../tech-stack.md §4.8](../tech-stack.md)에 적었다**(major) — 이 절은 그 규칙을 「그 절이 이미 정한다」 고 적었지만, 그 절은 두 파일을 포함하고 `base.xml` 을 포함하지 않는다고만 했다. 글자대로 읽으면 AU-27 의 변이 가운데 `include` 를 더하는 것이 요건을 어기지 않았다. 같은 글머리 끝의 「그 속성을 쓰려면 이 파일을 함께 고친다」 도 새 포함이 필요하면 정본을 먼저 고친다는 말로 이었다
+- **`url` 을 변이로 두지 않는 이유를 고쳤다**(minor) — `url` 은 `file:` 도 받으므로(`ResourceHandlerBase.attributeToURL`·`openURL`) AU-27 의 「네트워크를 타므로」 는 맞지 않았다
+- **근거 둘을 바로잡았다**(nit) — `MarkerFilter` 는 `OnMismatch` 로 marker 가 없는 이벤트도 받는다(위 ⓒ). 규칙을 찾을 이름에서 접두사를 떼는 것은 `SaxEventInterpreter` 다 — 이벤트를 기록하는 `SaxEventRecorder.getTagName` 을 들고 있었다(위 ⓐ)
+- **문구**(nit) — [phase2-frontend-integration.md §1.1](phase2-frontend-integration.md)의 새 행의 「통합 항목은 이것을 기다리지 않는다」 는 같은 문서의 「2차 서버 항목이 모두 `done` 인 뒤」 와 부딪혀 언제 세웠는지로 바꿨다. [../conventions.md §8.2](../conventions.md)의 「규칙이 있는 요소」 를 그 문서만 읽어도 알게 풀었다. AU-27 의 산출물에 도우미 `요소` 의 javadoc 을 넣고, 「AU-26 의 검증표」 줄에서 순서 실행이 든 두 줄을 갈랐다(M-19·B-28 의 같은 줄도 맞췄다). 위 「산출물」 에 새 항목의 체크리스트 줄을 누가 갖는지 적었다
+- **관찰 하나를 더했다** — 앱의 리소스가 Boot 의 두 파일을 가리는 것이다(위 「다루지 않는다」)
+- **고치지 않은 것** — 위 「문턱이 어떻게 되나」 의 전체 스위트 문장(nit). 오케스트레이터가 M-18 리뷰의 원문과 다시 대조했고 그대로 맞는다 — ⓒ 의 전체 스위트는 B-27 의 리뷰가 보았다
+- 판은 올리지 않았다 — 같은 커밋이다
+
+**리뷰 2라운드 뒤에 고친 것**(2026-12-03 — 새 독립 리뷰 2라운드는 APPROVED, minor 1·nit 1 을 오케스트레이터가 커밋 전에 고쳤다)
+- **ⓐ 첫 변이의 안을 ACCEPT 필터에서 로거 수준으로 바꿨다**(minor) — ACCEPT 필터를 두면 「`springProfile` 이 하나」 와 「TurboFilter 가 둘뿐」 을 함께 어겨, `springProfile` 만 잘못 세는 구현도 빨갛다. 리뷰가 그런 시험용 구현 둘을 만들어 댔고, 변이 아홉에서는 모두 빨갛지만 로거 수준만 둔 둘째 블록은 녹색으로 지나보냈다([../process/review-policy.md §4.1](../process/review-policy.md)의 「다른 것에 가려진 것」). ACCEPT 필터는 ⓐ 의 둘째, ⓑ 의 첫째, ⓒ 가 본다
+- **[../conventions.md §8.2](../conventions.md)의 세는 법의 근거에 logback-classic 을 더했다**(nit) — `include` 의 규칙과 `addTurboFilter` 가 거기 있다
 
 ---
 ## 7. 다음 단계

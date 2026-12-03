@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v10
-updated: 2026-12-02
+version: v11
+updated: 2026-12-03
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -24,6 +24,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
 | **결함 수정** | B-17, B-18, B-25, B-26, B-27 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
+| **테스트 강화** | B-28 | B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다 |
 
 ```
 기반       B-14 스키마·엔티티             B-15 에러 코드·multipart
@@ -39,6 +40,8 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
   좋아요   B-20 (B-14·B-16 뒤)
   댓글     B-17 -> B-22 답글
   첨부     B-23 올리기 (B-14·B-15·B-16 뒤) -> B-24
+테스트 강화
+           B-28 설정 단언 강화 (B-27 뒤, auth·member 의 같은 항목 뒤 — D-35 가 세웠다)
 ```
 
 ### 1.2 의존과 병렬
@@ -59,10 +62,11 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`) |
 | B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23 |
 | B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`) |
-| B-26 | B-20, B-25, `D-25` | B-20 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`) |
-| B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`) |
+| B-26 | B-20, B-25, `D-25` | B-20 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
+| B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
+| B-28 | B-27, auth·member 계획의 설정 단언 강화 항목 둘, `D-35` | B-26·B-27 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
 
-**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
+**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27·B-28 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
 ## 2. 경로 소유와 마이그레이션 번호
 
@@ -888,6 +892,36 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 **변이** — auth 의 그 항목의 변이 표에서 `mail.debug` 의 줄을 뺀 것이다. 변이마다 빨개지는 테스트를 보고에 적는다.
 
 > **이 항목은 운영 프로파일로 띄운 실서버를 재지 않는다** — 그 자리는 I-16 이다([phase2-frontend-integration.md](phase2-frontend-integration.md)). 테스트의 녹색은 문턱의 판정·파일의 내용·가드의 판정과 등록을 고정할 뿐이다. 한 JVM 의 테스트 컨텍스트는 어느 것이 먼저 로깅을 초기화했느냐에 따라 운영 블록을 읽지 않으므로, 운영 프로파일의 실제 출력은 실서버로 잰다.
+
+### B-28 `logback-spring.xml` 의 내용 단언을 강화한다 [테스트 강화]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | B-27, auth·member 계획의 설정 단언 강화 항목 둘(auth 의 것, 이어서 member 의 것), `D-35`(정본 개정 — [phase1.md](phase1.md)) — member 의 그 항목의 커밋에서 옮기므로 그 항목이 `done` 이어야 한다(§1.2 아래 문단) |
+| 병렬 | §1.2 |
+| 공유 파일 | `LogbackSpringConfigTest`·`ProdProfileTest` — B-26·B-27 의 산출물 |
+| 마이그레이션 | 없음 |
+| 참조 | [phase2-auth-member.md](phase2-auth-member.md)의 설정 단언 강화 항목 둘, [../conventions.md §8.2](../conventions.md)의 「테스트의 요건」, [../tech-stack.md §4.8](../tech-stack.md), [phase1.md](phase1.md) D-35, [../process/review-policy.md §4.1](../process/review-policy.md) |
+
+**2026-12-03 `D-35` 가 세웠다.** 사용자가 2026-12-02 에 세 서비스의 단언을 함께 강화하기로 정했다. 기준과 변이, (e)·ⓐ~ⓔ 의 뜻은 auth 의 그 항목이 갖는다 — 아래는 board 에서 다른 것만 적는다.
+
+**산출물**
+- `LogbackSpringConfigTest` — member 의 그 항목이 옮긴 단언·도우미·표시 이름·javadoc 을 옮긴다. 문턱과 §8.1 의 필터의 클래스 이름은 board 의 패키지(`com.example.board.global.config`)이고, javadoc 이 가리키는 항목은 board 의 것이다
+- `ProdProfileTest` — auth 의 그 항목이 고친 javadoc 의 같은 문장. 주석만이다
+
+**완료 기준**
+- [ ] **auth 의 그 항목의 완료 기준을 board 에서 지킨다** — 변이마다 고치기 전의 녹색도 board 에서 본다
+- [ ] **세 서비스의 (e) 가 같은 판정이다** — 그 메서드와 도우미를 auth·member 의 그 항목의 커밋(`git show`)과 견줘 패키지 이름 말고 차이가 없다. 견준 방법과 세기를 보고에 적는다([../process/review-policy.md §4.1](../process/review-policy.md)의 「정규화 강도를 함께 적는다」)
+
+**검증** — `LogbackSpringConfigTest`, `./gradlew test`
+
+| 케이스 | 기대 결과 |
+| --- | --- |
+| `logback-spring.xml` 의 내용 | auth 의 그 항목의 같은 줄과 같다 |
+| B-27 의 검증표 | 그대로 통과한다 — `logback-spring.xml` 의 내용 줄과 순서 실행이 든 줄은 auth 의 그 항목의 같은 줄처럼 읽는다 |
+
+**변이** — auth 의 그 항목의 변이 표 그대로다.
 
 ## 4. 넘기는 것
 
