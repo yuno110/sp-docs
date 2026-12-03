@@ -2,8 +2,8 @@
 title: 개발 워크플로
 type: process
 status: rule
-version: v5
-updated: 2026-11-12
+version: v6
+updated: 2026-12-03
 read_when: "작업 항목을 시작·진행·완료할 때. 매 작업 단위마다"
 related: [review-policy.md, orchestration.md, ../plan/README.md, ../conventions.md]
 ---
@@ -123,6 +123,16 @@ related: [review-policy.md, orchestration.md, ../plan/README.md, ../conventions.
 실패하면 원인을 분석하고 수정한 뒤 다시 실행한다. **최대 3회까지 재시도한다.**
 
 3회를 초과하면 중단하고 §5의 BLOCKED를 보고한다. 계획서의 가정이 틀렸을 가능성이 있으며, 계속 시도하면 코드를 망가뜨린다.
+
+**복제 대상([../conventions.md §7.1](../conventions.md))을 고친 항목은 세 벌이 같은지도 본다.** 구현 워커와 리뷰 워커가 모두 돌린다.
+
+```bash
+python ../sp-docs/tools/check_copies.py
+```
+
+세 벌이 다르거나 빠졌으면 종료 코드 1 이다. **세 서비스에 차례로 넣는 동안에는 마지막 서비스의 항목 전까지 어긋난 것이 정상이다** — 어긋난 이름이 지금 넣는 것뿐인지, 앞 서비스에서 옮겼으면 그 파일과 같은지(`whole file same as`)를 본다. 첫 서비스의 항목은 아직 넣지 않은 둘이 서로 같은지(`whole file same as`)도 본다 — 다르면 넣기 전부터 어긋나 있던 것이고, 그대로 옮기면 한쪽에만 있던 수정이 덮인다. 마지막 서비스의 항목은 종료 코드 0 이어야 한다. 지금 넣는 것 말고 어긋난 것이 있거나 한 벌의 코드 줄이 기준을 넘었으면 보고에 적는다 — [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md)의 재검토 조건이다.
+
+도구는 `sp-docs` 와 나란한 세 폴더의 작업 트리를 읽는다. 다른 자리의 워크트리에서 고친 것은 보지 못한다. 그때는 나란한 폴더에 합친 뒤 돌린다 — 앞서 낸 종료 0 은 고친 것을 본 결과가 아니다.
 
 ### 3.6 완료 기준 확인 [6]
 

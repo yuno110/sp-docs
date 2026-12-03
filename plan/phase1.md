@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v88
+version: v89
 updated: 2026-12-03
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -4221,6 +4221,71 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 **리뷰 2라운드 뒤에 고친 것**(2026-12-03 — 새 독립 리뷰 2라운드는 APPROVED, minor 1·nit 1 을 오케스트레이터가 커밋 전에 고쳤다)
 - **ⓐ 첫 변이의 안을 ACCEPT 필터에서 로거 수준으로 바꿨다**(minor) — ACCEPT 필터를 두면 「`springProfile` 이 하나」 와 「TurboFilter 가 둘뿐」 을 함께 어겨, `springProfile` 만 잘못 세는 구현도 빨갛다. 리뷰가 그런 시험용 구현 둘을 만들어 댔고, 변이 아홉에서는 모두 빨갛지만 로거 수준만 둔 둘째 블록은 녹색으로 지나보냈다([../process/review-policy.md §4.1](../process/review-policy.md)의 「다른 것에 가려진 것」). ACCEPT 필터는 ⓐ 의 둘째, ⓑ 의 첫째, ⓒ 가 본다
 - **[../conventions.md §8.2](../conventions.md)의 세는 법의 근거에 logback-classic 을 더했다**(nit) — `include` 의 규칙과 `addTurboFilter` 가 거기 있다
+
+### D-36 공통 코드의 복제를 재검토한다 — 복제 유지와 비교 도구 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-34·D-35 가 「다루지 않는다」 에서 사용자에게 남긴 ADR 0007 의 재검토다 |
+| 참조 | [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md), [../conventions.md §7.1](../conventions.md), [../process/dev-workflow.md §3.5](../process/dev-workflow.md), [phase2-board.md](phase2-board.md) B-27 의 「줄 수를 센다」, [integration.md](integration.md) I-04 |
+
+**사용자가 2026-12-03 에 정했다 — 「복사 유지 + 비교 도구」.** 복제를 유지하고, 세 저장소의 복제본이 같은지 견주는 작은 스크립트를 이 저장소에 둔다. ADR 에 재검토 결과를 적고 줄 수 기준을 모호하지 않게 다시 정한다. 라이브러리로 뽑는 안과 기록만 하는 안은 고르지 않았다. 앱 코드는 바꾸지 않는다.
+
+**무엇이 문제였나**
+- **한 벌이 재검토 기준을 넘었다.** B-27 이 센 한 벌은 물리 509줄·코드 315줄이다(sp-board `0321787` 의 커밋 메시지). 그 가운데 `LoggingStartupGuard` 하나가 356·234 다(2026-12-03 `tools/check_copies.py`)
+- **기준이 둘이고 무엇을 세는지 적지 않았다.** ADR 의 재검토 결과는 200줄, 재검토 조건은 300줄이었고, 한 벌인지 세 벌인지와 어느 줄인지가 없었다
+- **세 벌이 같은지를 손으로 견줬다.** 클래스를 옮긴 항목이 `git show` 로 맞대 봤다(M-18·B-27). I-04 는 응답 형식을 견주고, 소스는 1차에 네 형만 한 번 봤다. 2026-11-27 `D-33` 부터는 판정하는 코드도 복제된다
+
+**고친 것**
+- `tools/check_copies.py` — 새 파일. 이름은 [../conventions.md §7.1](../conventions.md) 표의 첫 열에서 읽고, 세 작업 트리의 파일을 `com.example.<서비스>` 만 같은 말로 바꿔 바이트로 견준다. 첫 칸의 꼴이 달라 읽지 못한 행이 있으면 견주지 않고 종료 코드 1 이다. 차례로 넣는 동안에도 쓰이게, 세 벌 가운데 둘이 같으면 그것도 적는다. 줄을 세는 규칙은 B-27 의 것과 같다. 시험 스크립트는 `tools/check_refs.py` 처럼 저장소에 두지 않는다
+- [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md) — 「재검토 결과 (2026-12-03)」 절과 재검토 조건의 새 목록. 새 조건 셋은 오케스트레이터가 정했다(2026-12-03). 앞 절들과 앞의 조건은 그대로 둔다 — 「결과」 의 `ApiResponse` 정본 링크만 절 번호를 바로잡았다(§6 은 JWT Claim 이고 공통 응답은 §7 이다)
+- [../conventions.md §7.1](../conventions.md) — 복제본을 고치면 도구를 돌린다는 규칙과 표의 첫 열의 꼴, 「코드가 생긴 뒤에 센다」 로 끝나던 블록인용
+- [../process/dev-workflow.md §3.5](../process/dev-workflow.md) — 누가 언제 돌리고 무엇을 보고하나, 차례로 넣는 동안의 어긋남, 다른 자리의 워크트리
+- [../process/review-policy.md §4](../process/review-policy.md) — 리뷰의 체크 목록에 그 절차대로 돌렸는지를 묻는 한 줄
+- [integration.md](integration.md) I-04 — 「복제 대상은 넷이다」 를 「그때 소스를 견준 것은 넷이다」 로 고쳤다. 복제 대상은 1차의 §7.1 표에서도 다섯이었다(sp-docs `cbbd48f` — 그 문장을 쓴 커밋이다). 「이것이 복제 방식의 위험을 막는 장치다」 는 응답 형식이 갈리는 위험으로 좁혔다
+
+**다루지 않는다**
+- **앱 코드의 변경과 라이브러리 추출**
+- **복제본의 단위 테스트와 [../conventions.md §7.2](../conventions.md)가 드는 것** — §7.1 의 표에 없어 도구가 보지 않는다
+- **그날의 기록** — 위 D-33~D-35, B-27 의 「줄 수를 센다」, ADR 의 2026-11-30 절이 적은 「뒤에 센다」·「사용자가 정한다」·「사용자 결정의 후보」
+- **가드의 범위와 (e) 가 읽지 않는 설정 파일** — 위 D-35 그대로 사용자 결정의 후보다
+
+**완료 기준**
+- [ ] 도구가 어긋남, 파일의 빠짐과 둘, 저장소의 빠짐, 읽지 못한 행과 이름이 없는 표를 모두 종료 코드 1 로 낸다 — 임시 사본을 고쳐 확인한다. 표의 첫 열에서 「—」 앞에 적은 이름은 견주거나 읽지 못한 행으로 낸다
+- [ ] 도구가 센 한 벌이 B-27 의 수와 같다
+- [ ] ADR 의 앞 절과 앞의 조건이 그대로 있고, 재검토 조건은 새 셋으로 읽힌다
+- [ ] 돌리는 절차(누가·언제·차례로 넣는 동안)는 [../process/dev-workflow.md §3.5](../process/dev-workflow.md)에만 있고 다른 문서는 그것을 가리킨다
+- [ ] 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지키고 `tools/check_refs.py` 를 통과한다
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python tools/check_copies.py`(sp-auth `a12942e`·sp-member `ed287d5`·sp-board `2d0bfd8`) | 종료 코드 0. 표의 이름마다 `same` 이고 한 벌의 합이 509·315 다 |
+| 임시 사본에서 한쪽의 한 글자·공백·CR 을 바꾼다 | 종료 코드 1 — 이름과 처음 어긋난 줄이 저장소마다 나온다 |
+| 임시 사본에서 파일을 빼거나 둘로 하고, 저장소를 빼고, 표에 이름을 더하고, 표를 지운다 | 종료 코드 1 — 무엇이 없거나 둘인지 나온다 |
+| 임시 사본의 표에서 이름 하나를 `ApiResponse<T>` 나 경로의 꼴로 적거나 백틱을 빼고, 그 파일을 어긋나게 한다 | 종료 코드 1 — 읽지 못한 행이 나온다 |
+| 임시 사본의 표에서 행을 들여 쓰거나 `####` 소제목으로 표를 나누고, 그 행의 파일을 어긋나게 한다 | 종료 코드 1 — 그 이름의 어긋남이 나온다. 어긋나게 하지 않으면 종료 코드 0 이고 합이 같다 |
+| B-27 의 「세는 도구를 먼저 시험한다」 가 드는 지어낸 입력 | 기대한 물리 줄·코드 줄이 나온다 |
+| ADR 의 `git diff` | 지운 줄은 front matter 의 둘, 「다음 중 하나면 라이브러리 추출을 재검토한다.」, 절 번호를 바로잡은 `ApiResponse` 링크의 줄뿐이다 |
+| sp-docs 를 「생긴 뒤에 센다」·「재검토를 열지는」·「복제 대상은 넷」 으로 훑는다 | 걸린 것은 이 절, 위 「그날의 기록」, 앞 판을 인용한 I-04 다 |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| `git diff --cached --name-only` | `adr/0007-shared-code-policy.md`·`conventions.md`·`plan/integration.md`·`plan/phase1.md`·`process/dev-workflow.md`·`process/review-policy.md`·`tools/check_copies.py` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-03 이다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-03 — 독립 리뷰 1라운드를 받고. 판정은 CHANGES_REQUESTED(major 1·minor 4·nit 1)이고 오케스트레이터가 받은 보고라, 고친 것과 이유를 여기 남긴다)
+- **도구가 표의 이름을 버리지 않는다**(major) — 앞 판은 이름이 하나도 없는 행만 실패로 쳤다. 그래서 이름 하나를 다른 꼴로 적거나, 행을 들여 쓰거나, `####` 소제목으로 표를 나누면 그 이름이 어긋나 있어도 종료 코드 0 이었다. 지금은 그 절에서 `|` 가 든 줄을 모두 행으로 보고, 첫 칸이 「이름들 — 설명」 의 꼴이 아니면 그 행을 내고 종료 코드 1 이다. 절은 번호가 붙은 `##`·`###` 제목에서만 끝난다 — 코드 블록의 `#` 주석이 절을 끊지 않는다
+- **첫 서비스의 항목이 나머지 둘도 서로 견준다**(minor) — 지금 넣는 이름이 넣기 전부터 어긋나 있었으면 정상으로 읽혔다([../process/dev-workflow.md §3.5](../process/dev-workflow.md))
+- **워크트리에서 고쳤을 때 할 일을 적었다**(minor) — 같은 절. 앞 판은 보지 못한다고만 했다
+- **I-04 의 두 문장**(minor) — 앞 판은 「복제 대상은 넷이다」 에 시점만 붙였는데 그 시점에도 맞지 않았다. 위 「고친 것」 의 [integration.md](integration.md) 줄
+- **리뷰 워커가 받는 문서도 이 절차를 가리킨다**(minor) — [../process/review-policy.md §4](../process/review-policy.md)
+- **ADR 의 새 조건 셋이 앞의 조건을 모두 대신한다고 적었다**(nit) — 2026-09-15 의 「I-04가 실제로 불일치를 잡아낼 때」 는 셋째가 대신한다
+- 판은 올리지 않았다 — 같은 커밋이다. [../process/review-policy.md](../process/review-policy.md)만 여기서 처음 고쳐 하나 올렸다
+
+**리뷰 2라운드 뒤에 고친 것**(2026-12-03 — 새 독립 리뷰 2라운드는 APPROVED, minor 1 을 오케스트레이터가 커밋 전에 고쳤다)
+- **도구가 표의 설명을 읽지 않는다**(minor) — 1라운드 뒤의 판은 「— 설명」 안의 백틱도 견주거나 실패로 쳐서, 안내한 꼴을 지킨 행(예: 설명의 `createdAt`)이 실패했고 그 까닭이 출력에 없었다. 이름은 「—」 앞에서만 읽는다. 첫 칸이 `-` 하나인 행을 구분 줄로 읽던 것도 막았다
 
 ---
 ## 7. 다음 단계

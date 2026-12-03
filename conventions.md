@@ -2,7 +2,7 @@
 title: 코드 컨벤션
 type: spec
 status: rule
-version: v35
+version: v36
 updated: 2026-12-03
 read_when: "코드를 작성하거나 리뷰할 때. 패키지를 새로 만들 때"
 related: [tech-stack.md, adr/0007-shared-code-policy.md, process/dev-workflow.md]
@@ -217,7 +217,9 @@ public class PostService {
 
 복제본 파일 상단에 정본 위치를 주석으로 남긴다.
 
-> 앞 판의 머리는 「복제 대상 (약 75줄)」 이었다. `D-33` 이 로깅의 두 클래스를 더해 그 양이 맞지 않아 뺐다. 복제량에 걸린 재검토 조건은 [adr/0007](adr/0007-shared-code-policy.md)에 있다 — 두 클래스를 더한 뒤 그 조건에 닿는지는 코드가 생긴 뒤에 센다.
+**복제본을 고치면 세 서비스를 함께 고치고 `tools/check_copies.py` 를 돌린다** — 위 표의 첫 열에서 「—」 앞에 백틱으로 적은 이름마다 세 벌이 같은지 견주고, 첫 열이 「이름들 — 설명」 의 꼴이 아닌 행이 있으면 실패한다. 언제 돌리는지는 [process/dev-workflow.md §3.5](process/dev-workflow.md)가 적는다.
+
+> 앞 판의 머리는 「복제 대상 (약 75줄)」 이었다. `D-33` 이 로깅의 두 클래스를 더해 그 양이 맞지 않아 뺐다. 복제량에 걸린 재검토 조건은 [adr/0007](adr/0007-shared-code-policy.md)에 있다 — 두 클래스를 더한 한 벌이 그때의 조건을 넘어 2026-12-03 에 재검토했고, 복제를 유지하며 조건을 다시 정했다(`D-36`).
 
 ```java
 // 정본: sp-docs/api-contract.md §7

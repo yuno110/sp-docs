@@ -2,8 +2,8 @@
 title: 통합 검증
 type: plan
 status: living
-version: v27
-updated: 2026-11-24
+version: v28
+updated: 2026-12-03
 read_when: "1차 개별 작업이 끝나고 세 서비스를 함께 검증할 때"
 related: [phase1.md, ../nfr.md, ../architecture.md]
 ---
@@ -187,7 +187,7 @@ JVM 시간대는 실행 환경이 정한다([../adr/0011](../adr/0011-timezone-f
 | 의존 | I-01 |
 | 참조 | [../api-contract.md §7 §8.1](../api-contract.md), [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md) |
 
-`ApiResponse` 등을 **세 서비스에** 복제했으므로([../adr/0007](../adr/0007-shared-code-policy.md)) **실제로 같은 형식인지 확인**한다. 이것이 복제 방식의 위험을 막는 장치다.
+`ApiResponse` 등을 **세 서비스에** 복제했으므로([../adr/0007](../adr/0007-shared-code-policy.md)) **실제로 같은 형식인지 확인**한다. 이것이 복제 방식의 위험 가운데 응답 형식이 갈리는 것을 막는 장치다(2026-12-03 `D-36` 이 좁혔다 — 소스가 갈리는 것은 `tools/check_copies.py` 가 본다).
 
 **복제본이 2벌에서 3벌로 늘었다.** 0007의 재검토 조건("서비스가 3개째")이 발동했고 재검토 결과 복제를 유지하기로 했으므로, **이 검증의 중요도가 올라간다.** 비교는 2자가 아니라 3자다.
 
@@ -196,7 +196,7 @@ JVM 시간대는 실행 환경이 정한다([../adr/0011](../adr/0011-timezone-f
 - [ ] **세 서비스**의 에러 응답 구조가 동일하다 (`error.code`, `error.message`, `error.fieldErrors`)
 - [ ] **`fieldErrors` 의 요청 수준·바인딩 수준 구분이 세 서비스에서 같다** ([../api-contract.md §2.3](../api-contract.md)) — 누락은 빈 배열, 바인딩된 필드의 오류는 1건. **board 의 빈 배열은 본문 파싱 실패로 본다**(1차 I-04 실측. 2차는 첨부 올리기의 `file` 누락도 빈 배열이다 — [B-23](phase2-board.md), 2026-11-20 `D-26`) — 아래 블록인용
 - [ ] 공통 에러 코드(`C001`, `A001`~`A004`)의 HTTP 상태와 메시지가 **세 서비스에서** 같다
-- [ ] **세 서비스**의 페이징 응답 **클래스**가 동일하다 — **응답 3자 비교는 할 수 없다**(1차 I-04 실측 — 그때 auth·member 에 목록 엔드포인트가 없었다. auth 의 계정 목록은 2026-11-11 `D-19` 가 설계했고 [AU-20](phase2-auth-member.md)이 2026-11-19 에 만들었다. member 의 [M-16](phase2-auth-member.md) 일괄 조회는 페이징 응답이 아니다. 2차의 비교는 [I-10](phase2-frontend-integration.md)이 2026-11-20 에 했다 — auth 와 board 의 키가 같았다, `D-26`). **패키지명을 정규화하면 `PageResponse` 가 주석까지 3벌 동일한 것**과 board 의 세 경로가 §7.1 의 키를 내는 것으로 본다 (원본은 바이트 동일이 **아니다** — 패키지 선언이 다르다. 정규화 강도를 적는 이유는 [../process/review-policy.md §4.1](../process/review-policy.md)에 있다). **복제 대상은 넷이다** — `ApiResponse`·`ErrorResponse`·`PageResponse`·`BusinessException` 이고 넷 다 같은 정규화에서 3벌 동일이다
+- [ ] **세 서비스**의 페이징 응답 **클래스**가 동일하다 — **응답 3자 비교는 할 수 없다**(1차 I-04 실측 — 그때 auth·member 에 목록 엔드포인트가 없었다. auth 의 계정 목록은 2026-11-11 `D-19` 가 설계했고 [AU-20](phase2-auth-member.md)이 2026-11-19 에 만들었다. member 의 [M-16](phase2-auth-member.md) 일괄 조회는 페이징 응답이 아니다. 2차의 비교는 [I-10](phase2-frontend-integration.md)이 2026-11-20 에 했다 — auth 와 board 의 키가 같았다, `D-26`). **패키지명을 정규화하면 `PageResponse` 가 주석까지 3벌 동일한 것**과 board 의 세 경로가 §7.1 의 키를 내는 것으로 본다 (원본은 바이트 동일이 **아니다** — 패키지 선언이 다르다. 정규화 강도를 적는 이유는 [../process/review-policy.md §4.1](../process/review-policy.md)에 있다). **그때 소스를 견준 것은 넷이다** — `ApiResponse`·`ErrorResponse`·`PageResponse`·`BusinessException` 이고 넷 다 같은 정규화에서 3벌 동일이다(1차 I-04 실측. 앞 판의 「복제 대상은 넷이다」 를 2026-12-03 `D-36` 이 고쳤다 — 복제 대상은 [../conventions.md §7.1](../conventions.md)의 표가 갖고, 그때도 `BaseTimeEntity` 까지 다섯이었다)
 - [ ] 어느 응답에도 스택트레이스·SQL·내부 호스트명이 없다
 - [ ] **서비스별 에러 코드가 서로 섞이지 않았다** — auth에 `M0xx`, member에 `AU0xx`, board에 둘 다 없다
 

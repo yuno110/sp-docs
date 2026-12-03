@@ -2,8 +2,8 @@
 title: 리뷰 정책
 type: process
 status: rule
-version: v31
-updated: 2026-11-12
+version: v32
+updated: 2026-12-03
 read_when: "구현 결과를 리뷰하거나, 리뷰 워커를 만들거나, 정본 문서를 개정할 때"
 related: [dev-workflow.md, orchestration.md]
 ---
@@ -66,6 +66,7 @@ related: [dev-workflow.md, orchestration.md]
 - [ ] 산출물 목록 밖의 파일을 건드렸다면 그 이유가 타당한가 (범위 이탈인지, 항목을 끝내는 데 필요했는지)
 - [ ] 완료된 항목의 완료 기준을 깨뜨리지 않았는가 ([../plan/phase1.md §2.6](../plan/phase1.md))
 - [ ] [../conventions.md](../conventions.md) 위반이 없는가 (Entity `@Setter`, 필드 주입, Entity 노출)
+- [ ] 복제 대상([../conventions.md §7.1](../conventions.md))을 고쳤으면 [dev-workflow.md §3.5](dev-workflow.md)대로 `tools/check_copies.py` 를 돌렸는가
 - [ ] [../architecture.md §5](../architecture.md) 금지 사항 위반이 없는가
 - [ ] [dev-workflow.md §4](dev-workflow.md)의 금지 사항 위반이 없는가
 - [ ] 비밀 값이 스테이징에 포함되지 않았는가 (`private.pem`, `.env`, 하드코딩된 키)
