@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v90
+version: v91
 updated: 2026-12-04
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -4417,6 +4417,67 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **[phase2-board.md §1.2](phase2-board.md)의 `README.md` 칸**(minor) — B-16 이 빠져 있었다
 - **말 넷**(nit 셋과 관찰 하나) — §8.2 의 「그 밖의 길」 에 「경계 밖의 출력」 을 더하고, [../nfr.md §5](../nfr.md)의 SQL 로그에 「예:」 를, [../security.md §9](../security.md)의 접근 로그에 「참이면」 을, 위 「훑은 범위」 의 의존성에 「선언에서」 를 적었다
 - 판은 올리지 않았다 — 같은 커밋이다
+
+### D-38 작은 정리 셋 — 로그 설정 파일의 단언, 테스트에서만 쓰는 H2, 낡은 주석 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-32·D-35 의 「다루지 않는다」, D-37 뒤로 맞지 않게 된 주석, 오케스트레이터가 받은 AU-27 리뷰의 보고(커밋 메시지에는 없다)가 남긴 것이다. 코드는 AU-29(sp-auth)·M-21(sp-member)·B-30(sp-board)이 고친다 |
+| 참조 | [../tech-stack.md §4.8](../tech-stack.md)·§3.1·§4.7.1, [../conventions.md §8.2](../conventions.md)·§8.1, [phase2-auth-member.md](phase2-auth-member.md)의 AU-27·M-19, [phase2-board.md](phase2-board.md)의 B-28, D-32·D-33·D-35·D-37 |
+
+**사용자가 2026-12-04 에 정했다 — 「셋을 한 묶음으로」.** 세 서비스를 한 번씩만 고치면 되는 것을 모아 한 번에 한다. main 코드의 동작은 바꾸지 않는다. 오케스트레이터가 같은 날 둘을 더 넣었다 — Boot 의 두 리소스를 가리는 파일과, sp-board 필터 테스트의 주석이다. 아래에서 (e) 는 위 D-35 의 것 — `logback-spring.xml` 의 내용 단언 — 이고, AU-27·M-19·B-28 이 강화한 것이다.
+
+**무엇이 문제였나**(sp-auth `5a42b2a`·sp-member `318a4a8`·sp-board `de97bbd`)
+- **(e) 가 `configuration` 의 `scan` 을 보지 않는다.** `scan="true"` 면 logback 이 그 파일의 시각이 바뀔 때 Boot 의 것이 아닌 자기 설정기로 다시 읽는다. 그 설정기는 `springProfile` 을 몰라 WARN 만 남기고 건너뛰어 운영 블록의 문턱이 빠진다. AU-27 의 리뷰가 쟀고 이 항목이 다시 쟀다
+- **(e) 가 다른 설정 파일을 보지 않는다.** 위 D-35 의 「(e) 가 읽지 않는 설정 파일」 이 든 것이다 — Boot 가 `logback-spring.xml` 보다 먼저 고르는 파일, `src/test/resources` 의 `logback-spring.xml`, 포함하는 Boot 의 `defaults.xml`·`console-appender.xml` 을 같은 경로로 가리는 파일이다. D-35 는 먼저 고르는 이름으로 `.xml` 셋을 들었다. `.groovy` 이름도 먼저 고르고, Boot 는 그것도 XML 로 읽는다
+- **배포 jar 에 H2 가 든다.** [../tech-stack.md §3.1](../tech-stack.md)의 목록이 `runtimeOnly` 였다. 세 서비스의 main 코드·설정·README 는 H2 를 쓰지 않는다(2026-12-04 `git grep` — 걸린 것은 주석이다)
+- **주석이 낡았다.** 위 D-32 의 「다루지 않는다」 의 첫 줄이 든 것(위 D-33 이 「따로 정한다」 고 넘겼다), sp-member 필터 테스트의 「I-15 가 잰다」 와 sp-board 필터 테스트의 「앱으로는 I-12 가 실 MySQL 로 잰다」, D-37 의 코드 뒤로 맞지 않는 세 `ProdProfileTest` 의 문장이다. 지금 코드에서 다시 읽으니 모두 아직 어긋나 세 항목의 산출물에 자리마다 적었다 — sp-frontend 의 것은 이번 범위가 아니라 읽지 않았다
+
+**잰 것**(2026-12-04 — 지어낸 Boot 프로그램과 세 저장소의 사본이다. 서비스로 잰 것이 아니다)
+- **`scan`** — spring-boot 3.5.16·logback 1.5.34 에 sp-auth 의 `logback-spring.xml` 과 두 필터를 두고 운영 프로파일로 띄웠다. `scan="true"` 로 펼쳐 둔 파일의 시각만 바꾸자 문턱이 빠졌다. 그 다시 읽기는 `logging.level.*` 로 둔 수준도 함께 지워, 그 뒤에 DEBUG 가 나가는 것은 수준이 파일 안의 `<logger>` 에 있거나 다시 읽은 뒤에 둔 때다(리뷰 1라운드가 쟀다). jar 안의 파일은 — Boot 의 배포 jar 꼴도 — 감시되지 않아 문턱이 남았다. `scanPeriod`·`debug`·`packagingData` 만으로는 다시 읽지 않았다 — logback 이 `configuration` 에서 읽는 속성은 그 셋과 `scan` 이다(logback-classic 1.5.34 `ConfigurationAction` javap)
+- **Boot 가 고르는 파일** — 그 이름들을 모두 두고 앞에서부터 하나씩 빼며 띄우자 javap 로 읽은 차례대로 골랐다(spring-boot 3.5.16 `AbstractLoggingSystem.initializeWithConventions`·`getSpringConfigLocations`, `LogbackLoggingSystem.getStandardConfigLocations` — 차례는 [../tech-stack.md §4.8](../tech-stack.md)이 갖는다). 운영 블록을 뺀 사본을 앞서는 이름 하나로 더하기만 해도 문턱이 걸리지 않았다(배포 jar 꼴에서는 `logback.xml` 만 보았다). Groovy 스크립트를 두면 기동이 실패했다. `logback-spring.xml` 이 둘이면 클래스패스의 앞엣것을 읽었다. 세 서비스의 의존성 jar 에는 그 이름이 없다(테스트 런타임 클래스패스를 훑었다)
+- **가려지는 리소스** — Boot 의 `defaults.xml` 이나 `console-appender.xml` 에 ACCEPT 필터(AU-27)를 더한 사본을 앱의 리소스에 같은 경로로 두자, 그것이 대신 읽혀 그 marker 를 단 DEBUG 가 문턱을 지났다(`isDebugEnabled` 가 참). 평평한 클래스패스에서는 Boot 의 jar 보다 앞에 둘 때만 그랬고, Boot 의 배포 jar 꼴에서도 그랬다 — 위 D-35 가 보지 않은 배치다. logback 은 자기를 올린 클래스 로더에서 그 경로를 하나만 찾는다(logback-core 1.5.34 `ResourceHandlerBase.resourceAsURL`·`Loader.getResourceBySelfClassLoader` javap)
+- **변이** — 세 사본에 AU-29 의 변이를 하나씩 넣자 지금의 (e) 가 모두 녹색이었고, 요건의 단언을 더한 시험판은 모두 그 단언의 실패로 빨갰다. sp-auth 에서는 `scan="true"`, main 의 `logback.xml`, 가리는 `console-appender.xml` 이 전체 스위트도 지금 녹색이었다. 구현은 자기 테스트로 다시 본다
+- **H2** — 세 사본에서 그 한 줄만 바꾸고 `./gradlew build` 를 돌렸다. 녹색이고 테스트의 수가 앞과 같았다(auth 950·member 532·board 859). 런타임 클래스패스에서 빠진 것은 H2 하나이고 jar 에 H2 가 없었다. 로컬 실행은 MySQL 이라 그대로다(설정 읽기 — 서비스를 띄우지 않았다). 지어낸 웹 프로그램에 `spring.h2.console.enabled=true` 를 주자 H2 가 있을 때는 콘솔이 생기고 연결 URL 이 INFO 로 나왔고, 없을 때는 둘 다 없었다 — 위 D-37 이 「다루지 않는다」 에 든 그 줄은 이 항목의 코드 뒤로 남지 않는다
+
+**고친 것**
+- [../tech-stack.md](../tech-stack.md) — §3.1 의 H2 를 `testRuntimeOnly` 로 바꾸고 한 문단을 더했다. §4.8 에 파일의 요건으로 `scan` 과, Boot 가 고르는 설정 파일·가려지는 두 리소스를 더했다. `scan` 은 값을 따지지 않고 적지 않는다 — `true`(대소문자를 가리지 않는다) 말고는 하는 일이 없었다(쟀다)
+- [../conventions.md §8.2](../conventions.md) — 「테스트의 요건」 에 그것을 단언하라는 말과 새 항목을, 「남는 것」 의 H2 콘솔에 언제부터 남지 않는지를 더했다
+- [phase2-auth-member.md](phase2-auth-member.md)의 AU-29·M-21, [phase2-board.md](phase2-board.md)의 B-30, 그 두 계획과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1. 기준과 변이는 AU-29 가 갖는다. 측정 항목은 세우지 않는다 — main 코드의 동작이 그대로다
+- [../docs/checklist.md](../docs/checklist.md)의 `D-38` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리** — 위 D-32·D-33·D-35·D-37 절과 AU-27·M-19·B-28 의 본문. 그날의 기록이다 — D-35 가 든 이름 셋과 D-37 의 「H2 는 세 서비스의 `runtimeOnly` 라」 도 그렇다.
+
+**다루지 않는다**
+- **로컬에서 Mailpit 을 띄우는 방법, sp-frontend 의 주석** — 위 D-32 그대로다
+- **위에 든 것 밖의 낡은 주석** — 가리지 않았다
+
+**완료 기준**
+- [ ] 파일의 요건은 [../tech-stack.md §4.8](../tech-stack.md)에만 있고, [../conventions.md §8.2](../conventions.md)는 그것을 단언하라는 말만 갖는다
+- [ ] 더한 요건마다 그것을 어긴 변이가 AU-29 에 있다. 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있다 — jar 에 H2 가 없는 것은 완료 기준이다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 낡은 주석의 자리마다 지금 문장과 고칠 방향이 있다
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단
+- [ ] 잰 것과 읽은 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지키고 `application-local.yml` 을 열지 않는다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| javap 로 읽은 문장을 그 판의 jar 와 대조한다 | 맞는다 |
+| 「잰 것」 을 위에 적은 판의 지어낸 프로그램과 사본에서 다시 잰다 | 같다 |
+| 세 정의가 든 낡은 주석을 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 `runtimeOnly`·「H2 콘솔」·`logback-test`·「B-29 만 예외」 로 훑는다 | 정본에 H2 가 배포 jar 에 드는 것으로, 앞서는 이름이 `.xml` 뿐인 것으로 읽히게 하는 현재형 문장이 없다. 그 밖에 걸린 것은 앞 판의 인용, 이 항목이 정본에 쓴 문장([../tech-stack.md §4.8](../tech-stack.md)·[../conventions.md §8.2](../conventions.md)), [../tech-stack.md §3.1](../tech-stack.md)의 Connector/J 의 `runtimeOnly`, AU-29 의 변이, 이 절과 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `conventions.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-04 다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-04 — 독립 리뷰 1라운드는 APPROVED, minor 2·nit 2 를 오케스트레이터가 커밋 전에 고쳤다)
+- **`scan` 측정의 문장을 좁혔다**(minor) — 앞 판은 「DEBUG 로 둔 로거의 `isDebugEnabled()` 가 참이 됐다」 라 환경변수로 올린 수준이 그대로 새는 것으로 읽혔다. 문턱이 빠지는 것은 같다
+- **AU-29 가 둘째 운영 블록을 뒤에 둔 변이도 본다**(minor) — M-19·B-28 이 함께 본 것인데 계획에 없었다. 「`springProfile` 은 하나다」 의 단언은 그 변이만 고정한다
+- **두 리소스의 요건에 결정의 표지를 따로 달고, 훑기의 기대를 결과에 맞췄다**(nit)
 
 ---
 ## 7. 다음 단계

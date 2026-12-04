@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v46
-updated: 2026-12-03
+version: v47
+updated: 2026-12-04
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -176,7 +176,7 @@ dependencies {
 
     // DB / Migration
     runtimeOnly 'com.mysql:mysql-connector-j'
-    runtimeOnly 'com.h2database:h2'
+    testRuntimeOnly 'com.h2database:h2'
     implementation 'org.flywaydb:flyway-core'
     implementation 'org.flywaydb:flyway-mysql'
 
@@ -190,6 +190,8 @@ dependencies {
 **이 목록은 정본이다.** 여기 있는 것은 전부 선언해야 하고, 여기 없는 의존성을 임의로 추가하지 않는다. 필요하면 이 문서를 먼저 개정한다([process/review-policy.md §8](process/review-policy.md)).
 
 예외는 **Initializr가 생성한 골격의 일부**다. `junit-platform-launcher`(Gradle 9의 테스트 런타임에 필요)와 `.gitattributes`가 여기 해당하며, 전자는 위 목록에 포함시켰다.
+
+**H2 는 테스트에서만 쓴다 — `testRuntimeOnly` 다**(2026-12-04 `D-38`, 사용자 결정). 배포 jar 에 들지 않는다. 앞 판은 `runtimeOnly` 였다. 코드는 AU-29·M-21·B-30 이 고친다 — 그 커밋 앞의 jar 에는 H2 가 들어 있다. 테스트 소스는 `org.h2` 의 클래스를 import 하지 않는다(2026-12-04 `git grep`) — 하게 되면 이 목록을 먼저 고친다.
 
 ### 3.2 서비스별 추가
 
@@ -545,6 +547,8 @@ account-cleanup:
 - **운영 블록(`<springProfile name="prod">`)에는 INFO 문턱(`InfoThresholdLogFilter`) 하나만 둔다**([conventions.md §8.2](conventions.md)). appender·로거 수준·UNIQUE 충돌의 필터를 블록에 넣지 않는다 — 운영과 로컬의 출력이 문턱 말고는 갈리지 않게 한다. 앞 판은 「**`<springProfile>` 로 가르지 않는다.** 필터는 모든 프로파일에 같다」 였다(`D-25` 가 §4.5 에 쓰고 `D-31` 이 이 절로 옮겼다)
 - **`<springProfile>` 은 운영 블록 하나뿐이고 `configuration` 의 바로 아래에 둔다**(2026-12-03 `D-35`). 다른 요소 안에 두면 문턱이 걸리지 않을 수 있다 — 예: `<root>` 안이면 logback 이 WARN 만 남기고 문턱을 건너뛰고, 서비스는 문턱 없이 뜬다(logback-core·logback-classic 1.5.34, spring-boot 3.5.16 javap — 재지 않았다)
 - **TurboFilter 는 문턱과 [conventions.md §8.1](conventions.md)의 필터 둘뿐이다**(2026-12-03 `D-35`). logback 은 TurboFilter 를 적힌 차례로 묻고 처음 나온 `DENY`·`ACCEPT` 를 답으로 삼는다(같은 javap). 그래서 문턱보다 앞의 필터가 `ACCEPT` 를 낸 DEBUG 줄은 문턱에 묻지 않고 나간다 — M-18 의 리뷰가 그런 줄을 잡았다([plan/phase1.md](plan/phase1.md)의 D-35)
+- **`configuration` 에 `scan` 을 적지 않는다**(2026-12-04 `D-38`, 사용자 결정). `scan="true"` 면 logback 이 이 파일의 시각을 보다가 바뀌면 다시 읽는데, Boot 가 아니라 자기 설정기로 읽어 `<springProfile>` 을 건너뛴다 — 문턱이 빠진다. 파일이 펼쳐져 있으면(`file:` URL) 시각만 바꿔도 빠졌고, jar 안의 파일은 감시되지 않아 남았다(2026-12-04 지어낸 프로그램 — 서비스로 잰 것이 아니다). `configuration` 의 다른 속성(`scanPeriod`·`debug`·`packagingData`)은 `scan` 없이 다시 읽게 하지 않는다(같은 프로그램, logback-classic 1.5.34 javap)
+- **클래스패스에서 Boot 가 고르는 설정 파일은 이 파일 하나다**(2026-12-04 `D-38`, 사용자 결정). Boot 는 `logback-test`·`logback`·`logback-test-spring`·`logback-spring` 의 차례로, 이름마다 `.groovy`·`.xml` 의 차례로 찾아 처음 있는 것 하나만 읽고, 확장자와 무관하게 XML 로 읽는다(spring-boot 3.5.16 `AbstractLoggingSystem`·`LogbackLoggingSystem` javap, 같은 프로그램). 이 파일보다 앞서는 이름을 main·test 의 리소스와 의존성에 두지 않는다 — 하나라도 있으면 이 파일이 읽히지 않아 문턱과 [conventions.md §8.1](conventions.md)의 필터가 걸리지 않는다. `src/test/resources` 에 `logback-spring.xml` 을 두지도 않는다 — 테스트가 이 파일 대신 그것을 읽는다(§5.1 의 `application.yml` 과 같은 까닭). 포함하는 Boot 의 `defaults.xml`·`console-appender.xml` 과 같은 경로의 리소스도 main·test 의 리소스와 의존성에 두지 않는다(2026-12-04 오케스트레이터가 같은 갈래로 넣었다, `D-38`) — 클래스패스에서 Boot 의 것보다 앞서면 `include` 가 그것을 대신 읽는다(같은 프로그램 — Boot 의 배포 jar 꼴에서도 앱의 리소스가 앞섰다)
 - 의존성을 더하지 않는다 — logback 은 Boot 의 기본 로깅이다
 
 **auth·member 는 2026-11-25 부터 이 파일을 갖는다** — AU-25(sp-auth `c1c53cc`)·M-17(sp-member `c1d6fd6`)이 더했다([plan/phase2-auth-member.md](plan/phase2-auth-member.md), `D-32`).
