@@ -2,8 +2,8 @@
 title: 비기능 요구사항
 type: spec
 status: living
-version: v16
-updated: 2026-11-30
+version: v17
+updated: 2026-12-04
 read_when: "성능·장애 격리 기준을 확인하거나, 완료 기준의 검증 수단을 정할 때"
 related: [architecture.md, process/dev-workflow.md]
 ---
@@ -107,8 +107,8 @@ related: [architecture.md, process/dev-workflow.md]
 | 항목 | 기준 |
 | --- | --- |
 | 요청 추적 | `X-Request-Id` 헤더를 서비스 간 전파하고 MDC에 실어 로그 상관관계를 만든다 |
-| SQL 로그 | 로컬 프로파일만 ON. 운영 OFF |
-| 민감정보 | 비밀번호·토큰·키를 로그에 남기지 않는다. **운영 프로파일은 INFO 미만의 로그를 내지 않고, 그 문턱을 비켜 가는 설정이 있으면 뜨지 않는다**([conventions.md §8.2](conventions.md), 2026-11-27 `D-33`) — 가드가 이름으로 아는 설정이고, 문턱과 가드가 막지 못하는 길은 그 절이 적는다. 로컬·테스트에는 문턱이 없고, 로컬의 알려진 예외는 [security.md §1.2](security.md)가 적는다. 앞 판은 「**운영 프로파일의 통제다**」 였다(`D-03`) |
+| SQL 로그 | 로컬 프로파일만 ON. 운영 OFF — 켜는 설정 가운데 가드 표에 든 것(예: show-sql, Hibernate 의 느린 질의 로그)이 있으면 운영은 뜨지 않는다([conventions.md §8.2](conventions.md), 2026-12-04 `D-37` — 코드는 AU-28·M-20·B-29) |
+| 민감정보 | 비밀번호·토큰·키를 로그에 남기지 않는다. **운영 프로파일은 INFO 미만의 로그를 내지 않고, 그 문턱이 막지 못하는 로그 출력을 켜는 설정이 있으면 뜨지 않는다**([conventions.md §8.2](conventions.md), 2026-11-27 `D-33`·2026-12-04 `D-37`) — 가드가 이름으로 아는 설정이고, 문턱과 가드가 막지 못하는 길은 그 절이 적는다. 로컬·테스트에는 문턱이 없고, 로컬의 알려진 예외는 [security.md §1.2](security.md)가 적는다. 앞 판은 「그 문턱을 비켜 가는 설정이 있으면 뜨지 않는다」(`D-33`), 그 앞은 「**운영 프로파일의 통제다**」 였다(`D-03`) |
 
 ## 6. 테스트
 

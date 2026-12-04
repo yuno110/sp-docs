@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v89
-updated: 2026-12-03
+version: v90
+updated: 2026-12-04
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -4286,6 +4286,137 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 
 **리뷰 2라운드 뒤에 고친 것**(2026-12-03 — 새 독립 리뷰 2라운드는 APPROVED, minor 1 을 오케스트레이터가 커밋 전에 고쳤다)
 - **도구가 표의 설명을 읽지 않는다**(minor) — 1라운드 뒤의 판은 「— 설명」 안의 백틱도 견주거나 실패로 쳐서, 안내한 꼴을 지킨 행(예: 설명의 `createdAt`)이 실패했고 그 까닭이 출력에 없었다. 이름은 「—」 앞에서만 읽는다. 첫 칸이 `-` 하나인 행을 구분 줄로 읽던 것도 막았다
+
+### D-37 기동 가드가 막는 설정을 넓힌다 — 접근 로그, SQL 로그, 값을 싣는 예외, 배너로 찍는 파일, 가드보다 늦게 들어오는 값 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-33 의 「다루지 않는다」 가 사용자에게 남기고 D-34~D-36 이 넘긴 가드의 범위와, 이 항목의 1단계가 찾은 설정이다. 코드는 AU-28(sp-auth)·M-20(sp-member)·B-29(sp-board)이 고친다 |
+| 참조 | [../conventions.md §8.2](../conventions.md)·§7.1, [../nfr.md §5](../nfr.md), [../security.md §1](../security.md)·§1.2·§9, [phase2-auth-member.md](phase2-auth-member.md)의 AU-26·M-18, [phase2-board.md](phase2-board.md)의 B-27, [../process/dev-workflow.md §3.5](../process/dev-workflow.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-33·D-34 |
+
+**사용자가 2026-12-04 에 두 번 정했고, 오케스트레이터가 같은 날 경계를 그었다.** 아래 설정이 있으면 운영 프로파일의 서비스가 뜨지 않게 한다. **동작을 바꾸는 개정이다.**
+- **「앱 설정 쪽만 더 막기」** — 톰캣 접근 로그, show-sql 의 세 길, Connector/J 가 예외 메시지에 값을 싣는 속성 셋이다. JVM·서버 쪽은 막지 않고 한계로 적어 닫는다(아래 「한계로 닫는 것」)
+- **「셋 다 함께 막기」** — 1단계가 그것을 조사하다 찾은 셋이다. `spring.mvc.log-resolved-exception`, `server.servlet.context-parameters.*`, Hibernate 의 느린 질의 로그
+- **경계**(오케스트레이터) — 2단계가 더 찾은 다섯을 가른다. 표에 넣는 기준은 이름이 정해진 설정 키 하나로 켜지는 출력과, 이미 막기로 한 행을 그대로 여는 키다. `spring.banner.location` 은 앞의 것이라, `hibernate.cfg_xml_file` 과 JPA 속성으로 여는 연결은 뒤의 것이라 넣는다 — 뒤의 둘은 `hikaricp.configurationFile` 을 넣은 것과 같은 까닭이다. 나머지 둘은 넣지 않는다 — 빈 정의·클래스를 지어 들이는 것은 코드를 바꾸는 것과 같은 자리이고, 로그가 아닌 기능은 로그 가드의 일이 아니다. 기준에 들어도 넣지 않은 것은 까닭과 함께 아래 「다루지 않는다」 에 있다. **여기서 닫는다** — 뒤에 같은 성질의 키가 보이면 「다루지 않는다」 에 한 줄로 적고 사용자 결정의 후보로 올리지 않는다
+
+세 단계로 나눈다 — 1단계는 조사와 이 절의 첫 판, 2단계는 정본과 이 절, 3단계는 경계와 계획이다. 코드는 그 뒤에 AU-28 → M-20 → B-29 의 차례로 넣는다 — 가드는 복제본이라 뒤 항목이 앞 항목의 것을 옮긴다([../process/dev-workflow.md §3.5](../process/dev-workflow.md)).
+
+**지금의 가드**(sp-auth `a12942e`·sp-member `ed287d5`·sp-board `2d0bfd8` 의 `LoggingStartupGuard` — 세 벌이 같다, 2026-12-04 `tools/check_copies.py`)
+- **참인지 보는 판정이 없다** — `logging.config` 는 Boot 의 `Binder` 로, 시스템 속성과 log4j-api 의 환경변수는 이름으로, Connector/J 의 속성은 연결 URL·드라이버 속성의 자리마다 이름으로 있는지만 보고, JVM 의 로그는 입력 인자의 꼴로 가른다. 참인지 보는 것은 auth 의 `MailStartupGuard` 다 — Boot 가 메일 Session 에 넘기는 맵을 `Binder` 로 바인드해 `mail.debug` 를 꺼내 본다
+- **그래서 show-sql 은 이름만 더해서는 들어가지 않는다** — 세 `application-prod.yml` 이 `spring.jpa.show-sql: false` 를 적어, 있는지만 보면 지금의 운영이 뜨지 않는다
+
+**어떻게 쟀나.** 아래의 「쟀다」 는 2026-12-04 에 지어낸 Boot 프로그램으로 잰 것이다 — 서비스로 잰 것이 아니고 프로그램은 저장소에 없다. 라이브러리는 auth 의 런타임 라이브러리 가운데 웹·검증·JPA·메일 쪽이다(spring-boot 3.5.16, Spring Framework 6.2.19, hibernate-core 6.6.53.Final, tomcat-embed-core 10.1.55).
+- **출력** — 운영 프로파일을 켜고, 문턱의 사본을 운영 블록에 걸고, 세 `application-prod.yml` 의 JPA·로거 줄을 두었다. JDBC 는 가짜이고 그 문장은 문자열로 바꾸면 바인드 값이 보인다. 요청과 바인드 값에 표지를 넣었다
+- **가드의 자리** — 지금 가드의 사본이나 순서를 주지 않은 환경 후처리기를 `spring.factories` 로 등록하고, 그것이 본 값을 드라이버·메일 발신기가 받은 값과 첫 요청 뒤의 Environment 에 견줬다
+
+**막는 것 — 하는 일과 넣은 까닭**
+- **톰캣 접근 로그 — `server.tomcat.accesslog.enabled`.** 참이면 logback 밖의 파일에 접속 주소와, 쿼리의 표지가 든 요청 줄이 남았다(쟀다). 쿼리는 이메일·닉네임·검색어를 싣는다 — [../security.md §9](../security.md)의 「원 IP 는 저장하지도, 로그에 남기지도 않는다」 와 어긋난다. 다른 `server.tomcat.accesslog.*` 키만으로는 파일이 생기지 않았다(쟀다). Boot 는 `Accesslog.isEnabled` 일 때만 밸브를 달고(`TomcatWebServerFactoryCustomizer.customize` bci 449~472), 같은 라이브러리에서 그 밸브를 만드는 다른 클래스는 찾지 못했다 — 관리 포트를 나눌 때의 `TomcatAccessLogCustomizer` 는 있는 밸브의 파일 이름만 바꾼다(javap)
+- **show-sql 의 세 길 — `spring.jpa.show-sql`, `spring.jpa.properties.hibernate.show_sql`, JVM 의 시스템 속성 `hibernate.show_sql`.** 설정 파일이 `show-sql: false` 인 운영 프로파일에서 저마다 SQL 을 표준 출력에 썼다(쟀다) — 문턱은 닿지 않았고 값은 `?` 였다. [../nfr.md §5](../nfr.md)의 SQL 로그는 「로컬 프로파일만 ON. 운영 OFF」 다. 시스템 속성은 Hibernate 가 JPA 설정의 바탕으로 깐다(`Environment` 의 정적 초기화, `EntityManagerFactoryBuilderImpl$MergedSettings` 의 생성자 javap)
+- **Connector/J 의 `dumpQueriesOnException`·`includeInnodbStatusInDeadlockExceptions`·`includeThreadDumpInDeadlockExceptions`.** 실패한 질의·InnoDB 상태·스레드 덤프를 예외 메시지에 붙인다(Connector/J 9.7.0 소스 — 재지 않았다). 클라이언트 쪽 PreparedStatement 의 질의는 바인드 값을 채운 문장이다(`NativeSession.java:820`, `NativePacketPayload.extractSqlFromPacket`). 스레드 덤프는 이름과 달리 교착이 아닌 서버 오류에도 붙는다(`NativeProtocol.java:1980` — 조건이 그 속성뿐이다). 그 메시지는 Hibernate 의 `SqlExceptionHelper` 와 서비스의 마지막 그물이 ERROR 로 남겨 문턱이 막지 못한다
+- **`spring.mvc.log-resolved-exception`.** 참이면 Spring MVC 가 핸들러가 처리한 예외의 메시지를 WARN 으로 남긴다(spring-boot-autoconfigure 3.5.16 `WebMvcAutoConfiguration$EnableWebMvcConfiguration.extendHandlerExceptionResolvers`, spring-webmvc 6.2.19 `AbstractHandlerExceptionResolver.logException` javap). 검증에 걸린 본문의 예외는 거절된 값을 메시지에 싣는다 — 환경변수 `SPRING_MVC_LOG_RESOLVED_EXCEPTION` 하나로 지어낸 비밀번호가 문턱을 지나 나왔다(쟀다). 세 서비스의 `GlobalExceptionHandler` 는 그 값을 로그에 싣지 않는다(2026-12-04 코드 읽기)
+- **`server.servlet.context-parameters.*` — 가드 전체를 비켜 가는 길이고, AU-26 부터 있던 틈이다.** Boot 는 그 값을 서블릿 컨텍스트의 초기화 파라미터로 넣고, 웹 서버를 만든 뒤 Environment 에 설정 파일·환경변수·`-D` 보다 앞선 출처로 들인다(spring-boot 3.5.16 `ServletWebServerApplicationContext.createWebServer` bci 159, spring-web 6.2.19 `StandardServletEnvironment.customizePropertySources`·`WebApplicationContextUtils.initServletPropertySources` javap). 가드는 그 전에 한 번 돈다. 지금 가드의 사본을 등록한 프로그램에서, 환경변수 `SERVER_SERVLET_CONTEXTPARAMETERS_SPRING_DATASOURCE_URL` 로 준 `profileSQL` 의 URL 이 가드를 지나 드라이버에 닿았다. 그 자리로 준 `spring.jpa.show-sql`·`hibernate.show_sql`·메일의 `mail.debug` 도 닿았고 접근 로그는 닿지 않았다(쟀다). 세 서비스는 그 키를 쓰지 않는다(2026-12-04 `git grep`)
+- **Hibernate 의 느린 질의 로그 — `hibernate.log_slow_query` 와 옛 이름 `hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS`.** 준 밀리초를 넘긴 SQL 을 로거 `org.hibernate.SQL_SLOW` 에 INFO 로 써 문턱을 지난다(쟀다). 바인드 값은 실리지 않는다 — hibernate-core 6.6.53.Final 의 부르는 쪽은 SQL 문자열을 넘기고(`ResultSetReturnImpl`·`DeferredResultSetAccess`·`OutputsImpl` javap) 값은 `?` 로 남았다(쟀다). show-sql 처럼 운영의 SQL 로그라 넣는다. 켜는 자리도 `hibernate.show_sql` 과 같은 둘이다(쟀다)
+- **`hibernate.cfg_xml_file` — 위의 `hibernate.show_sql` 과 느린 질의 로그가 닿는 길이다.** Hibernate 의 설정 파일을 고른다. JPA 속성으로 준 것과 시스템 속성으로 준 것 모두 그 파일의 `hibernate.show_sql` 이 SQL 을 표준 출력에 썼다(쟀다)
+- **JPA 속성으로 여는 연결 — Connector/J 의 속성이 닿는 길이고, AU-26 부터 있던 틈이다.** `spring.jpa.properties` 의 `hibernate.connection.url`·`jakarta.persistence.jdbc.url`·`javax.persistence.jdbc.url` 이다. 있으면 Hibernate 가 Boot 의 DataSource 보다 먼저 골라 그 URL 로 연결을 연다(쟀다. hibernate-core 6.6.53.Final `EntityManagerFactoryBuilderImpl.normalizeDataAccess` javap). 가드가 연결 URL 을 읽는 자리가 아니라, 그 URL 에 실은 `profileSQL` 이 지금 가드의 사본을 지나 드라이버에 닿았다(쟀다). 환경변수 `SPRING_JPA_PROPERTIES_HIBERNATE_CONNECTION_URL` 로 준 URL 도 `DriverManager` 에 닿았다(쟀다)
+  - **시스템 속성으로는 닿지 않는다** — 그 셋을 시스템 속성으로 준 기동은 Boot 의 DataSource 를 그대로 썼다(쟀다)
+  - **이름 하나로 같은 일을 하는 다른 키는 찾지 못했다**(쟀다 — 하나씩 준 기동이다). `hibernate.connection.datasource`·`jakarta.persistence.jtaDataSource`·`jakarta.persistence.nonJtaDataSource` 의 값은 JNDI 이름이라 URL 을 주면 기동이 실패했다. `hibernate.connection.provider_class`·`hibernate.multi_tenant_connection_provider` 도 그것만으로는 기동이 실패했고, 앞의 것은 URL 을 시스템 속성으로 함께 주어도 그랬다. `hibernate.connection.profileSQL` 처럼 드라이버 속성만 준 것은 쓰이지 않았다. Hibernate 의 다른 연결 풀(`hibernate.hikari.*` 등)은 그 모듈이 클래스패스에 없다. JNDI 공급자를 지어 들이는 것은 경계 밖이다
+- **`spring.banner.location`.** Boot 는 그 자리의 파일을 배너로 표준 출력에 쓰고 자리표시자를 푼다(spring-boot 3.5.16 `SpringApplicationBannerPrinter.getTextBanner`·`ResourceBanner` javap). 지어낼 파일이 없어도 된다 — 세 서비스의 커밋된 `application.yml`·`application-prod.yml` 을 클래스패스에 두고 비밀을 지어낸 표지로 준 운영 프로파일의 기동에 환경변수 `SPRING_BANNER_LOCATION=classpath:application.yml` 하나를 더하자 DB 비밀번호·메일 비밀번호·내부 API 키·HMAC 비밀의 표지가 그것을 받는 서비스마다 표준 출력에 나왔다(쟀다). 지금 가드의 사본은 그 기동을 지나보냈다(쟀다) — 배너는 가드 뒤에 찍힌다
+  - **같은 일을 하는 다른 이름은 없다** — auth 의 런타임 라이브러리에서 배너의 자리를 고르는 이름은 이것뿐이다. `spring.banner.image.location` 은 Boot 3.0 이 이미지 배너와 함께 없앴고 설정 메타데이터에 지운 키로만 남는다 — 주어도 나온 것이 없었다(쟀다)
+  - **이 키 없이 찍는 기본 배너와 클래스패스의 `banner.txt` 는 막지 않는다** — 코드의 일이다. 세 서비스에는 이 키도 그 파일도 없다(2026-12-04 `git grep`·`git ls-files`)
+
+**가드의 요건**(수단은 AU-28 의 구현이 고른다)
+- **Boot 의 참·거짓 키 셋은 참이면 막는다** — `server.tomcat.accesslog.enabled`, `spring.jpa.show-sql`, `spring.mvc.log-resolved-exception`. 참인지는 Boot 가 그 키를 읽는 `Binder` 로 정하고 값의 규칙을 옮겨 적지 않는다. 지어낸 입력에서 그 판정은 Boot 의 `ServerProperties`·`JpaProperties`·`WebMvcProperties` 가 읽은 것과 같았다 — 참은 `true`·`on`·`yes`·`1` 이고 대소문자와 앞뒤 공백을 가리지 않으며, 느슨한 이름(예: 환경변수 `SERVER_TOMCAT_ACCESSLOG_ENABLED`·`SPRING_JPA_SHOW_SQL`·`SPRING_JPA_SHOWSQL`, `spring.jpa.showSql`, `server.tomcat.access-log.enabled`)도 같은 키다. 거짓이면 지나간다. 빈 값과 참·거짓으로 읽히지 않는 값은 Boot 가 그 키를 바인드하다 기동에 실패하므로(쟀다) 가드의 요건으로 두지 않는다
+- **JPA 속성의 일곱 이름은 있으면 막는다** — `hibernate.show_sql`, `hibernate.log_slow_query`, `hibernate.session.events.log.LOG_QUERIES_SLOWER_THAN_MS`, `hibernate.cfg_xml_file`, `hibernate.connection.url`, `jakarta.persistence.jdbc.url`, `javax.persistence.jdbc.url`. Boot 가 Hibernate 에 넘기는 맵(`spring.jpa.properties` 를 Boot 처럼 `Binder` 로 바인드한 것)의 키로 본다. 값은 [../conventions.md §8.2](../conventions.md)의 「있으면 실패한다 — 값을 따지지 않는다」 대로 보지 않는다 — 세 서비스의 설정 파일에 없는 키이고, Hibernate 는 `show_sql` 의 `true` 만 참으로 읽어(`ConfigurationHelper.toBoolean` javap) Boot 와 규칙이 다르다. 맵으로 보는 까닭은 이름의 꼴이다. 대괄호 꼴(`spring.jpa.properties[hibernate.show_sql]`)은 실제 기동의 Environment 에서 이름 하나로 찾으면 보이지 않았다(쟀다). 환경변수 `SPRING_JPA_PROPERTIES_HIBERNATE_SHOW_SQL` 은 그 키가 설정 파일에 없으면 `hibernate.show.sql` 이라는 다른 키가 되어 하는 일이 없고(위 D-33 이 적은 경우다), 있으면 그 값을 덮어 SQL 을 냈다(쟀다)
+- **앞의 넷은 JVM 의 시스템 속성으로도 본다** — 연결 URL 의 셋은 시스템 속성으로 닿지 않는다(위 「막는 것」)
+- **Connector/J 의 셋은 이름만 더한다** — 자리, URL 의 꼴, 대소문자, 있으면 막는 것은 지금 그대로다. Connector/J 가 같은 「Exceptions/Warnings」 묶음에 둔 나머지는 넣지 않는다(9.7.0 소스) — `exceptionInterceptors` 는 AU-26 이 넣지 않은 까닭 그대로이고, `includeThreadNamesAsStatementComment`(질의에 스레드 이름의 주석)·`ignoreNonTxTables`(되돌리기의 경고를 무시)·`useOnlyServerErrorMessages`(서버 메시지 앞에 표준 문구)는 값을 싣지 않는다
+- **`spring.banner.location` 은 있으면 막는다** — `logging.config` 처럼 Environment 로 본다. 환경변수 `SPRING_BANNER_LOCATION` 이 같은 키이고, 빈 값도 막는다
+- **`server.servlet.context-parameters` 는 그 아래에 하나라도 있으면 막는다** — 안의 이름을 가리지 않는다. 안을 아는 키와 견주면 그 목록이 바뀔 때 틈이 생긴다. Boot 가 그 맵을 바인드하는 대로 보면 이름의 꼴(점, 대괄호, 낙타 꼴, 환경변수 `SERVER_SERVLET_CONTEXTPARAMETERS_…`)이 Boot 와 같이 갈렸다(쟀다)
+- **지금의 운영 설정은 지나간다** — 위 요건을 넣은 가드의 시험판(지어낸 사본)이 세 서비스의 커밋된 `application.yml`·`application-prod.yml` 을 지나보냈다. 그 시험판에서 가드의 코드 줄은 234 → 274, 한 벌은 315 → 355 이다(`tools/check_copies.py` 의 셈) — [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md)의 재검토 조건인 한 벌 500줄에 닿지 않는다
+- **새 판정마다 실제 기동이 실패하는 테스트를 하나 이상 둔다** — AU-26 (c) 의 등록·순서 테스트에 더한다. 참이면 막는 키, JPA 속성의 맵의 키, `server.servlet.context-parameters` 이고, 마지막 것은 그 안에 다른 행의 키(예: `spring.jpa.show-sql`)를 넣는다. 그 테스트의 빈 컨텍스트로 된다 — 가드는 컨텍스트를 만들기 전에 멈춘다
+
+**고친 것 — 정본**(2단계)
+- **[../conventions.md §8.2](../conventions.md)의 가드** — 가드가 막는 것을 한 문장으로 다시 정의했다. 앞 판은 문턱을 「비켜 가는 설정」 이라 적었다 — 예외의 메시지와 느린 질의의 줄은 logback 을 거치는 INFO 이상의 줄이라 비켜 가는 것이 아니라 문턱이 막지 못하는 것이다. 가드 표에 「판정」 열(있으면, 참이면, 입력 인자의 꼴)과 위 설정의 행을 두고, 값을 보는 까닭과 `server.servlet.context-parameters` 를 따로 막는 까닭을 적었다. 코드가 들어오는 항목도 적어, 지금 막는 것으로 읽히지 않게 했다
+- **같은 절의 측정과 한계** — I-16 이 잰 기동에 그날의 표라는 시점을 달았다. 「로그 선택이 아닌 JVM 의 출력과, 기동 뒤에 켜는 JVM 의 로그」 를 한계로 닫았고 그 목록은 그 글머리에만 있다. 「INFO 이상으로 찍히는 줄」 에 Tomcat 이 거절한 요청 줄을 더했다(쟀다 — 아래 `UserDataHelper` 를 넣지 않는 근거다)
+- **[../nfr.md §5](../nfr.md)의 「SQL 로그」·「민감정보」, [../security.md §1](../security.md)·§1.2·§9** — 가드를 가리키는 말을 정의에 맞추고, 운영의 SQL 로그와 접근 로그에 가드를 이었다
+- **경계**(3단계) — 같은 절의 「기동 가드」 머리의 「가드의 경계」 와 「남는 것」 의 예, 그리고 위 두 길과 배너의 행이다
+- 나머지 정본([../tech-stack.md](../tech-stack.md)·[../architecture.md](../architecture.md)·[../README.md](../README.md)·`adr/`·`requirements/`)은 훑었고 고칠 문장이 없었다
+
+**고친 것 — 계획**(3단계)
+- **AU-28·M-20 의 정의를 [phase2-auth-member.md](phase2-auth-member.md)에, B-29 의 정의를 [phase2-board.md](phase2-board.md)에** 두고 두 계획과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 에 이었다. 이름·자리·꼴과 변이는 AU-28 이 갖고 M-20·B-29 는 물려받는다. 두 계획의 실서버로 넘긴 것의 목록에는 넘긴 것이 없다고 적었다
+- **가드의 메시지와 javadoc, `spring.factories` 의 주석, 서비스 README 의 「비켜 가는 설정」 도 그 항목들이 정의에 맞춘다** — 등록 테스트가 그 메시지의 글자를 본다
+- **AU-28 의 테스트 줄과 변이는 시험판으로 먼저 보았다** — 줄은 지금 가드에서 「막는다」 가 모두 깨지고 시험판에서 모두 통과했으며, 변이마다 그것을 잡는 줄이 깨졌다(지어낸 프로그램 — 서비스의 테스트가 아니다). 구현은 자기 테스트로 다시 본다
+
+**정한 것**(오케스트레이터, 2026-12-04)
+- **`hibernate.show_sql` 은 「있으면」 이다** — 까닭은 위 「가드의 요건」
+- **세 구현 항목의 꼬리표는 `[결함 수정]` 이다**
+- **측정 항목(I-17)을 세우지 않는다** — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀다. 더하는 것은 이름과 판정이라 단위 테스트와 위 「실제 기동」 의 테스트가, 운영이 여전히 뜨는 것은 `ProdProfileTest` 가 고정한다
+- **Tomcat 의 `UserDataHelper` 가 읽는 두 시스템 속성은 넣지 않는다** — 까닭은 아래 「다루지 않는다」
+
+**한계로 닫는 것 — 막지 않는다**(사용자 결정)
+- **JVM·서버 쪽의 출력** — 위 D-33 의 「로그 선택이 아닌 JVM 의 출력과, 기동 뒤에 켜는 JVM 의 로그」 가 든 것이다. `-XshowSettings`, 환경변수 `_JAVA_LAUNCHER_DEBUG`, 「Picked up」 줄, 힙 덤프, JFR, JVM 의 오류 파일(`hs_err`), 실행 중에 켜는 JVM 의 로그(`jcmd`·JMX)다. 까닭과 지금의 사실은 [../conventions.md §8.2](../conventions.md)의 같은 이름의 글머리가 갖는다
+- **기동 옵션을 막아도 닫히지 않는다** — 2026-12-04 에 Temurin 21.0.12.1 의 지어낸 프로그램으로 쟀다. 그 옵션 없이 띄운 JVM 에 `jcmd` 의 `GC.heap_dump`·`JFR.start` 가 됐고 덤프에 힙의 문자열이 실렸다. 원격 JMX 를 연 JVM 에는 진단 명령 MBean 의 `vmLog` 로 `exceptions=info` 가, `HotSpotDiagnostic` 의 `dumpHeap` 으로 힙 덤프가 됐다 — 위 D-33 이 추정으로 남긴 길이다
+
+**고치지 않는 자리** — 위 D-33 의 「다루지 않는다」 와 D-34~D-36 의 「가드의 범위」, AU-26·M-18·B-27·I-16 의 본문. 그날의 기록이고 그 항목들의 판정도 그대로다. 바뀐 결정은 이 절과 2·3단계가 고친 정본이 갖는다.
+
+**다루지 않는다**
+- **Tomcat 의 `org.apache.juli.logging.UserDataHelper.CONFIG`·`org.apache.juli.logging.UserDataHelper.SUPPRESSION_TIME`** — 넣지 않는다(오케스트레이터, 2026-12-04). JVM 의 시스템 속성이고, 이름 하나로 Tomcat 이 거절한 요청의 조각을 더 자주 INFO 로 남기게 해 — 앞의 것은 건마다, 뒤의 것은 준 초가 지날 때마다 — 표에 넣는 기준에 든다(tomcat-embed-core 10.1.55 `UserDataHelper` javap, 쟀다). 그래도 넣지 않는 것은 막아도 그 줄이 사라지지 않아서다. 그 속성 없이도 연결 처리기마다 첫 건이, 24시간이 지나면 다시 INFO 로 나간다 — 처리기가 `UserDataHelper` 를 하나씩 갖고 억제는 기본 86400초다(`AbstractProcessor`·`UserDataHelper` javap). 차례로 보낸 세 연결에서는 한 건이었고, 겹친 연결에서는 처리기마다 한 건이었으며, 억제를 1초로 줄이자 그 뒤의 것이 다시 나갔다(쟀다 — [../conventions.md §8.2](../conventions.md)의 「INFO 이상으로 찍히는 줄」). 막아도 수가 줄 뿐이다
+- **경계 밖의 둘 — 넣지 않는다**(오케스트레이터, 2026-12-04 — 위 「경계」). 2단계가 가드보다 늦게 들어오는 설정이 더 있는지 훑다가 찾았고, 위 요건을 모두 넣은 시험판 가드가 둘을 모두 지나보냈다(쟀다). 세 서비스는 그 키들을 쓰지 않는다(2026-12-04 `git grep`)
+  - **`spring.main.sources`** — 가드가 돈 뒤에 Environment 를 바꿀 수 있다. Boot 가 컨텍스트에 더 읽어 들일 빈 정의의 자리이고 파일이어도 된다. 환경변수 `SPRING_MAIN_SOURCES` 로 준 XML 파일의 빈이 Environment 의 맨 앞에 `spring.jpa.show-sql` 을 더해 SQL 이 나왔다(쟀다). `server.servlet.context-parameters` 와 달리 운영자가 빈 정의를 지어 두어야 한다 — 그 빈은 무엇이든 할 수 있어 코드를 들이는 것과 같다
+  - **`spring.h2.console.enabled`** — 참이면 Boot 가 연결 URL 을 통째로 INFO 한 줄에 쓴다(가짜 드라이버로 쟀다. Connector/J 9.7.0 의 `DatabaseMetaData.getURL` 도 받은 URL 을 그대로 돌려준다 — 소스). H2 는 세 서비스의 `runtimeOnly` 라 운영의 클래스패스에 있다. 콘솔을 켜는 설정이고 그 줄은 딸려 나온다 — 로그 가드의 일이 아니다
+- **운영자가 로그의 꼴에 적는 값** — `logging.pattern.*` 이나 `spring.application.name` 에 자리표시자로 비밀을 적으면 그 값이 줄마다 나간다(쟀다). 운영자가 그 값을 로그에 적어 넣는 것이라 이름으로 막지 않는다
+- **`hibernate.generate_statistics`** — INFO 에 횟수와 시간만 남겨(쟀다) 가드가 막는 것에 들지 않는다
+- **위 D-33 이 적은 것 가운데 남는 것** — JDK 의 `sun.net.http.captureRules` 와 「Connector/J 의 로거에 남는 다른 호출」. 두 결정이 답하지 않았다 — 위 「경계」 대로 후보로 다시 올리지 않고 여기 적어 둔다
+- **(e) 가 읽지 않는 설정 파일** — 위 D-35 그대로다
+
+**훑은 범위** — 이름으로 훑은 것이라 다 찾았다는 뜻이 아니다. JDK 를 훑은 깊이(AU-26)도 아니다. 모두 2026-12-04 에 auth 의 런타임 라이브러리에서 했다 — member·board 의 의존성은 선언에서 메일과 JOSE 를 뺀 것이다(세 `build.gradle` — JOSE 는 resource-server 스타터가 끌어와 그 둘에도 있다).
+- **가드보다 늦게 들어오는 값** — Environment 의 출처 목록을 바꾸는 클래스, `@PropertySource` 를 단 클래스, `spring.factories` 의 환경 후처리기·초기화기, 서블릿 컨텍스트의 초기화 파라미터를 넣는 클래스를 뽑아 읽었다(javap). 세 서비스의 main 코드에는 그런 코드가 없다(`git grep`). 첫 요청 뒤의 출처 목록을 가드의 자리에서 본 것과 견주면 바뀐 것은 서블릿 컨텍스트의 초기화 파라미터와, 포트 번호만 싣는 `server.ports`·`Management Server` 였다(쟀다). 서블릿 설정의 초기화 파라미터는 빈 채였다(쟀다). `spring.config.import` 의 파일과, JVM 에 공급자를 주어야 생기는 JNDI 의 출처는 가드의 자리에서 이미 보였다(쟀다)
+- **출력을 켜는 앱 설정** — Boot 의 설정 메타데이터의 키(클래스패스에 없는 기술의 것은 뺐다)와 hibernate-core 의 설정 이름(`org.hibernate.cfg`)을 이름으로 훑고, 출력·파일·클래스·연결을 고르는 것으로 보이는 것을 읽거나 쟀다
+- **라이브러리의 직접 출력** — 표준 출력·표준 오류에 쓰는 클래스를 뽑아 그 클래스가 읽는 속성의 이름을 보았다. 클래스를 하나하나 읽지는 않았다
+
+**산출물**
+- 1단계 — [phase1.md](phase1.md)의 이 절
+- 2단계 — [../conventions.md §8.2](../conventions.md), [../nfr.md §5](../nfr.md), [../security.md §1](../security.md)·§1.2·§9, 이 절
+- 3단계 — 위 정본과 이 절의 경계, [phase2-auth-member.md](phase2-auth-member.md)의 AU-28·M-20 과 §1·§5.1, [phase2-board.md](phase2-board.md)의 B-29 와 §1·§4.1, [phase2-frontend-integration.md §1.1](phase2-frontend-integration.md)
+- [../docs/checklist.md](../docs/checklist.md)의 `D-37` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. **코드 저장소는 어느 단계에서도 고치지 않는다** — AU-28·M-20·B-29 의 체크리스트 줄은 그 저장소들의 상태 원본이 갖는다([README.md](README.md)의 상태의 위치)
+
+**완료 기준(1·2단계)**
+- [ ] 막는 것마다 판정(참인가, 있는가)과 그 까닭이 근거(판·클래스·메서드)와 함께 있고, 잰 것과 코드로 읽은 것이 갈린다
+- [ ] 막는 것, 한계로 닫는 것, 넣지 않기로 한 것이 갈리고 까닭이 있다 — 이 항목이 찾은 것은 결정 없이 범위에 넣지 않는다
+- [ ] 위 「가드의 요건」 이 [../conventions.md §8.2](../conventions.md)에 있고, 값을 보는 키와 값을 따지지 않는 키가 갈린다. 바꾼 규칙·통제 문장에 앞 판을 남긴다
+- [ ] 정본의 새 행이 지금의 코드가 막는 것으로 읽히지 않고, I-16 의 측정이 새 행까지 덮은 것으로 읽히지 않는다
+- [ ] 한계로 닫은 것이 정본에서 사용자 결정의 후보로 남지 않고 그 목록이 한 자리에만 있다. 위 「다루지 않는다」 의 것은 정본이 이 절을 가리킨다
+- [ ] 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지키고 `application-local.yml` 을 열지 않는다. `tools/check_refs.py` 통과
+
+**완료 기준(3단계)**
+- [ ] 고친 요건마다 그것을 어긴 변이가 AU-28 에 있다. 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 새 판정마다 실제 기동이 실패하는 테스트가 AU-28 에 있고 M-20·B-29 가 물려받는다
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단. 실서버로 넘긴 것의 목록에 새 항목이 넘긴 것이 없다는 것이 있다
+- [ ] 앞 단계의 산문 규칙과 `tools/check_refs.py` 를 이 단계에도 지킨다
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「지금의 가드」 를 세 저장소의 그 커밋의 `git show` 와 대조한다 | 맞는다 |
+| javap·소스로 읽은 문장을 그 판의 jar·소스와 대조한다 | 맞는다 |
+| 「쟀다」 를 적은 문장을 위에 적은 판과 설정으로 지어낸 프로그램에서 다시 잰다 | 같다 |
+| [../conventions.md §8.2](../conventions.md)의 `D-37` 행을 위 「막는 것」·「가드의 요건」 과 한 줄씩 대조한다 | 이름·판정·읽는 쪽이 같다 |
+| 고친 요건마다 AU-28 의 변이 표를 읽는다(3단계) | 그 요건을 어긴 변이가 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「비켜 가는 설정」·「사용자 결정의 후보」·「열두 기동」·`show-sql`·「접근 로그」 로 훑는다 | 막기로 한 것을 막지 않는 것으로, JVM·서버 쪽을 아직 정하지 않은 것으로, 새 행까지 I-16 이 잰 것으로 읽히게 하는 현재형 문장이 정본에 없다. 남은 것은 앞 판의 인용, 위 「고치지 않는 자리」, 이 항목과 무관한 사실이다 |
+| sp-docs 의 `git diff --cached --name-only` | 2단계까지는 `conventions.md`·`nfr.md`·`plan/phase1.md`·`security.md` 다. 3단계는 거기에 `plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md` 를 더한다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-04 다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-04 — 독립 리뷰 1라운드를 받고. 판정은 APPROVED(minor 3·nit 3)이고 오케스트레이터가 받은 보고라, 고친 것과 이유를 여기 남긴다)
+- **`spring.banner.location` 을 넣었다** — 오케스트레이터가 자기 결정을 뒤집었다. 앞 판은 운영자가 준 파일을 찍는 것이라 보고 경계 밖에 두었다. 리뷰가 지어낼 파일 없이 환경변수 하나로 세 서비스의 비밀 자리가 표준 출력에 나오는 것을 쟀다 — 키 하나로 켜지는 출력이라 표에 넣는 기준에 바로 든다. AU-28 의 이름·검증표·변이와 줄 어림도 맞췄다
+- **경계 문장을 좁혔다**(minor) — 앞 판은 그런 키를 모두 막는다고 읽혔다. 찾고도 넣지 않은 `UserDataHelper` 의 속성이 그 기준에 들므로, 표에 넣는 기준으로 적고 넣지 않은 것은 이 절을 가리키게 했다. 막지 않는 까닭도 둘로 갈랐다
+- **거절된 요청 줄의 수**(minor) — 앞 판은 첫 건만 나간다고 적었다. 처리기마다 첫 건이고 24시간이 지나면 다시다. 넣지 않는 까닭은 그대로 선다
+- **[phase2-board.md §1.2](phase2-board.md)의 `README.md` 칸**(minor) — B-16 이 빠져 있었다
+- **말 넷**(nit 셋과 관찰 하나) — §8.2 의 「그 밖의 길」 에 「경계 밖의 출력」 을 더하고, [../nfr.md §5](../nfr.md)의 SQL 로그에 「예:」 를, [../security.md §9](../security.md)의 접근 로그에 「참이면」 을, 위 「훑은 범위」 의 의존성에 「선언에서」 를 적었다
+- 판은 올리지 않았다 — 같은 커밋이다
 
 ---
 ## 7. 다음 단계
