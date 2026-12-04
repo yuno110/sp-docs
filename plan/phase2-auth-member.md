@@ -2,7 +2,7 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v14
+version: v15
 updated: 2026-12-04
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
@@ -21,8 +21,8 @@ related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../do
 | **기반** — member | M-14 | 에러 코드·예외 매핑·경로 선언 — `C009` 매핑은 제한기와 함께 M-15 가 둔다. member 는 마이그레이션이 없다(§2) |
 | **기능** — auth | AU-16~AU-21 | 기반 산출물을 읽고 자기 파일을 만든다. 같은 Service·Controller 를 고치는 항목이 있어 저장소 안에서는 §1.2 의 순서를 따른다 |
 | **기능** — member | M-15, M-16 | M-14 뒤 |
-| **결함 수정** — auth | AU-22~AU-26, AU-28 | AU-22 는 1차 AU-08·AU-09 와 2차 AU-17 의 산출물을, AU-23 은 2차 AU-18 의 세기를, AU-24 는 2차 AU-14~AU-17 의 메일 실행기·발급 순서·확인을, AU-25 는 1차 AU-05 의 가입이 잡는 무결성 위반의 범위와 그 충돌이 남기는 로그를, AU-26 은 AU-14 의 메일 가드와 AU-25 의 logback 설정에 운영 프로파일의 INFO 문턱과 기동 가드를 더하고, AU-28 은 그 가드가 막는 설정을 넓힌다 — 그 항목들의 완료 기준과 먼저 대조한다. AU-22 는 2026-11-17 `D-22` 가, AU-23 은 2026-11-23 `D-27` 이 I-08 의 측정으로, AU-24 는 같은 날 `D-28` 이 I-09 와 메일 프로브의 측정으로, AU-25 는 2026-11-24 `D-31` 이 사용자 결정으로, AU-26 은 2026-11-30 `D-33` 이 2026-11-27 사용자 결정과 운영 DEBUG 프로브로, AU-28 은 2026-12-04 `D-37` 이 그날의 사용자 결정으로 세웠다 |
-| **결함 수정** — member | M-17, M-18, M-20 | M-17 은 1차 M-05·M-08 의 잡는 코드가 응답으로 바꾸는 충돌이 남기는 로그를 고친다 — 잡는 코드와 응답은 그대로다. 2026-11-24 `D-31` 이 AU-25 와 함께 세웠다. M-18 은 M-17 의 logback 설정에 AU-26 과 같은 문턱과 기동 가드를 더한다 — AU-26 의 두 클래스를 옮긴다. 2026-11-30 `D-33` 이 AU-26 과 함께 세웠다. M-20 은 M-18 의 가드가 막는 설정을 넓힌다 — AU-28 이 고친 가드를 옮긴다. 2026-12-04 `D-37` 이 AU-28 과 함께 세웠다 |
+| **결함 수정** — auth | AU-22~AU-26, AU-28, AU-30 | AU-22 는 1차 AU-08·AU-09 와 2차 AU-17 의 산출물을, AU-23 은 2차 AU-18 의 세기를, AU-24 는 2차 AU-14~AU-17 의 메일 실행기·발급 순서·확인을, AU-25 는 1차 AU-05 의 가입이 잡는 무결성 위반의 범위와 그 충돌이 남기는 로그를, AU-26 은 AU-14 의 메일 가드와 AU-25 의 logback 설정에 운영 프로파일의 INFO 문턱과 기동 가드를 더하고, AU-28 은 그 가드가 막는 설정을 넓히고, AU-30 은 jar 에서 로컬 설정을 빼고 낡은 주석을 고친다 — 그 항목들의 완료 기준과 먼저 대조한다. AU-22 는 2026-11-17 `D-22` 가, AU-23 은 2026-11-23 `D-27` 이 I-08 의 측정으로, AU-24 는 같은 날 `D-28` 이 I-09 와 메일 프로브의 측정으로, AU-25 는 2026-11-24 `D-31` 이 사용자 결정으로, AU-26 은 2026-11-30 `D-33` 이 2026-11-27 사용자 결정과 운영 DEBUG 프로브로, AU-28 은 2026-12-04 `D-37` 이, AU-30 은 같은 날 `D-39` 가 그날의 사용자 결정으로 세웠다 |
+| **결함 수정** — member | M-17, M-18, M-20, M-22 | M-17 은 1차 M-05·M-08 의 잡는 코드가 응답으로 바꾸는 충돌이 남기는 로그를 고친다 — 잡는 코드와 응답은 그대로다. 2026-11-24 `D-31` 이 AU-25 와 함께 세웠다. M-18 은 M-17 의 logback 설정에 AU-26 과 같은 문턱과 기동 가드를 더한다 — AU-26 의 두 클래스를 옮긴다. 2026-11-30 `D-33` 이 AU-26 과 함께 세웠다. M-20 은 M-18 의 가드가 막는 설정을 넓힌다 — AU-28 이 고친 가드를 옮긴다. 2026-12-04 `D-37` 이 AU-28 과 함께 세웠다. M-22 는 AU-30 과 같은 것을 한다. 2026-12-04 `D-39` 가 AU-30 과 함께 세웠다 |
 | **테스트 강화** — auth | AU-27, AU-29 | AU-27 은 AU-26 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. AU-26 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. AU-29 는 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다 |
 | **테스트 강화** — member | M-19, M-21 | M-19 는 M-18 이 둔 같은 단언을 강화한다 — AU-27 이 고친 것을 옮긴다. 2026-12-03 `D-35` 가 AU-27 과 함께 세웠다. M-21 은 AU-29 와 같은 셋을 한다 — AU-29 가 고친 단언을 옮긴다. 2026-12-04 `D-38` 이 AU-29 와 함께 세웠다 |
 
@@ -45,6 +45,7 @@ related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../do
                                                M-19 설정 단언 강화    [테스트 강화]  <- M-18·AU-27 뒤 (D-35 가 세웠다)
                                                M-20 가드의 범위       [결함 수정]  <- M-18·AU-28 뒤 (D-37 이 세웠다)
                                                M-21 설정 단언·H2·주석 [테스트 강화]  <- M-19·M-20·AU-29 뒤 (D-38 이 세웠다)
+                                               M-22 jar 의 로컬 설정  [결함 수정]  <- M-21·AU-30 뒤 (D-39 가 세웠다)
       AU-16 이메일 인증·AU006   [기능]  <- 화면의 가입 흐름(F-08)과 한 번에 커밋 (§1.3)
       AU-17 비밀번호 재설정     [기능]
       AU-18 로그인 잠금         [기능]
@@ -60,6 +61,7 @@ related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../do
       AU-27 설정 단언 강화      [테스트 강화]  <- AU-26 뒤 (D-35 가 세웠다)
       AU-28 가드의 범위         [결함 수정]  <- AU-26 뒤 (D-37 이 세웠다)
       AU-29 설정 단언·H2·주석   [테스트 강화]  <- AU-27·AU-28 뒤 (D-38 이 세웠다)
+      AU-30 jar 의 로컬 설정    [결함 수정]  <- AU-29 뒤 (D-39 가 세웠다)
             \                                      /
              +---- 통합 측정 (§5.1) · 화면 항목 (§5.2) ----+
 ```
@@ -68,41 +70,43 @@ related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../do
 
 | 항목 | 의존 | 겹치는 파일 (같은 저장소의 다른 항목) | 저장소 밖 |
 | --- | --- | --- | --- |
-| AU-12 | 없음 | `LoginAttemptRepository`·그 테스트 (AU-18·AU-21·AU-23), `AccountTokenRepository`·그 테스트 (AU-21·AU-24) — AU-13·AU-14 와는 없어 함께 돌 수 있다 | — |
+| AU-12 | 없음 | `LoginAttemptRepository`·그 테스트 (AU-18·AU-21·AU-23), `LoginAttemptRepositoryTest` (AU-30), `AccountTokenRepository`·그 테스트 (AU-21·AU-24) — AU-13·AU-14 와는 없어 함께 돌 수 있다 | — |
 | AU-13 | 없음 | `GlobalExceptionHandler`·그 테스트 (AU-19) | 화면: 무인증 경로의 401 (§5.2) |
-| AU-14 | 없음 | `application.yml` (AU-19·AU-21·AU-24), `MailDispatcher`·`MailExecutorConfig`·그 테스트 (AU-24), `application-local.yml.example` (AU-19·AU-29), `application-test.yml` (AU-19), `README.md` (AU-19·AU-24·AU-26·AU-28·AU-29), `ProdProfileTest` (AU-25·AU-26·AU-27·AU-29), `MailStartupGuard`·그 테스트·`application-prod.yml` (AU-26), `META-INF/spring.factories` (AU-26·AU-28), `build.gradle` (AU-29) | 로컬 `local` 기동이 메일 설정을 요구하게 된다 (§1.3) |
+| AU-14 | 없음 | `application.yml` (AU-19·AU-21·AU-24), `MailDispatcher`·`MailExecutorConfig`·그 테스트 (AU-24), `application-local.yml.example` (AU-19·AU-29), `application-test.yml` (AU-19), `README.md` (AU-19·AU-24·AU-26·AU-28·AU-29·AU-30), `ProdProfileTest` (AU-25·AU-26·AU-27·AU-29), `MailStartupGuard`·그 테스트·`application-prod.yml` (AU-26), `META-INF/spring.factories` (AU-26·AU-28), `build.gradle` (AU-29·AU-30) | 로컬 `local` 기동이 메일 설정을 요구하게 된다 (§1.3) |
 | AU-15 | AU-12, AU-14 | `AccountTokenIssuer`·그 테스트 (AU-24) | — |
-| AU-16 | AU-13, AU-15 | `AccountController`·`AccountService` (AU-17·AU-19·AU-20·AU-22, `AccountService` 는 AU-24·AU-25 도), `AuthService` (AU-18) | 화면의 가입 흐름 (§1.3) |
+| AU-16 | AU-13, AU-15 | `AccountController`·`AccountService` (AU-17·AU-19·AU-20·AU-22, `AccountService` 는 AU-24·AU-25 도), `AuthService` (AU-18), `AuthServiceTest` (AU-30) | 화면의 가입 흐름 (§1.3) |
 | AU-17 | AU-16 | `AccountController`·`AccountService` | 화면의 비밀번호 찾기·재설정 |
-| AU-18 | AU-12, AU-13, AU-16 | `AuthService` (AU-16), `LoginAttemptRepository`·그 테스트 (AU-12·AU-21·AU-23), `LoginAttemptService`·그 테스트 (AU-23), `AuthControllerTest` (AU-19) | 화면의 로그인 안내 |
-| AU-19 | AU-13, AU-16, AU-17 | `AccountController` (AU-16·AU-17·AU-20), `GlobalExceptionHandler`·그 테스트 (AU-13), `application.yml` (AU-14·AU-21·AU-24), `application-local.yml.example` (AU-14·AU-29), `application-test.yml` (AU-14), `README.md` (AU-14·AU-24·AU-26·AU-28·AU-29), `AuthControllerTest` (AU-18) | 화면의 429 안내, 로컬 템플릿 (§1.3) |
+| AU-18 | AU-12, AU-13, AU-16 | `AuthService` (AU-16), `LoginAttemptRepository`·그 테스트 (AU-12·AU-21·AU-23), `LoginAttemptService`·그 테스트 (AU-23), `LoginAttemptServiceTest`·`LoginAttemptRepositoryTest`·`AuthServiceTest` (AU-30), `AuthControllerTest` (AU-19) | 화면의 로그인 안내 |
+| AU-19 | AU-13, AU-16, AU-17 | `AccountController` (AU-16·AU-17·AU-20), `GlobalExceptionHandler`·그 테스트 (AU-13), `application.yml` (AU-14·AU-21·AU-24), `application-local.yml.example` (AU-14·AU-29), `application-test.yml` (AU-14), `README.md` (AU-14·AU-24·AU-26·AU-28·AU-29·AU-30), `AuthControllerTest` (AU-18), `RateLimitControllerTest` (AU-30) | 화면의 429 안내, 로컬 템플릿 (§1.3) |
 | AU-20 | AU-12, AU-13 | `AccountController`·`AccountService` | 화면의 관리자 회원 목록 (M-16 과 함께) |
-| AU-21 | AU-12, AU-16, AU-18 | `application.yml` (AU-14·AU-19·AU-24), `LoginAttemptRepository`·그 테스트 (AU-12·AU-18·AU-23), `AccountTokenRepository`·그 테스트 (AU-12·AU-24) | — |
+| AU-21 | AU-12, AU-16, AU-18 | `application.yml` (AU-14·AU-19·AU-24), `LoginAttemptRepository`·그 테스트 (AU-12·AU-18·AU-23), `LoginAttemptRepositoryTest` (AU-30), `AccountTokenRepository`·그 테스트 (AU-12·AU-24) | — |
 | AU-22 | AU-18 | `AccountService`·그 테스트 (AU-16·AU-17·AU-20·AU-24·AU-25) | — |
-| AU-23 | AU-18 | `LoginAttemptService`·그 테스트 (AU-18), `LoginAttemptRepository`·그 테스트 (AU-12·AU-18·AU-21) | 실 MySQL 재측정 I-13 (§5.1) |
-| AU-24 | AU-15, AU-17, AU-22 | `AccountTokenIssuer`·그 테스트 (AU-15), `MailDispatcher`·`MailExecutorConfig`·그 테스트 (AU-14), `AccountTokenRepository`·그 테스트 (AU-12·AU-21), `AccountService`·그 테스트 (AU-16·AU-17·AU-20·AU-22·AU-25), `application.yml` (AU-14·AU-19·AU-21), `README.md` (AU-14·AU-19·AU-26·AU-28·AU-29) | SMTP 소켓 경로 재측정 I-14 (§5.1). 측정의 기동 인자가 새 키를 쓴다 |
+| AU-23 | AU-18 | `LoginAttemptService`·그 테스트 (AU-18), `LoginAttemptServiceTest`·`LoginAttemptRepositoryTest`·`AuthServiceTest` (AU-30), `LoginAttemptRepository`·그 테스트 (AU-12·AU-18·AU-21) | 실 MySQL 재측정 I-13 (§5.1) |
+| AU-24 | AU-15, AU-17, AU-22 | `AccountTokenIssuer`·그 테스트 (AU-15), `MailDispatcher`·`MailExecutorConfig`·그 테스트 (AU-14), `AccountTokenRepository`·그 테스트 (AU-12·AU-21), `AccountService`·그 테스트 (AU-16·AU-17·AU-20·AU-22·AU-25), `application.yml` (AU-14·AU-19·AU-21), `README.md` (AU-14·AU-19·AU-26·AU-28·AU-29·AU-30), `RateLimitControllerTest` (AU-30) | SMTP 소켓 경로 재측정 I-14 (§5.1). 측정의 기동 인자가 새 키를 쓴다 |
 | AU-25 | AU-16, AU-24, `D-31` | `AccountService`·그 테스트 (AU-16·AU-17·AU-20·AU-22·AU-24), `ProdProfileTest` (AU-14·AU-26·AU-27·AU-29), `logback-spring.xml` (AU-26), `LogbackSpringConfigTest` (AU-26·AU-27·AU-29), `ExpectedUniqueConflictLogFilter` (AU-29) | 실 MySQL 재측정 I-15 (§5.1) — 필터 전의 기준선은 이 항목의 부모 커밋으로 잰다 |
-| AU-26 | AU-14, AU-25, `D-33` | `logback-spring.xml` (AU-25), `LogbackSpringConfigTest` (AU-25·AU-27·AU-29), `ProdProfileTest` (AU-14·AU-25·AU-27·AU-29), `MailStartupGuard`·그 테스트·`application-prod.yml` (AU-14), `META-INF/spring.factories` (AU-14·AU-28), `LoggingStartupGuard`·그 두 테스트 (AU-28), `README.md` (AU-14·AU-19·AU-24·AU-28·AU-29) | M-18·B-27 이 이 항목이 만든 두 클래스를 옮긴다. 실서버 재측정 I-16 (§5.1) |
+| AU-26 | AU-14, AU-25, `D-33` | `logback-spring.xml` (AU-25), `LogbackSpringConfigTest` (AU-25·AU-27·AU-29), `ProdProfileTest` (AU-14·AU-25·AU-27·AU-29), `MailStartupGuard`·그 테스트·`application-prod.yml` (AU-14), `META-INF/spring.factories` (AU-14·AU-28), `LoggingStartupGuard`·그 두 테스트 (AU-28), `README.md` (AU-14·AU-19·AU-24·AU-28·AU-29·AU-30) | M-18·B-27 이 이 항목이 만든 두 클래스를 옮긴다. 실서버 재측정 I-16 (§5.1) |
 | AU-27 | AU-26, `D-35` | `LogbackSpringConfigTest` (AU-25·AU-26·AU-29), `ProdProfileTest` (AU-14·AU-25·AU-26·AU-29) | M-19·B-28 이 이 항목이 고친 단언을 옮긴다. 측정 항목이 없다 |
-| AU-28 | AU-26, `D-37` | `LoggingStartupGuard`·그 두 테스트 (AU-26), `META-INF/spring.factories` (AU-14·AU-26), `README.md` (AU-14·AU-19·AU-24·AU-26·AU-29) | M-20·B-29 가 이 항목이 고친 가드를 옮긴다. 측정 항목이 없다 |
-| AU-29 | AU-27, AU-28, `D-38` | `LogbackSpringConfigTest` (AU-25·AU-26·AU-27), `ProdProfileTest` (AU-14·AU-25·AU-26·AU-27), `ExpectedUniqueConflictLogFilter` (AU-25), `build.gradle` (AU-14), `README.md` (AU-14·AU-19·AU-24·AU-26·AU-28), `application-local.yml.example` (AU-14·AU-19) | M-21·B-30 이 이 항목이 고친 단언을 옮긴다. 측정 항목이 없다 |
+| AU-28 | AU-26, `D-37` | `LoggingStartupGuard`·그 두 테스트 (AU-26), `META-INF/spring.factories` (AU-14·AU-26), `README.md` (AU-14·AU-19·AU-24·AU-26·AU-29·AU-30) | M-20·B-29 가 이 항목이 고친 가드를 옮긴다. 측정 항목이 없다 |
+| AU-29 | AU-27, AU-28, `D-38` | `LogbackSpringConfigTest` (AU-25·AU-26·AU-27), `ProdProfileTest` (AU-14·AU-25·AU-26·AU-27), `ExpectedUniqueConflictLogFilter` (AU-25), `build.gradle` (AU-14·AU-30), `README.md` (AU-14·AU-19·AU-24·AU-26·AU-28·AU-30), `application-local.yml.example` (AU-14·AU-19) | M-21·B-30 이 이 항목이 고친 단언을 옮긴다. 측정 항목이 없다 |
+| AU-30 | AU-29, `D-39` | `build.gradle` (AU-14·AU-29), `README.md` (AU-14·AU-19·AU-24·AU-26·AU-28·AU-29), `LoginAttemptServiceTest` (AU-18·AU-23), `LoginAttemptRepositoryTest` (AU-12·AU-18·AU-21·AU-23), `AuthServiceTest` (AU-16·AU-18·AU-23), `RateLimitControllerTest` (AU-19·AU-24) | M-22·B-31 이 이 항목의 기준을 물려받는다. 측정 항목이 없다 |
 | M-14 | 없음 | `GlobalExceptionHandler`·그 테스트 (M-15) | 화면: 무인증 경로의 401 |
-| M-15 | M-14 | `GlobalExceptionHandler`·그 테스트 (M-14), `MemberControllerTest` (M-16), `README.md` (M-18·M-20) | 화면의 429 안내, 로컬 템플릿 |
-| M-16 | M-14 | `MemberControllerTest` (M-15), `MemberService` (M-17·M-21) | 화면의 관리자 회원 목록 (AU-20 과 함께) |
+| M-15 | M-14 | `GlobalExceptionHandler`·그 테스트 (M-14), `MemberControllerTest` (M-16), `README.md` (M-18·M-20), `RateLimitInterceptorTest` (M-22) | 화면의 429 안내, 로컬 템플릿 |
+| M-16 | M-14 | `MemberControllerTest` (M-15), `MemberService` (M-17·M-21), `MemberRepository`·`MemberServiceTest` (M-22) | 화면의 관리자 회원 목록 (AU-20 과 함께) |
 | M-17 | M-16, `D-31` | `MemberService` 의 javadoc (M-16·M-21), `logback-spring.xml` (M-18), `LogbackSpringConfigTest`·`ProdProfileTest` (M-18·M-19·M-21), `ExpectedUniqueConflictLogFilter`·그 테스트 (M-21) | 실 MySQL 재측정 I-15 (§5.1) — 필터 전의 기준선은 이 항목의 부모 커밋으로 잰다 |
 | M-18 | M-17, AU-26, `D-33` | `logback-spring.xml` (M-17), `LogbackSpringConfigTest`·`ProdProfileTest` (M-17·M-19·M-21), `LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories` (M-20), `README.md` (M-15·M-20) | AU-26 이 만든 두 클래스를 옮긴다 — AU-26 이 `done` 이어야 한다. 실서버 재측정 I-16 (§5.1) |
 | M-19 | M-18, AU-27, `D-35` | `LogbackSpringConfigTest`·`ProdProfileTest` (M-17·M-18·M-21) | AU-27 이 고친 단언을 옮긴다 — AU-27 이 `done` 이어야 한다. 측정 항목이 없다 |
 | M-20 | M-18, AU-28, `D-37` | `LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories` (M-18), `README.md` (M-15·M-18) | AU-28 이 고친 가드를 옮긴다 — AU-28 이 `done` 이어야 한다. 측정 항목이 없다 |
-| M-21 | M-19, M-20, AU-29, `D-38` | `LogbackSpringConfigTest`·`ProdProfileTest` (M-17·M-18·M-19), `MemberService` 의 javadoc (M-16·M-17), `ExpectedUniqueConflictLogFilter`·그 테스트 (M-17) | AU-29 가 고친 단언을 옮긴다 — AU-29 가 `done` 이어야 한다. 측정 항목이 없다 |
+| M-21 | M-19, M-20, AU-29, `D-38` | `LogbackSpringConfigTest`·`ProdProfileTest` (M-17·M-18·M-19), `MemberService` 의 javadoc (M-16·M-17), `ExpectedUniqueConflictLogFilter`·그 테스트 (M-17), `build.gradle` (M-22) | AU-29 가 고친 단언을 옮긴다 — AU-29 가 `done` 이어야 한다. 측정 항목이 없다 |
+| M-22 | M-21, AU-30, `D-39` | `build.gradle` (M-21), `RateLimitInterceptorTest` (M-15), `MemberRepository`·`MemberServiceTest` (M-16) | AU-30 과 같은 블록을 넣는다 — AU-30 이 `done` 이어야 한다. 측정 항목이 없다 |
 
-**저장소마다 구현 워커가 하나면**(두 저장소의 `CLAUDE.md` 가 그렇게 적는다 — 2026-11-12 읽기) auth 는 AU-12 → AU-13 → … → AU-21 의 번호 순서로 하나씩 한다. **AU-20 은 의존이 적어 앞당길 수 있다**(예: 화면의 회원 목록을 먼저 할 때). **AU-22 는 번호와 달리 AU-19 다음에 한다** — 사용자가 2026-11-17 에 그 결함을 「별도 수정 항목으로 지금 고친다」 고 정했다(`D-22`). **AU-23 은 2026-11-23 `D-27` 이 세웠고 AU-18 뒤에 한다** — 사용자가 그날 I-08 의 교착을 고치기로 정했다. **AU-24 는 같은 날 `D-28` 이 세웠고 AU-22 뒤에 한다** — 사용자가 그날 메일 프로브를 보고 세 결함을 고치기로 정했다. AU-23 과는 겹치는 파일이 없다. **AU-25 는 2026-11-24 `D-31` 이 세웠고 AU-24 뒤에 한다** — 사용자가 그날 board 의 로그 필터를 auth·member 로 넓히기로 정했다. 같은 `AccountService` 를 고친다. **M-17 은 같은 날 같은 결정으로 세웠고 M-16 뒤에 한다.** **AU-26 과 M-18 은 2026-11-30 `D-33` 이 세웠다** — 사용자가 2026-11-27 에 운영 프로파일은 INFO 미만의 로그를 내지 않는다고 정했다. AU-26 은 AU-25 뒤, M-18 은 M-17 뒤에 한다. **세 서비스의 같은 항목은 AU-26 → M-18 → [phase2-board.md](phase2-board.md)의 B-27 순서로 하나씩 하고, I-16 이 그 뒤에 잰다**(오케스트레이터 2026-11-30) — 뒤 항목이 앞 항목의 두 클래스를 옮기므로 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. **AU-27 과 M-19 는 2026-12-03 `D-35` 가 세웠다** — 사용자가 2026-12-02 에 세 서비스의 설정 파일 단언을 함께 강화하기로 정했다. AU-27 은 AU-26 뒤, M-19 는 M-18 뒤에 하고, 세 서비스의 순서는 AU-27 → M-19 → [phase2-board.md](phase2-board.md)의 B-28 이다 — 뒤 항목이 앞 항목의 단언을 옮기므로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다. **AU-28 과 M-20 은 2026-12-04 `D-37` 이 세웠다** — 사용자가 그날 운영의 기동 가드가 막는 설정을 넓히기로 정했다. AU-28 은 AU-26 뒤, M-20 은 M-18 뒤에 하고, 세 서비스의 순서는 AU-28 → M-20 → [phase2-board.md](phase2-board.md)의 B-29 다 — 뒤 항목이 앞 항목의 가드를 옮기므로 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. **AU-29 와 M-21 은 2026-12-04 `D-38` 이 세웠다** — 사용자가 그날 작은 정리 셋을 한 묶음으로 하기로 정했다. AU-29 는 AU-27·AU-28 뒤, M-21 은 M-19·M-20 뒤에 하고, 세 서비스의 순서는 AU-29 → M-21 → [phase2-board.md](phase2-board.md)의 B-30 이다 — 뒤 항목이 앞 항목의 단언을 옮기므로 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. 저장소 안의 병렬은 「겹치는 파일」 이 없는 항목끼리만 한다. auth 와 member 는 서로의 파일을 고치지 않으므로 두 저장소는 처음부터 함께 돈다 — M-18 이 AU-26 을, M-19 가 AU-27 을, M-20 이 AU-28 을, M-21 이 AU-29 를 기다리는 것만 예외다.
+**저장소마다 구현 워커가 하나면**(두 저장소의 `CLAUDE.md` 가 그렇게 적는다 — 2026-11-12 읽기) auth 는 AU-12 → AU-13 → … → AU-21 의 번호 순서로 하나씩 한다. **AU-20 은 의존이 적어 앞당길 수 있다**(예: 화면의 회원 목록을 먼저 할 때). **AU-22 는 번호와 달리 AU-19 다음에 한다** — 사용자가 2026-11-17 에 그 결함을 「별도 수정 항목으로 지금 고친다」 고 정했다(`D-22`). **AU-23 은 2026-11-23 `D-27` 이 세웠고 AU-18 뒤에 한다** — 사용자가 그날 I-08 의 교착을 고치기로 정했다. **AU-24 는 같은 날 `D-28` 이 세웠고 AU-22 뒤에 한다** — 사용자가 그날 메일 프로브를 보고 세 결함을 고치기로 정했다. AU-23 과는 겹치는 파일이 없다. **AU-25 는 2026-11-24 `D-31` 이 세웠고 AU-24 뒤에 한다** — 사용자가 그날 board 의 로그 필터를 auth·member 로 넓히기로 정했다. 같은 `AccountService` 를 고친다. **M-17 은 같은 날 같은 결정으로 세웠고 M-16 뒤에 한다.** **AU-26 과 M-18 은 2026-11-30 `D-33` 이 세웠다** — 사용자가 2026-11-27 에 운영 프로파일은 INFO 미만의 로그를 내지 않는다고 정했다. AU-26 은 AU-25 뒤, M-18 은 M-17 뒤에 한다. **세 서비스의 같은 항목은 AU-26 → M-18 → [phase2-board.md](phase2-board.md)의 B-27 순서로 하나씩 하고, I-16 이 그 뒤에 잰다**(오케스트레이터 2026-11-30) — 뒤 항목이 앞 항목의 두 클래스를 옮기므로 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. **AU-27 과 M-19 는 2026-12-03 `D-35` 가 세웠다** — 사용자가 2026-12-02 에 세 서비스의 설정 파일 단언을 함께 강화하기로 정했다. AU-27 은 AU-26 뒤, M-19 는 M-18 뒤에 하고, 세 서비스의 순서는 AU-27 → M-19 → [phase2-board.md](phase2-board.md)의 B-28 이다 — 뒤 항목이 앞 항목의 단언을 옮기므로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다. **AU-28 과 M-20 은 2026-12-04 `D-37` 이 세웠다** — 사용자가 그날 운영의 기동 가드가 막는 설정을 넓히기로 정했다. AU-28 은 AU-26 뒤, M-20 은 M-18 뒤에 하고, 세 서비스의 순서는 AU-28 → M-20 → [phase2-board.md](phase2-board.md)의 B-29 다 — 뒤 항목이 앞 항목의 가드를 옮기므로 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. **AU-29 와 M-21 은 2026-12-04 `D-38` 이 세웠다** — 사용자가 그날 작은 정리 셋을 한 묶음으로 하기로 정했다. AU-29 는 AU-27·AU-28 뒤, M-21 은 M-19·M-20 뒤에 하고, 세 서비스의 순서는 AU-29 → M-21 → [phase2-board.md](phase2-board.md)의 B-30 이다 — 뒤 항목이 앞 항목의 단언을 옮기므로 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. **AU-30 과 M-22 는 2026-12-04 `D-39` 가 세웠다** — 사용자가 그날 jar 에서 로컬 설정을 빼기로 정했다. AU-30 은 AU-29 뒤, M-22 는 M-21 뒤에 하고, 세 서비스의 순서는 AU-30 → M-22 → [phase2-board.md](phase2-board.md)의 B-31 이다 — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 뒤 항목이 따르게 앞 항목이 `done` 이 된 뒤에 뒤 항목을 배정한다. 저장소 안의 병렬은 「겹치는 파일」 이 없는 항목끼리만 한다. auth 와 member 는 서로의 파일을 고치지 않으므로 두 저장소는 처음부터 함께 돈다 — M-18 이 AU-26 을, M-19 가 AU-27 을, M-20 이 AU-28 을, M-21 이 AU-29 를, M-22 가 AU-30 을 기다리는 것만 예외다.
 
 ### 1.3 저장소 밖과 맞물리는 때
 
 - **AU-16 이 병합되면 [phase2.md §5.3](phase2.md) 「가입 흐름」 이 적는 `F-04` 가 만든 화면 흐름(계정 → 바로 로그인 → 프로필)이 로그인에서 403 `AU006` 을 받는다.** 화면의 가입 흐름 항목(§5.2)은 AU-16 을 기다리고, **AU-16 은 리뷰 APPROVED 뒤 커밋하지 않고 그 항목(`F-08`)의 APPROVED 를 기다린다 — 오케스트레이터가 둘을 한 번에 커밋한다**([phase2-frontend-integration.md §1.4](phase2-frontend-integration.md), [../process/dev-workflow.md §3.1](../process/dev-workflow.md)). 그동안 auth 의 다른 항목은 멈춘다. AU-16 의 코드가 auth 작업 트리에 있는 동안(구현부터 두 항목의 커밋까지) 그 auth 로 돈 화면의 실제 서비스 e2e 도 가입에서 같은 응답을 받으므로, 오케스트레이터는 F-07 이 `done` 이고 진행 중인 F 항목이 없을 때 AU-16 을 배정하고 그 사이 F 는 F-08 만 한다([phase2-frontend-integration.md §1.4](phase2-frontend-integration.md))
 - **AU-14 뒤에는 auth 의 `local` 기동에 메일 설정이 있어야 한다** — 정책값에 기본값이 없고 가드가 기동을 막는다([../tech-stack.md §4.7](../tech-stack.md)). AU-19·M-15 뒤에는 한도를 덮는 줄이 있어야 e2e 가 429 를 맞지 않는다(§4.6). **둘 다 템플릿(`application-local.yml.example`)과 `README.md` 에만 들어간다** — 이미 만든 각자의 `application-local.yml` 에는 옮겨야 한다. 그 항목들(AU-14·AU-19·M-15)의 완료 보고가 옮길 줄을 적는다
 - **AU-20 과 M-16 은 둘 다 있어야** 화면이 회원 목록을 합친다([../requirements/member.md §13](../requirements/member.md))
-- **board 와** — 이 문서의 항목은 board 저장소의 파일을 고치지 않고 board 의 항목을 기다리지 않는다(거꾸로 board 의 B-27 은 AU-26·M-18 을, B-28 은 AU-27·M-19 를, B-29 는 AU-28·M-20 을, B-30 은 AU-29·M-21 을 기다린다 — §1.2 아래 문단). multipart 예외 매핑은 `D-18` 이 세 서비스에 같은 매핑을 요구하므로([../conventions.md §6.1](../conventions.md), [../api-contract.md §8.1](../api-contract.md)의 `C008` 문단) auth·member 몫을 AU-13·M-14 가 갖고, 세 서비스의 비교는 통합 측정(§5.1)이 한다
+- **board 와** — 이 문서의 항목은 board 저장소의 파일을 고치지 않고 board 의 항목을 기다리지 않는다(거꾸로 board 의 B-27 은 AU-26·M-18 을, B-28 은 AU-27·M-19 를, B-29 는 AU-28·M-20 을, B-30 은 AU-29·M-21 을, B-31 은 AU-30·M-22 를 기다린다 — §1.2 아래 문단). multipart 예외 매핑은 `D-18` 이 세 서비스에 같은 매핑을 요구하므로([../conventions.md §6.1](../conventions.md), [../api-contract.md §8.1](../api-contract.md)의 `C008` 문단) auth·member 몫을 AU-13·M-14 가 갖고, 세 서비스의 비교는 통합 측정(§5.1)이 한다
 
 ## 2. 마이그레이션 번호
 
@@ -1375,6 +1379,38 @@ logback-spring.xml
 
 > **`.groovy` 이름에도 XML 을 넣는다** — Boot 는 확장자와 무관하게 XML 로 읽는다([../tech-stack.md §4.8](../tech-stack.md)). Groovy 스크립트를 두면 기동이 실패해 변이가 되지 않는다(D-38). 운영 블록만 뺀 사본이라 테스트 프로파일의 출력은 지금과 같다 — 다른 테스트가 대신 빨개지지 않는다.
 
+---
+
+### AU-30 jar 에서 로컬 설정을 빼고 낡은 주석을 고친다 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-auth` |
+| 의존 | AU-29, `D-39`(정본 개정 — [phase1.md](phase1.md)) — 같은 `build.gradle` 을 고친다. M-22·B-31 이 이 항목의 기준을 물려받는다(§1.2 아래 문단) |
+| 공유 파일 | `build.gradle` (AU-14·AU-29), `README.md` (AU-14·AU-19·AU-24·AU-26·AU-28·AU-29), `LoginAttemptServiceTest` (AU-18·AU-23), `LoginAttemptRepositoryTest` (AU-12·AU-18·AU-21·AU-23), `AuthServiceTest` (AU-16·AU-18·AU-23), `RateLimitControllerTest` (AU-19·AU-24) |
+| 마이그레이션 | 없음 |
+| 참조 | [../tech-stack.md §3.3](../tech-stack.md)·§4.3.1·§4.6, [../security.md §3](../security.md), [../requirements/member.md §12.2](../requirements/member.md), [phase1.md](phase1.md) D-39, [../process/review-policy.md §5.3](../process/review-policy.md) |
+
+**2026-12-04 `D-39` 가 세웠다.** 사용자가 그날 jar 에 로컬 설정을 넣지 않기로 정했고, 오케스트레이터가 같은 날 커밋하지 않는 다른 비밀의 이름까지 넓혔다. 까닭과 잰 것은 D-39 가 갖고, 아래는 고칠 것만 적는다. **`bootRun`·IntelliJ 로 띄우는 로컬 실행은 바꾸지 않는다.** 바뀌는 것은 jar 의 내용이다 — jar 로 띄우면 `local` 의 값과 `classpath:` 의 개인키가 닿지 않는다.
+
+**산출물**
+- `build.gradle` — [../tech-stack.md §3.3](../tech-stack.md)의 블록을 글자 그대로 더한다
+- `README.md:155` 의 「개인키 **경로** (`file:`·`classpath:`)」 — `classpath:` 가 어디에서만 닿는지 [../security.md §3](../security.md)이 적은 만큼 더한다
+- 낡은 주석 — 고칠 자리는 아래뿐이다(sp-auth `e54625d`). 저마다 이미 쟀다
+  - `LoginAttemptServiceTest.java:119`~`:120` 의 「그 회귀는 앱으로 실 MySQL 에서 잰다(sp-docs I-13)」 — 2026-11-23 에 쟀고 동시 첫 실패의 교착이 0 이었다(sp-board `df3c72e`)
+  - `AuthServiceTest.java:567` 의 「그 밖의 표기(비ASCII 등)를 합치는지는 실 MySQL 측정 대상이다」 와 `:619`~`:620` 의 「이 표기를 콜레이션이 계정 조회와 같은 키로 합치는지는 실 MySQL 측정 대상이다」 — 2026-11-20 I-08 이 쟀다. [../requirements/member.md §12.2](../requirements/member.md)의 「키의 동치는 계정 조회와 같아야 한다」 가 적은 만큼만 적는다 — 합친 변형에 `İ` 가 들고, `ı`(U+0131)는 따로 셌다
+  - `LoginAttemptRepositoryTest.java:43`~`:44` 의 「키 컬럼의 콜레이션이 계정 조회와 같은 기준으로 키를 합치는지는 여기서 보이지 않는다 — 실 MySQL 측정의 몫이다」 — 같은 I-08 이 쟀다. 위 줄처럼 적는다
+  - `RateLimitControllerTest.java:86` 의 「실서버의 동작은 통합 계획이 I 항목으로 세울 측정 대상이다」 — 2026-11-20 I-09 가 쟀다. [../tech-stack.md §4.6](../tech-stack.md)의 블록인용이 적은 만큼만 적는다
+
+**완료 기준**
+- [ ] **jar 에 그 파일이 없다** — 새로 클론한 사본의 `src/main/resources` 에 §3.3 이 드는 이름마다 지어낸 표지 값의 파일을 둔다. `.pem` 은 `private.pem` 과 다른 이름(예: `auth-private.pem`)을 함께 둔다. 그리고 `./gradlew assemble` 을 돌린다. 실행용 jar 와 `-plain` jar 에 고치기 전에는 그 파일들이 있고 고친 뒤에는 없다. 빠진 것은 그것들과 템플릿뿐이고 의존성 jar 의 목록이 같다 — jar 마다 앞뒤의 목록을 견준다. `jwt-public.pem` 은 남는다 — 그 파일을 갖는 member·board 에서 본다
+- [ ] **로컬 실행과 테스트의 클래스패스가 그대로다** — 같은 사본의 `bootRun` 과 `test` 의 클래스패스에 `application-local.yml` 이 앞뒤 모두 있다. 서비스를 띄우지 않고 본다
+- [ ] **원본 저장소에서 jar 를 만들지 않고, 진짜 `application-local.yml` 을 열지도 복사하지도 않는다** — 작업 트리를 통째로 복사한 사본에는 그 파일이 따라온다
+- [ ] **주석은 지금의 사실과 맞고 잰 것보다 세게 쓰지 않는다.** 그 파일들의 `git diff` 에 주석이 아닌 줄이 없다
+- [ ] **`./gradlew test` 가 녹색이고 테스트의 수가 앞과 같다**
+
+**검증** — `./gradlew test`. 검증표는 없다 — jar 의 목록과 클래스패스는 빌드가 만든 것이라 완료 기준으로 본다([../process/review-policy.md §5.3](../process/review-policy.md)).
+
 ## 4. member-service 작업 항목
 
 ### M-14 에러 코드·예외 매핑·경로 선언 [기반]
@@ -1732,6 +1768,32 @@ logback-spring.xml
 
 **변이** — AU-29 의 변이 표 그대로다.
 
+---
+
+### M-22 jar 에서 로컬 설정을 빼고 낡은 주석을 고친다 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-member` |
+| 의존 | M-21, AU-30, `D-39`(정본 개정 — [phase1.md](phase1.md)) — AU-30 이 `done` 이어야 한다(§1.2 아래 문단) |
+| 공유 파일 | `build.gradle` (M-21), `RateLimitInterceptorTest` (M-15), `MemberRepository`·`MemberServiceTest` (M-16) |
+| 마이그레이션 | 없음 |
+| 참조 | §3 의 AU-30, [../tech-stack.md §3.3](../tech-stack.md)·§4.1·§4.6, [../requirements/member.md §7](../requirements/member.md), [phase1.md](phase1.md) D-39 |
+
+**2026-12-04 `D-39` 가 AU-30 과 함께 세웠다.** 기준은 AU-30 의 것이다 — 아래는 member 에서 다른 것만 적는다.
+
+**산출물**
+- `build.gradle` — AU-30 과 같은 블록
+- 낡은 주석 — 고칠 자리는 아래뿐이다(sp-member `1516cec`). main 소스에서는 주석만 고친다
+  - `RateLimitInterceptorTest.java:24` 의 「실서버의 동작은 통합 측정이 본다(계획 §5.1)」 — AU-30 의 `RateLimitControllerTest` 와 같은 측정이다
+  - `MemberRepository.java:75`~`:76` 의 「세 스키마의 콜레이션이 `utf8mb4_general_ci` 여서」, `MemberServiceTest.java:567`~`:568` 의 「운영 콜레이션 (`utf8mb4_general_ci`, sp-docs/tech-stack.md §4.1)」 과 `:618` 의 「운영 콜레이션(utf8mb4_general_ci)」 — 스키마의 콜레이션은 표에 닿지 않는다. 표의 것(`utf8mb4_0900_ai_ci`)으로 바로잡고, 근거는 [../requirements/member.md §7](../requirements/member.md)·[../tech-stack.md §4.1](../tech-stack.md)이 적은 만큼만 적는다. 대소문자를 구분하지 않는다는 결론은 그대로다
+
+**완료 기준**
+- [ ] **AU-30 의 완료 기준을 member 에서 지킨다** — 두 jar 에 `jwt-public.pem` 은 남는다
+- [ ] **`build.gradle` 의 그 블록이 AU-30 의 커밋(`git show`)과 글자까지 같다**
+
+**검증** — AU-30 과 같다
+
 ## 5. 넘기는 것
 
 ### 5.1 통합 계획이 I 항목으로 세울 측정 대상
@@ -1758,7 +1820,7 @@ logback-spring.xml
 | `C009` 의 본문·헤더를 auth·member 가 같게 내는가 — 둘의 비교다 | [../api-contract.md §8.1](../api-contract.md)의 `C009` 문단, [../conventions.md §6.1](../conventions.md) | AU-19, M-15 |
 | multipart 매핑이 세 서비스에서 같고, 한도를 넘는 multipart 가 실서버에서 413 `C008` 인가 — MockMvc 는 서블릿 컨테이너의 한도를 거치지 않는다 | [../conventions.md §6.1](../conventions.md)의 블록인용 | AU-13, M-14 (board 의 같은 매핑과 함께) |
 
-**결함 수정 항목이 실서버로 넘긴 것**(2026-11-17 `D-22`, AU-23 의 줄은 2026-11-23 `D-27`, AU-24 의 줄은 같은 날 `D-28`, AU-25·M-17 의 줄은 2026-11-24 `D-31`, AU-26·M-18 의 줄은 2026-11-30 `D-33`) — [phase2.md §5.4](phase2.md)의 단락에 없다. AU-22 의 줄은 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-08 이 함께 쟀고, AU-23 의 줄은 같은 문서의 I-13 이(2026-11-23), AU-24 의 줄은 I-14 가(2026-11-24), AU-25·M-17 의 줄은 I-15 가(2026-11-25, sp-board `ea21555`) 쟀다. AU-26·M-18 의 줄은 board 의 같은 항목(B-27)과 함께 같은 문서의 I-16 이(2026-12-02, sp-board `458e794`) 쟀다 — 가드의 키는 묶음마다 한 번 이상, 세 서비스에 나눠 주었다(I-16 의 「가드의 음성 확인」). 그 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다. **AU-28·M-20 은 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다.
+**결함 수정 항목이 실서버로 넘긴 것**(2026-11-17 `D-22`, AU-23 의 줄은 2026-11-23 `D-27`, AU-24 의 줄은 같은 날 `D-28`, AU-25·M-17 의 줄은 2026-11-24 `D-31`, AU-26·M-18 의 줄은 2026-11-30 `D-33`) — [phase2.md §5.4](phase2.md)의 단락에 없다. AU-22 의 줄은 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-08 이 함께 쟀고, AU-23 의 줄은 같은 문서의 I-13 이(2026-11-23), AU-24 의 줄은 I-14 가(2026-11-24), AU-25·M-17 의 줄은 I-15 가(2026-11-25, sp-board `ea21555`) 쟀다. AU-26·M-18 의 줄은 board 의 같은 항목(B-27)과 함께 같은 문서의 I-16 이(2026-12-02, sp-board `458e794`) 쟀다 — 가드의 키는 묶음마다 한 번 이상, 세 서비스에 나눠 주었다(I-16 의 「가드의 음성 확인」). 그 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다. **AU-28·M-20 은 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **AU-30·M-22 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다.
 
 | 대상 | 근거 | 항목 |
 | --- | --- | --- |

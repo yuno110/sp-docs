@@ -2,7 +2,7 @@
 title: 보안 설계
 type: explanation
 status: living
-version: v30
+version: v31
 updated: 2026-12-04
 read_when: "인증·인가를 구현하거나, JWT 키를 다루거나, 권한 검증 위치를 정할 때"
 related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
@@ -100,11 +100,12 @@ HS256을 쓰지 않는 이유는 [adr/0004](adr/0004-rs256-over-hs256.md)에 있
 
 | 항목 | 규칙 |
 | --- | --- |
-| 개인키 주입 | 환경변수 `JWT_PRIVATE_KEY_LOCATION`에 **경로**를 준다 (`file:`·`classpath:`). 기본값을 두지 않는다(없으면 기동 실패) |
+| 개인키 주입 | 환경변수 `JWT_PRIVATE_KEY_LOCATION`에 **경로**를 준다 (`file:`·`classpath:`). 기본값을 두지 않는다(없으면 기동 실패). **`classpath:` 는 `bootRun`·IntelliJ 에서만 닿는다** — jar 에는 `jwt-public.pem` 말고 `.pem`·`.p8`·`.key` 를 넣지 않으므로(아래 jar 행) jar 로 띄우며 `classpath:` 를 주면 기동이 실패하고, 그것이 맞는 동작이다(2026-12-04 `D-39` — 코드는 AU-30·M-22·B-31 이 고친다). 운영은 파일의 경로를 준다(아래 환경 분리 행) |
 | 개인키 보유 | **auth-service 하나뿐이다.** member·board에 두지 않는다 |
 | 공개키 배포 | **member·board 두 곳**의 리소스 파일(`classpath:jwt-public.pem`). 커밋 가능 |
 | 공개키 동기 | 두 사본이 같은 키인지 통합 검증에서 확인한다([plan/integration.md](plan/integration.md) I-01) |
 | Git | `private.pem`, `*.env`를 `.gitignore`에 등록한다 (스캐폴딩 시 선행 조치) |
+| jar | 커밋하지 않는 비밀 — 로컬 설정과 개인키 — 을 넣지 않는다. 빌드 설정이 이름으로 뺀다([tech-stack.md §3.3](tech-stack.md), 2026-12-04 `D-39` — 코드는 AU-30·M-22·B-31 이 고친다) |
 | 환경 분리 | 개발용 키와 운영용 키를 분리한다. 운영 개인키는 시크릿 저장소에서만 주입하며, **파일로 마운트하고 그 경로를 준다** |
 | 키 회전 | JWT header에 `kid`를 포함한다. **값은 발급 측이 정한다** — 공개키 thumbprint(RFC 7638)를 쓴다. 1차의 검증 측(member·board)은 공개키 하나를 설정으로 받으므로 `kid`를 보지 않는다. JWKS와 복수 키가 들어오는 2차에 계약값으로 올린다 |
 | 키 재생성 | 키를 다시 만들면 기존 토큰이 모두 무효화되어 전 사용자 재로그인이 필요하다 |

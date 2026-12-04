@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v91
+version: v92
 updated: 2026-12-04
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -4478,6 +4478,77 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **`scan` 측정의 문장을 좁혔다**(minor) — 앞 판은 「DEBUG 로 둔 로거의 `isDebugEnabled()` 가 참이 됐다」 라 환경변수로 올린 수준이 그대로 새는 것으로 읽혔다. 문턱이 빠지는 것은 같다
 - **AU-29 가 둘째 운영 블록을 뒤에 둔 변이도 본다**(minor) — M-19·B-28 이 함께 본 것인데 계획에 없었다. 「`springProfile` 은 하나다」 의 단언은 그 변이만 고정한다
 - **두 리소스의 요건에 결정의 표지를 따로 달고, 훑기의 기대를 결과에 맞췄다**(nit)
+
+### D-39 jar 에서 로컬 설정을 뺀다 — 비밀 값이 든 jar, 낡은 주석 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 오케스트레이터가 옛 jar 에서 본 파일 이름과, 위 D-38 의 「다루지 않는다」 가 남긴 낡은 주석이다. 코드는 AU-30(sp-auth)·M-22(sp-member)·B-31(sp-board)이 고친다 |
+| 참조 | [../tech-stack.md §3.3](../tech-stack.md)·§4.3.1, [../security.md §3](../security.md), [phase2-auth-member.md](phase2-auth-member.md)의 AU-29·M-21, [phase2-board.md](phase2-board.md)의 B-30, [../process/review-policy.md §5.3](../process/review-policy.md)·§8.1, D-38 |
+
+**사용자가 2026-12-04 에 정했다 — 「jar 에서 빼고 옛 jar 삭제」.** 세 서비스의 빌드 설정이 로컬 설정(`application-local.yml`)을 jar 에 넣지 않게 하고, IntelliJ·`bootRun` 으로 띄우는 로컬 실행은 그대로 둔다.
+
+**오케스트레이터가 같은 날 둘을 더 넣었다** — 사용자 결정이 아니다.
+- **커밋하지 않는 다른 비밀도 jar 에 넣지 않는다.** 세 `.gitignore` 가 든 개인키·env 의 이름까지만이고 `jwt-public.pem` 은 남긴다. 세 `build.gradle` 이 같은 블록을 갖는다. 아래 「잰 것」 에서 그 이름의 파일도 jar 에 들었다
+- **세 코드 항목이 낡은 주석도 고친다.** sp-board `README.md` 의 낡은 두 문장도 B-31 이 함께 고친다
+
+**무엇이 문제였나**(sp-auth `e54625d`·sp-member `1516cec`·sp-board `afb1495`)
+- **개발 PC 에서 만든 jar 에 로컬 설정이 든다.** `application-local.yml` 은 커밋되지 않을 뿐 `src/main/resources` 에 있고, 세 `build.gradle` 에 그것을 빼는 설정이 없다. 이 PC 의 옛 auth·member jar 에도 그 이름이 있었다 — 오케스트레이터가 이름만 보았고, 두 jar 를 같은 날 지웠다
+- **주석이 낡았다.** 하나는 끝난 통합 측정을 앞으로 잴 것이나 추정으로 적은 문장이다. 다른 하나는 표의 콜레이션을 스키마의 `utf8mb4_general_ci` 로 적은 문장이다 — I-08 이 읽은 표의 것은 `utf8mb4_0900_ai_ci` 다([../tech-stack.md §4.1](../tech-stack.md)). 세 저장소의 main·test 주석을 「재지 않」·「추정」·「잰다」·「측정 대상」·「통합」·「실 MySQL」·「기동한」·「콜레이션」 과 I-06~I-16 의 이름으로 훑어 측정 커밋·정본과 대조했다 — 고칠 자리는 세 항목의 산출물이 갖는다
+
+**잰 것**(2026-12-04 — 세 저장소를 클론한 사본에 지어낸 표지 값의 파일을 두었다. Gradle 9.7.1·spring-boot 3.5.16 이다. 서비스를 띄우지 않았고 진짜 파일을 읽지 않았다)
+- **고치기 전** — `assemble` 이 실행용 jar 와 `-plain` jar 를 만들고, 둘 다 `application-local.yml` 과 템플릿이 들었다. 세 `.gitignore` 의 비밀 이름(`private.pem`·`*.env`, auth 는 `*.p8`·`*.key`·그 밖의 `*.pem` 도)도 리소스에 놓으면 둘 다에 들었다
+- **거는 자리**(auth) — `bootJar` 에만 걸면 `-plain` 에 남았다. `processResources` 에 걸면 두 jar 에서 빠지지만 `bootRun` 과 테스트의 클래스패스에서도 빠졌고, `local` 이 표지 값을 읽지 못했다
+- **고친 뒤** — 두 jar 에서 §3.3 의 이름과 템플릿만 빠지고 다른 항목은 그대로다. `.pem` 은 `private.pem`·`auth-private.pem` 과 하위 폴더의 것이 모두 빠졌고, member·board 의 `jwt-public.pem` 은 남았다. 의존성 jar 의 목록은 같다. `bootRun` 의 main 만 프로브로 바꿔 `local` 로 띄우자 앞뒤 모두 표지 값을 읽었다. 테스트의 클래스패스에도 앞뒤 모두 있고, 전체 스위트는 앞뒤 모두 녹색이며 수가 같다(auth 951·member 533·board 860)
+- **`local` 로 띄운 jar** — jar 의 클래스패스로 같은 프로브를 띄웠다. 고치기 전에는 jar 안의 값을 읽었고, 고친 뒤에는 값이 없다. `spring.config.additional-location` 으로 그 폴더를 주면 읽었다
+- **`classpath:` 의 개인키**(auth) — 버리는 키를 리소스에 두고, jar 의 클래스패스에서 `JwtConfig` 하나만 올린 컨텍스트를 띄웠다. `classpath:private.pem` 과 `classpath:auth-private.pem` 은 고치기 전에는 떴고 고친 뒤에는 「개인키를 찾을 수 없다」 로 실패했다. `file:` 로 준 키와 `bootRun` 의 `classpath:` 는 앞뒤 모두 떴다. 서비스가 그 실패로 뜨지 않는다는 것은 코드 읽기다 — 그 키는 컨텍스트가 뜰 때 만드는 빈이다
+- **재지 않은 것** — IntelliJ 의 실행이다. 바꾸는 것은 jar 를 만드는 태스크뿐이다
+
+**`local` 로 jar 를 띄우는 절차는 통합 항목에만 있다**(2026-12-04 다섯 저장소 훑기). 사본에서 만든 jar 라 로컬 설정이 원래 없고 파일을 밖에서 읽힌다([phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-15·I-16) — 고친 뒤에도 그대로다. 원본 저장소에서 만든 jar 도 이제 같은 방법이 필요하다(§3.3). 화면의 실제 서비스 e2e 와 세 `README.md` 의 로컬 실행은 `bootRun` 이고, sp-member·sp-board 의 `README.md` 에 있는 `java -jar` 는 `prod` 다.
+
+**고친 것**
+- [../tech-stack.md](../tech-stack.md) — §3.3 을 더하고 §4.3.1 에 한 문장을 더했다. [../security.md §3](../security.md)의 표에 jar 행을 더하고, 개인키 주입 행에 `classpath:` 가 닿는 자리를 적었다
+- [phase2-auth-member.md](phase2-auth-member.md)의 AU-30·M-22, [phase2-board.md](phase2-board.md)의 B-31, 그 두 계획과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1. 기준은 AU-30 이 갖는다. 측정 항목은 세우지 않는다 — 코드의 동작이 그대로이고 jar 의 내용은 세 항목이 사본에서 본다
+- [../docs/checklist.md](../docs/checklist.md)의 `D-39` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**낡은 주석의 목록에 넣지 않은 것**(sp-board `afb1495`·sp-auth `e54625d`) — 마지막 줄 말고는 재지 않은 것이 맞다
+- `AttachmentController.java:64` 의 추정 — claim 이 계약 밖인 토큰으로 한도를 넘긴 요청은 I-09·I-10 에 없다. 두 측정의 요청은 맞는 토큰이거나 토큰이 없었다. 「통합 측정 대상」 이라는 꼬리만 맞지 않게 되어 B-31 이 지운다
+- `AttachmentService.java:52` — 올리기 트랜잭션 도중의 커넥션 수를 잰 항목이 없다
+- `CommentService.java:169`·`:323` — 부모 확인을 증가 뒤로 옮긴 모양과 댓글 행을 먼저 쓰는 순서다. I-07 은 지금 코드만 쟀다
+- `ViewCountJudge.java:50` — `binlog_format` 이 `STATEMENT` 인 서버로 잰 항목이 없다([../tech-stack.md §4.5](../tech-stack.md)도 그렇게 적는다)
+- `PostView.java:25`(와 적용된 `V6` 의 주석), `LoginAttemptRepository.java:85` — 판정 행에 FK 를 둔 모양과 Connector/J 의 영향 행 수를 잰 항목이 없다. 정본도 그렇게 적는다([../domain-model.md §4.5](../domain-model.md)·§2.5)
+- `LoginAttemptServiceTest.java:399` — 잠금의 판정을 비밀번호 비교보다 먼저 연 트랜잭션에서 읽게 바꾼 모양이 MySQL 의 반복 읽기에서 내는 결과다. I-08·I-13 은 지금 코드만 쟀다
+- 누가 무엇을 보는지만 적은 문장 — 1차 통합 검증의 몫(I-01·I-04), 로컬 기동으로 보는 절차(`RefreshTokenRepositoryTest.java:199`·`AuthServiceTest.java:1089`), I-07 을 이름으로 가리키는 `CommentServiceTest.java:1481`·`:1849`. 재지 않았다고 말하지 않아 두었다
+
+**다루지 않는다**
+- **정본 산문과 sp-frontend 의 같은 꼴** — 예: [../domain-model.md §6.1](../domain-model.md)의 「승격 교착, 추정 — 실 MySQL 측정 대상」
+
+**완료 기준**
+- [ ] jar 에 넣지 않는 이름과 블록은 [../tech-stack.md §3.3](../tech-stack.md)에만 있고 다른 문서는 그 절을 가리킨다
+- [ ] 세 정의의 검증에 테스트로 쓸 수 없는 줄이 없다 — jar 와 클래스패스는 완료 기준이다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 낡은 주석의 자리마다 지금 문장과 고칠 방향이 있고, 방향이 측정 커밋·정본보다 세지 않다
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단
+- [ ] 잰 것과 읽은 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지키고 진짜 `application-local.yml` 을 열지 않는다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「잰 것」 을 그 커밋을 클론한 사본에서 다시 잰다 | 같다 |
+| 세 정의가 든 낡은 주석과 위 「넣지 않은 것」 을 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 고칠 방향을 sp-board `7dab3bd`·`0d5ac03`·`9fdb8b1`·`9300000`·`df3c72e` 의 커밋 메시지와 정본에 대조한다 | 그보다 세지 않다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 의 `git diff --cached --name-only` | `plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`security.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-04 다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-04 — 독립 리뷰 1라운드는 APPROVED, minor 2·nit 2 다. 커밋 전에 고쳤다)
+- **`.pem` 을 이름을 가리지 않고 뺀다**(minor, 오케스트레이터가 정했다) — 앞 판은 `private.pem` 만 뺐다. 리뷰가 `auth-private.pem` 이 jar 에 들고 `classpath:` 로 뜨는 것을 쟀다. 위 「고친 뒤」 부터는 넓힌 블록으로 다시 잰 값이다
+- **낡은 주석을 더했다**(minor 와 리뷰의 관찰) — 앞 판의 훑기가 놓친 통합 측정의 문장과, 표의 콜레이션을 스키마의 것으로 적은 문장이다. 훑는 말을 늘려 다시 훑었다
+- **코드가 뒤따른다는 표지**(nit)를 [../tech-stack.md §4.3.1](../tech-stack.md)과 [../security.md §3](../security.md)의 개인키 주입 행에 달고, **겹침 칸**(nit)을 [phase2-auth-member.md §1.2](phase2-auth-member.md)와 [phase2-board.md §1.2](phase2-board.md)에 더했다
+- 판은 올리지 않았다 — 같은 커밋이다
 
 ---
 ## 7. 다음 단계

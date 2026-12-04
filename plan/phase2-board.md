@@ -2,7 +2,7 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v13
+version: v14
 updated: 2026-12-04
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
@@ -22,7 +22,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 단계 | 항목 | 성격 |
 | --- | --- | --- |
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
-| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다 |
+| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
 | **테스트 강화** | B-28, B-30 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다 |
 
@@ -36,6 +36,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-26 UNIQUE 충돌의 Hibernate ERROR (B-20·B-25 뒤 — I-11 이 찾았다)
            B-27 운영 문턱·기동 가드 (B-26 뒤, auth·member 의 같은 항목 뒤 — D-33 이 세웠다)
            B-29 기동 가드의 범위 (B-27 뒤, auth·member 의 같은 항목 뒤 — D-37 이 세웠다)
+           B-31 jar 의 로컬 설정 (B-30 뒤, auth·member 의 같은 항목 뒤 — D-39 가 세웠다)
 기능
   글       B-18 -> B-19 카테고리 -> B-21 상세·조회수 -> B-24 내려받기·지우기·첨부 목록
   좋아요   B-20 (B-14·B-16 뒤)
@@ -53,24 +54,25 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 항목 | 의존 | 같은 파일을 고치는 항목 — 같이 돌리지 않는다 |
 | --- | --- | --- |
 | B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`) |
-| B-15 | 없음 | B-16 (`application.yml`) |
-| B-16 | B-15 | B-15, B-27·B-29 (`README.md`) |
-| B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`) |
+| B-15 | 없음 | B-16 (`application.yml`), B-31 (`GlobalExceptionHandler`) |
+| B-16 | B-15 | B-15, B-27·B-29·B-31 (`README.md`), B-31 (`ForwardHeadersStrategyTest`) |
+| B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`) |
 | B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`) |
-| B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`) |
-| B-20 | B-14, B-16 | 없음 |
-| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24 |
-| B-22 | B-14, B-15, B-17 | B-17 |
-| B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`) |
-| B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23 |
+| B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`) |
+| B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`) |
+| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31 (`PostControllerTest`) |
+| B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`) |
+| B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`), B-31 (`AttachmentController`) |
+| B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23, B-31 (`AttachmentController`·`PostControllerTest`) |
 | B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`) |
-| B-26 | B-20, B-25, `D-25` | B-20 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`·`ExpectedUniqueConflictLogFilter`·그 테스트) |
-| B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-29 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16 (`README.md`) |
+| B-26 | B-20, B-25, `D-25` | B-20·B-31 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`·`ExpectedUniqueConflictLogFilter`·그 테스트) |
+| B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-29 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31 (`README.md`) |
 | B-28 | B-27, auth·member 계획의 설정 단언 강화 항목 둘, `D-35` | B-26·B-27·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
-| B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16 (`README.md`) |
-| B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트) |
+| B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31 (`README.md`) |
+| B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트), B-31 (`build.gradle`) |
+| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29 (`README.md`) |
 
-**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-30 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
+**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
 ## 2. 경로 소유와 마이그레이션 번호
 
@@ -984,11 +986,45 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 
 **변이** — auth 의 그 항목의 변이 표 그대로다.
 
+### B-31 jar 에서 로컬 설정을 빼고 낡은 주석을 고친다 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | B-30, auth·member 계획의 jar 항목 둘(auth 의 것, 이어서 member 의 것), `D-39`(정본 개정 — [phase1.md](phase1.md)) — member 의 그 항목이 `done` 이어야 한다(§1.2 아래 문단) |
+| 병렬 | §1.2 |
+| 공유 파일 | `build.gradle` — B-30 도 고쳤다. `LikeService`·`LikeServiceTest`(B-20·B-26), `CommentService`(B-17·B-22), `GlobalExceptionHandler`(B-15), `AttachmentController`(B-23·B-24), `PostControllerTest`(B-19·B-21·B-24), `PostQueryRepository`·그 테스트(B-19), `ForwardHeadersStrategyTest`(B-16), `README.md`(B-16·B-27·B-29) |
+| 마이그레이션 | 없음 |
+| 참조 | [phase2-auth-member.md](phase2-auth-member.md)의 jar 항목 둘, [../tech-stack.md §3.3](../tech-stack.md)·§4.1, [../api-contract.md §4.1](../api-contract.md), [../conventions.md §6.1](../conventions.md), [phase1.md](phase1.md) D-39·§7 |
+
+**2026-12-04 `D-39` 가 세웠다.** 사용자가 그날 jar 에 로컬 설정을 넣지 않기로 정했고, 오케스트레이터가 같은 날 커밋하지 않는 다른 비밀의 이름까지 넓혔다. 기준은 auth 의 그 항목이 갖는다 — 아래는 board 에서 다른 것만 적는다. main 소스에서는 주석만 고친다.
+
+**산출물**
+- `build.gradle` — auth 의 그 항목과 같은 블록
+- `README.md:5` 의 「남은 것은 통합 검증 `I-01`~`I-05`다」 — 1차는 그 통합 검증까지 2026-10-18 에 끝났다([phase1.md §7](phase1.md)). 남은 일을 다시 적지 않고, sp-member 의 `README.md` 처럼 상태는 `docs/checklist.md` 만 가리킨다
+- `README.md:103` 의 「콜레이션이 `utf8mb4_general_ci`라 **검색이 대소문자를 구분하지 않는다**」 — 스키마의 콜레이션은 표에 닿지 않는다([../tech-stack.md §4.1](../tech-stack.md)). `post` 표의 것(`utf8mb4_0900_ai_ci`)으로 바로잡고, [../api-contract.md §4.1](../api-contract.md)이 적은 만큼만 적는다. 결론은 그대로다. `:99` 의 `CREATE DATABASE` 는 정본과 같으므로 그대로 둔다
+- 낡은 주석 — 고칠 자리는 아래뿐이다(sp-board `afb1495`). `LikeService`·`CommentService`·`LikeServiceTest` 의 줄은 근거가 2026-11-19 I-07 이다(실 MySQL, sp-board `7dab3bd` 의 커밋 메시지) — 그 메시지가 적은 만큼만 적는다
+  - `LikeService.java:31`~`:32` 의 「교착할 것으로 본다 — §6.1 이 추정으로 적었고, 실 MySQL 의 측정은 sp-docs/plan/phase2-board.md §4.1 이 통합으로 넘겼다」 — 두 연결 프로브에서 뒤집은 순서는 5/5 교착했고 지금 순서는 0/5 였다. 첨부 올리기의 순서를 `post_like` 의 FK 로 대신 잰 것이다
+  - `LikeService.java:149`~`:150` 의 「MySQL 의 반복 읽기는 쥘 것으로 본다(추정 — 실 MySQL 에서 재지 않았다)」 — 0행 감소가 `post` 행의 X 락을 쥐었고 누르기는 그 커밋까지 기다렸다
+  - `CommentService.java:330`~`:331` 의 같은 문장 — 댓글의 감소는 재지 않았다. 같은 꼴인 좋아요의 0행 감소가 쥐었다는 것만 더하고 추정으로 남긴다
+  - `CommentService.java:340`~`:341` 의 「실 MySQL 의 측정은 sp-docs/plan/phase2-board.md §4.1 이 통합으로 넘겼다」 — 같은 댓글의 동시 삭제에서 하나만 204 이고 나머지는 `CM001` 이었고, `comment_count` 는 한 번만 줄었다
+  - `LikeServiceTest.java:472`~`:473` 의 같은 문장과 `:550`~`:551` 의 「실 MySQL 에서 같은 것을 재는 일은 sp-docs/plan/phase2-board.md §4.1 이 통합으로 넘겼다」 — 같은 계정의 동시 누르기·취소와 서로 다른 계정을 섞은 요청에서 집계가 행 수와 같았고 교착이 0 이었다
+  - `GlobalExceptionHandler.java:30`~`:31` 의 「I-04 가 3자 비교한다」·「I-10 이 비교한다」 — 둘 다 비교했다. [../conventions.md §6.1](../conventions.md)이 적은 만큼만 적는다
+  - `AttachmentController.java:64`~`:65` 의 「(추정 — 재지 않았다, 통합 측정 대상)」 — 「통합 측정 대상」 만 지우고 추정과 「재지 않았다」 는 그대로 둔다. 통합 측정은 claim 이 계약 밖인 토큰으로 한도를 넘긴 요청 없이 끝났다(I-09·I-10)
+  - `PostControllerTest.java:683`~`:684` 의 「기동한 board 에서의 측정은 sp-docs/plan/phase2-board.md §4.1 이 통합에 제안했다」 와 `ForwardHeadersStrategyTest.java:19` 의 「(sp-docs/plan/phase2-board.md §4.1 이 기동한 board 의 측정으로 넘겼다)」 — 2026-11-20 I-09 가 쟀다(sp-board `9fdb8b1` 의 커밋 메시지). 비로그인 상세에서 `X-Forwarded-For` 만 바꾸면 `view_count` 는 1 이었고, 원격 주소를 바꿀 때만 +1 이었다
+  - `PostQueryRepository.java:37`~`:38` 의 「대소문자 구분은 스키마 콜레이션(`utf8mb4_general_ci`)이 정하므로」 와 `PostQueryRepositoryTest.java:71` 의 「운영 스키마의 콜레이션은 `utf8mb4_general_ci` 라 대소문자를 구분하지 않는데」 — 위 `README.md:103` 과 같이 바로잡는다
+
+**완료 기준**
+- [ ] **auth 의 그 항목의 완료 기준을 board 에서 지킨다** — 두 jar 에 `jwt-public.pem` 은 남는다
+- [ ] **세 `build.gradle` 의 그 블록이 글자까지 같다** — auth·member 의 그 항목의 커밋(`git show`)과 견준다
+
+**검증** — auth 의 그 항목과 같다
+
 ## 4. 넘기는 것
 
 ### 4.1 통합 계획이 I 항목으로 세울 측정 대상
 
-[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
+[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
 
 | 측정 대상 | 근거 | 뒤 |
 | --- | --- | --- |

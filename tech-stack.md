@@ -2,7 +2,7 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v47
+version: v48
 updated: 2026-12-04
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
@@ -213,6 +213,27 @@ dependencies {
 
 QueryDSL Q타입 생성 경로(`build/generated/sources/annotationProcessor`)를 `.gitignore`에 넣는다.
 
+### 3.3 jar 에 넣지 않는 것
+
+**로컬 설정은 jar 에 넣지 않는다**(2026-12-04 `D-39`, 사용자 결정). **커밋하지 않는 다른 비밀의 이름도 함께 뺀다** — 같은 까닭이라 같은 날 오케스트레이터가 넓혔다. 세 `build.gradle` 이 같은 블록을 둔다 — 서비스에 없는 이름이 있어도 같다.
+
+```groovy
+// 커밋하지 않는 비밀은 jar 에도 넣지 않는다 (sp-docs/tech-stack.md §3.3)
+tasks.withType(Jar).configureEach {
+	exclude 'application-local.yml*', '**/*.p8', '**/*.key', '**/*.env'
+	exclude { it.name.endsWith('.pem') && it.name != 'jwt-public.pem' }
+}
+```
+
+**`.gitignore` 는 커밋만 막는다.** 로컬 설정(§4.3.1)은 `src/main/resources` 에 있어, 이 블록이 없으면 개발 PC 에서 만든 jar 에 DB 비밀번호 같은 비밀 값이 실린다. 아래의 「쟀다」 는 2026-12-04 에 지어낸 값을 둔 사본에서 본 것이다([plan/phase1.md](plan/phase1.md)의 D-39).
+
+- **jar 를 만드는 태스크마다 건다.** `./gradlew build` 는 실행용 jar 와 `-plain` jar 를 함께 만들고, `bootJar` 에만 걸면 `-plain` 에 남았다(쟀다)
+- **`processResources` 에 걸지 않는다.** `bootRun` 과 테스트의 클래스패스에서도 사라져 `local` 이 그 값을 읽지 못했다(쟀다). 위 블록은 두 클래스패스를 바꾸지 않는다
+- **이름은 세 `.gitignore` 가 비밀로 드는 것이다** — 그 이름의 파일을 리소스에 놓으면 jar 에 들었다(쟀다). `.pem` 은 이름을 가리지 않고 빼되 `jwt-public.pem` 은 남긴다 — member·board 의 jar 에 있어야 하는 공개키다. 템플릿(`application-local.yml.example`)도 첫 이름에 걸린다 — 비밀은 없지만 jar 에서 쓰지 않는다
+- **jar 로 띄우면 로컬 설정과 개인키를 밖에서 읽힌다** — 로컬 설정은 `--spring.config.additional-location=file:<그 파일이 있는 폴더>/`, 개인키는 `file:` 경로다([security.md §3](security.md)). 둘 다 그렇게 읽었다(쟀다)
+
+**지키는 것은 이 블록이고 테스트로 보지 않는다** — jar 는 빌드가 만든 것이라 완료 기준으로 본다([process/review-policy.md §5.3](process/review-policy.md)). 코드는 AU-30·M-22·B-31 이 고친다 — 그 커밋 앞에 개발 PC 에서 만든 jar 에는 그 파일이 들어 있을 수 있으므로 지운다.
+
 ## 4. 로컬 환경
 
 **1차는 Docker를 사용하지 않는다**([adr/0005](adr/0005-no-docker-in-mvp.md)). MySQL은 로컬에 직접 설치하고 서비스는 IDE 또는 `gradlew bootRun`으로 실행한다.
@@ -352,7 +373,7 @@ cp src/main/resources/application-local.yml.example src/main/resources/applicati
 # 파일을 열어 password 에 MySQL root 비밀번호를 적는다
 ```
 
-`application-local.yml`은 `.gitignore`에 있어 **평문으로 적어도 커밋되지 않는다.** 템플릿(`.example`)만 저장소에 남는다.
+`application-local.yml`은 `.gitignore`에 있어 **평문으로 적어도 커밋되지 않는다.** 템플릿(`.example`)만 저장소에 남는다. jar 에도 넣지 않는다 — 빌드 설정이 뺀다(§3.3, 2026-12-04 `D-39` — 코드는 AU-30·M-22·B-31 이 고친다).
 
 **실행할 때는 local 프로파일을 켠다.**
 
