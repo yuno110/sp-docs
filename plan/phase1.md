@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v92
-updated: 2026-12-04
+version: v93
+updated: 2026-12-05
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -4549,6 +4549,63 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **낡은 주석을 더했다**(minor 와 리뷰의 관찰) — 앞 판의 훑기가 놓친 통합 측정의 문장과, 표의 콜레이션을 스키마의 것으로 적은 문장이다. 훑는 말을 늘려 다시 훑었다
 - **코드가 뒤따른다는 표지**(nit)를 [../tech-stack.md §4.3.1](../tech-stack.md)과 [../security.md §3](../security.md)의 개인키 주입 행에 달고, **겹침 칸**(nit)을 [phase2-auth-member.md §1.2](phase2-auth-member.md)와 [phase2-board.md §1.2](phase2-board.md)에 더했다
 - 판은 올리지 않았다 — 같은 커밋이다
+
+### D-40 가입에서 ASCII 로 된 이메일만 받는다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-26 이 [phase2-auth-member.md §5.3](phase2-auth-member.md)에 넘긴 「비ASCII 주소의 가입」 이다. 코드는 AU-31(sp-auth)이 고친다 |
+| 참조 | [../requirements/member.md §2.0](../requirements/member.md)·§3·§12.1·§12.2, [../api-contract.md §2.1](../api-contract.md)·§2.3·§2.4·§2.5, [../security.md §10.1](../security.md), [../process/review-policy.md §5.3](../process/review-policy.md)·§8.1, D-26 |
+
+**사용자가 2026-12-05 에 정했다 — 「영문 주소만 받기」.** 가입할 때 영문·숫자·기호(ASCII)로 된 주소만 받고 나머지는 이메일 형식 오류로 400 을 낸다. 국제화 주소를 쓰는 사람이 가입할 수 없게 되는 것을 받아들였다. 다른 요청을 같은 규칙으로 맞출지는 기존 계정에 영향이 없게 정하기로 했다 — 이 항목이 자리마다 정했다.
+
+**무엇이 문제였나.** 정본이 비ASCII 주소를 막지 않았다([../requirements/member.md §2.0](../requirements/member.md)의 앞 판). 2026-11-20 I-08 에서 `é`·ZWSP 가 든 주소는 가입은 됐지만 인증 메일이 나가지 못했고, `i` 를 `ı`(U+0131)로 바꾼 주소는 별개 계정이 됐다(sp-board `0d5ac03`). 2차부터는 인증해야 로그인되므로 그런 가입은 쓸 수 없는 계정만 남긴다.
+
+**이 항목이 정한 것** — 규칙과 까닭은 [../requirements/member.md §2.0](../requirements/member.md)의 두 표가 갖는다. 이메일을 받는 자리는 sp-auth `861aa62`·sp-frontend `7f75f29` 를 읽어 모았다. member·board 는 이메일을 받지 않고, ADMIN seed 의 주소는 `V3` 이 넣는 ASCII 상수다
+- **가입과 중복 확인만 좁힌다.** 재발송·재설정 요청, 로그인, 계정 목록의 검색은 그대로다 — 1차에 비ASCII 주소로 만든 계정이 있으면 `V6` 이 그때의 행 전부를 인증된 것으로 채웠으므로 지금 로그인할 수 있는 계정이다. 로그인이 그대로라 계정 조회와 잠금 키의 동치도 그대로이고, 카운터를 피하는 길이 새로 생기지 않는다
+- **재설정 요청을 좁히지 않은 대가** — 악센트 같은 표기만 바꿔 이메일 키의 요청 수 제한을 비키는 길이 남는다([../security.md §10.1](../security.md)). 한 계정의 우편함은 그 키가 아니라 계정 id 의 발송 상한이 지킨다
+- **글자의 범위에 공백을 넣지 않는다** — 사용자가 든 영문·숫자·기호가 아니다. 그래서 `@Email` 이 받는 `"a b"@example.com` 도 가입에서는 거부된다
+- **화면은 바꿀 것이 없다.** 가입 화면은 400 의 문구 「올바른 이메일 형식이 아닙니다.」 를 입력칸 옆에 보이고, 입력칸이 브라우저의 이메일 검사를 쓰지 않아 친 글자가 그대로 간다. 그 문구는 ASCII 만 받는다는 것을 말하지 않는다 — 안내를 더할지는 정하지 않았다
+
+**잰 것**(2026-12-05 — 서비스를 띄우지 않았다)
+- **지어낸 프로그램**(spring-boot 3.5.16 이 쓰는 hibernate-validator 8.0.3.Final) — §2.0 의 첫 표다. ASCII 는 로컬 파트·따옴표로 감싼 로컬 파트·도메인에 한 글자씩, 비ASCII 는 코드 포인트를 모두 넣어 보았다. 제약의 모양마다 위반의 수도 셌다 — AU-31 의 「고치는 모양」 이다
+- **sp-auth `861aa62` 를 클론한 사본** — AU-31 의 모양과 그 검증표를 시험판으로 넣었다. 고치기 전에는 거부 줄만 빨갰고, 고친 뒤에는 전체 스위트가 녹색이었다. AU-31 의 변이는 하나씩 모두 그 표가 적은 줄에서 빨갰다. 구현은 자기 테스트로 다시 본다
+
+**측정 항목을 세우지 않는다** — 판정이 입력의 글자만 보고 DB·SMTP 를 지나지 않아 테스트가 고정한다. 이미 있는 계정이 쓰는 경로는 바뀌지 않는다.
+
+**고친 것**
+- [../requirements/member.md](../requirements/member.md) — §2 의 email 행과 §2.0. §12.1 의 키 변환은 규칙을 그대로 두고 까닭만 맞췄다
+- [../api-contract.md](../api-contract.md) — §2.3 의 형식 오류 행, §2.4 의 재발송·재설정 요청의 `email`
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-31, §1·§5.1·§5.3, AU-16 의 블록인용. [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1. [phase2-board.md](phase2-board.md)는 auth 만의 항목을 담지 않아 고치지 않았다
+- [../docs/checklist.md](../docs/checklist.md)의 `D-40` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리** — [../domain-model.md §2.5](../domain-model.md)의 키 변환, AU-12·AU-18·AU-19·I-08 의 정의, [phase2-auth-member.md §5.1](phase2-auth-member.md)의 표와 [phase2.md §5.4](phase2.md)는 로그인과 재발송·재설정 요청의 비ASCII 를 적고, 그 자리는 지금도 비ASCII 를 받는다. 위 D-26 절, AU-30 의 주석 목록, AU-16 의 기준 「재발송의 `email` 은 가입과 같은 규칙이다」 는 그날의 기록이다 — AU-16 에는 블록인용을 달았다.
+
+**다루지 않는다** — 비ASCII 주소로 가입해 인증하지 못한 채 남은 계정을 지우는 것([../requirements/member.md §4](../requirements/member.md)가 인증되지 않은 계정을 두는 것과 같다), 그런 주소로 메일을 보내는 것.
+
+**완료 기준**
+- [ ] 글자의 범위와 자리마다 거는 것은 [../requirements/member.md §2.0](../requirements/member.md)에만 있고 다른 문서는 그 절을 가리킨다
+- [ ] 이미 있는 비ASCII 계정의 로그인·재설정이 그대로이고, 가입과 중복 확인의 판정이 같다
+- [ ] AU-31 의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] auth·member 계획과 화면·통합 계획의 §1 이 AU-31 을 담는다
+- [ ] 잰 것과 읽은 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「잰 것」 을 그 판의 jar 와 그 커밋을 클론한 사본에서 다시 잰다 | 같다 |
+| §2.0 의 둘째 표를 sp-auth `861aa62` 의 `AccountController`·`AccountCreateRequest`·`EmailRequest`·`LoginRequest`·`AuthService` 와 대조한다 | 가입·중복 확인의 글자의 범위 말고는 지금 코드와 같다 |
+| 「화면」 의 문장을 sp-frontend `7f75f29` 의 `SignupPage.tsx`·`ui.tsx`·`client.ts` 와 대조한다 | 맞는다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「비ASCII」·`U+0130`·`U+0131`·ZWSP·「국제화」·`@Email`·「생성과 같은 규칙」·「가입과 같은 규칙」 으로 훑는다 | 가입이나 중복 확인이 비ASCII 를 받는 것으로, 재발송·재설정 요청이 생성과 같은 규칙인 것으로 읽히게 하는 현재형 문장이 없다. 걸린 것은 앞 판의 인용, 이 항목이 쓴 문장, 로그인의 실측([../requirements/member.md §12.1·§12.2](../requirements/member.md)), 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-frontend-integration.md`·`requirements/member.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-05 다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-05 — 독립 리뷰 1라운드는 APPROVED, nit 4 를 오케스트레이터가 커밋 전에 고쳤다) — 이미 있는 비ASCII 주소의 가입이 409 에서 400 으로 바뀌는 것을 AU-31 에 적었고, [../api-contract.md §2.3](../api-contract.md)에 코드가 뒤따른다는 표지를 달았다. 「고치지 않는 자리」 와 §1.2 의 겹침 칸을 맞췄다
 
 ---
 ## 7. 다음 단계

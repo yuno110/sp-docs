@@ -2,8 +2,8 @@
 title: API 계약
 type: spec
 status: frozen
-version: v55
-updated: 2026-11-24
+version: v56
+updated: 2026-12-05
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
 ---
@@ -235,7 +235,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 | --- | --- |
 | 파라미터 누락 | 400 `C001` |
 | 빈 문자열 | 400 `C001` |
-| 형식 오류 (`check-email`) | 400 `C001` — 생성과 같은 규칙을 적용한다([requirements/member.md §2](requirements/member.md)) |
+| 형식 오류 (`check-email`) | 400 `C001` — 생성과 같은 규칙을 적용한다([requirements/member.md §2](requirements/member.md)). ASCII 밖의 글자나 공백이 든 주소도 형식 오류다(같은 문서 §2.0, 2026-12-05 `D-40` — 코드는 AU-31 이 고친다) |
 | 길이 초과 | 400 `C001` |
 
 **`fieldErrors`는 바인딩된 필드의 오류에만 담는다.**
@@ -258,7 +258,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 
 **2026-11-11 `D-19`.** 규칙·판정 순서·트랜잭션은 [requirements/member.md §11](requirements/member.md)이 정본이다. 네 엔드포인트 모두 **무인증**이다.
 
-**요청 두 개 — 재발송과 재설정 요청.** 본문은 `{ "email": "..." }` 이고 `email` 은 생성과 같은 규칙이다([requirements/member.md §2](requirements/member.md)).
+**요청 두 개 — 재발송과 재설정 요청.** 본문은 `{ "email": "..." }` 이고 `email` 은 이메일 형식, 최대 100자다. **생성과 달리 ASCII 로 좁히지 않는다**([requirements/member.md §2.0](requirements/member.md)) — 이미 있는 비ASCII 계정의 재설정을 막지 않는다. 앞 판은 「생성과 같은 규칙이다」 였다 — 2026-12-05 `D-40` 이 생성만 좁혔고 이 둘의 판정은 그대로다.
 
 | 경우 | 응답 |
 | --- | --- |
