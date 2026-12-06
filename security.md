@@ -2,8 +2,8 @@
 title: 보안 설계
 type: explanation
 status: living
-version: v31
-updated: 2026-12-04
+version: v32
+updated: 2026-12-06
 read_when: "인증·인가를 구현하거나, JWT 키를 다루거나, 권한 검증 위치를 정할 때"
 related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
 ---
@@ -58,7 +58,11 @@ related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
 
 **`Retry-After` 를 노출하는 이유.** 브라우저는 교차 출처 응답에서 단순 응답 헤더가 아닌 헤더를 스크립트에 숨기고, `Retry-After` 는 단순 응답 헤더가 아니다. 노출하지 않으면 화면이 429 를 받고도 몇 초 뒤에 다시 하라고 말할 수 없다. 요청 수 제한(§10)을 가진 서비스만 노출한다 — board 는 제한기를 들일 때 같은 값을 더한다([api-contract.md §8.1](api-contract.md)의 `C009` 문단). **429 응답에도 CORS 헤더가 실려야 한다** — 제한기가 CORS 처리보다 앞에서 응답을 끝내면 브라우저는 429 대신 CORS 실패를 본다(§10). 2026-11-20 I-10 이 쟀다(`D-26`) — 허용 오리진의 429 에 `Access-Control-Allow-Origin` 과 `Access-Control-Expose-Headers: Retry-After` 가 실렸고(원시 클라이언트), 직접 호출 모드의 화면(프로덕션 빌드)에서 교차 출처 응답의 `Retry-After` 를 스크립트가 읽어 화면의 초가 그 값과 같았다. 같은 응답의 다른 비안전 헤더는 스크립트에 보이지 않았다.
 
-**허용하지 않은 오리진의 요청은 계약 밖의 응답을 받는다**(2026-11-20 `D-26`, 근거 I-10 — auth·member 에서 쟀다). 403 이고 본문은 평문 `Invalid CORS request`, `Content-Type` 이 없다 — [api-contract.md §7](api-contract.md)의 `ApiResponse` 모양이 아니다. 핸들러의 로그가 없고 요청 수 카운터에 들지 않는다 — §10 의 「IP 키는 CORS 처리 뒤에 센다」 와 맞는다. JSON 으로 바꿀지는 정하지 않았다 — [plan/phase2-auth-member.md §5.3](plan/phase2-auth-member.md)으로 넘겼다.
+**CORS 처리가 거부한 요청은 [api-contract.md §7](api-contract.md)의 모양이 아닌 응답을 받는다 — 정본이 받아들인 예외다**(2026-12-06 `D-42`, 오케스트레이터가 정했다 — 사용자가 맡겼다). 대상은 허용하지 않은 오리진·`Origin: null`·모양이 틀린 `Origin` 의 요청과 preflight, 그리고 허용한 오리진이라도 목록 밖의 메서드(실제 요청도 — 예: auth·member 의 `PUT`, 세 서비스의 `HEAD`)와 요청 헤더가 하나도 목록에 없는 preflight 다. 요청 헤더가 일부만 목록에 있는 preflight 는 거부되지 않는다 — 서버는 200 에 목록 안의 헤더만 `Access-Control-Allow-Headers` 로 돌려주고, 그 preflight 를 실패로 치는 것은 브라우저다(Fetch 표준의 CORS-preflight fetch). 응답은 403 이고 본문은 평문 `Invalid CORS request` 다 — `Content-Type` 이 없고 `Access-Control-Allow-Origin` 같은 CORS 헤더도 없다. 핸들러와 요청 수 카운터에 닿지 않는다 — §10 의 「IP 키는 CORS 처리 뒤·핸들러 앞(필터·인터셉터)에서」 와 맞는다. **토큰 검사보다 먼저다** — 토큰이 없거나 틀려도, 유효해도 401 이 아니라 이 403 이다. 모양은 프레임워크가 정하므로 판이 바뀌어 달라지면 이 문단이 거짓이 된다 — 세 서비스의 테스트가 그 모양과 토큰 검사보다 앞이라는 것을 고정한다(코드는 AU-33·M-24·B-33 이 더한다).
+
+**바꾸지 않는 까닭 — 그 본문을 읽을 정당한 클라이언트가 없다.** 응답에 `Access-Control-Allow-Origin` 이 없으므로 브라우저의 CORS 검사가 실패하고(Fetch 표준의 CORS check 「If origin is null, then return failure.」 — 여기 origin 은 응답의 `Access-Control-Allow-Origin` 값이다), 페이지의 스크립트는 상태·헤더·본문이 없는 네트워크 오류만 받는다 — MDN 은 「CORS failures result in errors but for security reasons, specifics about the error are not available to JavaScript.」 라고 적는다. preflight 가 거부되면 실제 요청은 나가지 않고, `no-cors` 요청의 응답은 스크립트가 읽지 못한다(opaque). 서버 간 호출은 이 응답을 받지 않는다 — board 가 member 를 부를 때 `Origin` 을 싣지 않고, member 의 `/internal/**` 체인에는 CORS 처리가 없다. 같은 출처로 넘기는 프록시(예: 화면의 프록시 모드) 뒤에서 허용 목록에 그 화면의 오리진이 빠졌을 때만 스크립트가 이 본문을 읽는다 — 설정 오류에서만 생기는 일이고 추론이다(재지 않았다). **바꾸는 데는 드는 것이 크다** — 어느 오류 코드로 낼지 계약에서 정해야 하고(`A004` 는 인가 거부의 코드라 맞지 않는다 — 이 거부는 토큰 검사보다 앞이다), 새 코드면 화면의 코드 사전도 고친다. Spring Security 의 CORS 설정(`cors()`)의 API 에는 거부를 쓰는 처리기를 바꿀 자리가 없다 — 바꾸려면 서비스마다 `CorsFilter` 를 직접 만들어(빈으로 두든 필터 체인에 더하든) 처리기를 달아야 하고, 그 코드가 세 벌이 된다([adr/0007](adr/0007-shared-code-policy.md)). board 사본에서 만든 시험판은 클래스 하나와 두 파일의 몇 줄이었다 — 드는 것은 코드의 양보다 그 결정과 세 벌의 복제다.
+
+auth·member 는 2026-11-20 I-10 이 실서버에서 쟀고(`D-26`), 세 서비스를 2026-12-06 `D-42` 가 MockMvc 로 쟀다 — board 는 실서버에서 재지 않았다. 앞 판은 「허용하지 않은 오리진의 요청은 계약 밖의 응답을 받는다」 로 시작해 「JSON 으로 바꿀지는 정하지 않았다」 로 끝났다(`D-26`).
 
 > **`PUT` 이 빠져 있었다. B-04 구현 워커가 찾았다.** 목록이 "§2~§4 에서 도출" 이라고 적혀 있었지만 auth·member 만 보고 만들어졌다 — 수정 경로가 member 는 `PATCH`(§3)인데 **board 는 `PUT`**(§4 의 `PUT /api/v1/posts/{id}`·`PUT /api/v1/comments/{id}`)이다. 그대로였다면 브라우저 클라이언트의 게시글·댓글 수정 preflight 가 막혔다. 1차에 프론트엔드가 없어 당장 드러나지 않는 종류다.
 >

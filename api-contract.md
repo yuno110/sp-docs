@@ -2,7 +2,7 @@
 title: API 계약
 type: spec
 status: frozen
-version: v57
+version: v58
 updated: 2026-12-06
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
@@ -765,6 +765,8 @@ public record FieldError(String field, String message) { }
 | --- | --- | --- | --- |
 | 성공 | true | 실제 데이터 | null |
 | 실패 | false | null | `{ code, message, fieldErrors[] }` |
+
+**CORS 처리가 거부한 요청의 403 은 이 모양이 아니다** — 본문이 평문이고 `Content-Type` 이 없다. 정본이 받아들인 예외이고, 대상과 까닭은 [security.md §1.1](security.md)이 갖는다(2026-12-06 `D-42`).
 
 ### 7.1 페이징 응답
 

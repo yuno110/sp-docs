@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v94
+version: v95
 updated: 2026-12-06
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -4670,6 +4670,86 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 
 
 **리뷰 1라운드 뒤에 고친 것**(2026-12-06 — 독립 리뷰 1라운드는 APPROVED, minor 2·nit 3 을 오케스트레이터가 커밋 전에 고쳤다) — 산출물의 경로를 `src/main/resources/db/migration` 으로 적고, 테스트 리소스에 둔 파일과 표 이름의 오타는 테스트가 잡지 못한다는 것을 변이 표에 더했다(리뷰가 쟀다 — 테스트의 Flyway 는 그 파일을 적용했고 운영 jar 에는 없었다). Flyway 가 이름이 틀린 파일에 남기는 INFO 는 두 줄이고, `CHARSET` 꼴은 Flyway 를 띄우는 컨텍스트의 테스트만 빨갛게 한다. AU-31 문장의 「1건에서 2건」 은 로컬 부분이 64자 이하인 주소에 한정했다. [../domain-model.md §7](../domain-model.md)의 `login_attempt` 줄에 그날의 규칙이라는 표지를 달았다
+
+### D-42 CORS 처리가 거부한 요청의 응답을 정본의 예외로 적는다 — AU-33·M-24·B-33 이 테스트로 고정한다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-26 이 [phase2-auth-member.md §5.3](phase2-auth-member.md)에 넘긴 「허용하지 않은 오리진의 403」 줄이다. 테스트는 AU-33(sp-auth)·M-24(sp-member)·B-33(sp-board)이 더한다 |
+| 참조 | [../security.md §1.1](../security.md)·§10, [../api-contract.md §7](../api-contract.md), [../domain-model.md §6](../domain-model.md)·§6.1, [../adr/0007](../adr/0007-shared-code-policy.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-26·D-39 |
+
+**오케스트레이터가 2026-12-06 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** CORS 처리가 거부한 요청의 응답을 바꾸지 않고 정본이 받아들인 예외로 적고, 세 서비스의 테스트가 그 모양과 토큰 검사보다 앞이라는 것을 고정한다.
+
+**무엇이 문제였나.** 허용하지 않은 오리진의 요청이 [../api-contract.md §7](../api-contract.md)의 모양이 아닌 평문 403 을 받는다 — 2026-11-20 I-10 이 auth·member 의 실서버에서 쟀다. D-26 이 그것을 정본에 적고 JSON 으로 바꿀지는 넘겼다. board 는 재지 않았다.
+
+**정한 것** — 대상·응답·까닭은 [../security.md §1.1](../security.md)이 갖는다
+- **응답을 바꾸지 않는다** — 그 본문을 읽을 정당한 클라이언트가 없고, 바꾸면 계약의 오류 코드와 화면의 코드 사전과 서비스마다의 CORS 필터가 든다(아래 「읽은 것과 잰 것」)
+- **대상을 넓혀 적는다** — 같은 처리가 거부하는 것 전부다(`Origin: null`·모양이 틀린 값, 목록 밖의 메서드, 요청 헤더가 하나도 목록에 없는 preflight). 요청 헤더가 일부만 목록에 있는 preflight 는 거부가 아니다 — 서버는 200 에 목록 안의 헤더만 돌려주고 브라우저가 그 preflight 를 실패로 친다(Fetch 표준 §4.8). 토큰 검사보다 먼저라는 것과 member 의 `/internal/**` 에는 그 처리가 없다는 것도 적는다
+- **세 서비스가 테스트로 고정한다 — AU-33·M-24·B-33**([테스트 강화]). 서로 기다리지 않고, 오케스트레이터가 auth → member → board 의 순서로 배정한다. 프레임워크의 CORS 처리가 되는지를 다시 재는 것이 아니다 — 정본이 약속한 경계 응답의 모양과, 그 처리가 토큰 검사보다 앞이라는 자리를 고정한다. 모양은 프레임워크가 정하므로 판이 바뀌어 달라지면 정본이 거짓이 된다 — [../AGENTS.md](../AGENTS.md)의 불변식 11 과의 관계는 세 정의가 적는다. 세 서비스의 CORS preflight 테스트가 거부된 preflight 의 403 상태를 이미 고정하고 있다 — 그 선례에 본문·헤더와 토큰 검사와의 순서를 더한다. 핸들러·요청 수 카운터보다 앞이라는 것은 정본의 사실로 두고 새 테스트로 고정하지 않는다(아래 「리뷰 1라운드 뒤에 고친 것」)
+- **지금 동작을 고정하므로 고치기 전의 빨강이 없다** — 빨강은 변이로 보인다. 변이마다 있던 테스트는 녹색이고 새 줄 가운데 변이 표가 적은 줄은 빨갛다 — AU-27·AU-29 가 변이마다 고치기 전의 단언은 녹색이고 고친 단언은 빨간 것을 본 것과 같은 방식이다([../process/review-policy.md §4.1](../process/review-policy.md))
+- **측정 항목을 세우지 않는다** — board 의 실서버 응답은 재지 않았다. auth·member 에서 MockMvc 의 값이 I-10 의 실서버 값과 같았다
+
+**함께 고치는 작은 것**(지난 리뷰들이 남긴 관찰이다)
+- **이 항목이 고친다** — [../domain-model.md §6.1](../domain-model.md)의 「추정 — 실 MySQL 측정 대상」 을 I-07 의 측정으로(위 D-39 가 「다루지 않는다」 로 남긴 자리다), §6 의 댓글 삭제 블록인용의 현재형을 B-17 뒤의 사실로. 근거는 sp-board `7dab3bd`(I-07)·`a0f0ee6`(B-17)의 커밋 메시지와, I-07 이 잰 코드(sp-board `41b7676`)가 B-17 을 담는다는 것(`git merge-base --is-ancestor`)이다
+- **세 코드 항목이 고친다** — 그 테스트 파일의 낡은 이유 문장(컨트롤러가 아직 없다는 것), 세 `README.md` 의 소유 표와 계획 가리킴(member 의 소유 표는 맞다). B-33 은 첨부 올리기의 순서를 잰 프로브가 `post_like` 의 FK 를 대리로 썼다는 것(`LikeService` 의 B-31 문장이 선례다)과 좋아요 테스트의 「교착할 것으로 본다」 도 고친다
+- **넣지 않는다** — 관리자 계정 목록 검색에 비ASCII 조각을 고정하는 테스트. 무엇을 고정할지(H2 와 MySQL 의 차이)부터 정해야 한다 — [phase2-auth-member.md §5.3](phase2-auth-member.md)에 남은 관찰로 적었다
+
+**읽은 것과 잰 것**(2026-12-06 — 세 저장소를 클론한 사본과 MockMvc 다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다)
+- **지금 동작**(sp-auth `dcc5e7a`·sp-member `5388b58`·sp-board `9726a36`, Spring Framework 6.2.19·Spring Security 6.5.11) — 세 서비스가 같았다. 허용하지 않은 오리진·`Origin: null`·모양이 틀린 `Origin` 의 단순 요청과 preflight, 허용한 오리진의 목록 밖 메서드(auth 의 실제 `PUT` 요청, auth·member 의 `PUT` preflight)와 목록 밖 헤더만 실은 preflight(auth 의 `x-extra`)가 모두 403·평문·`Content-Type` 없음·CORS 헤더 없음이었다. 목록 안팎의 헤더를 섞은 preflight(auth 의 `content-type,x-extra`)는 200 이었고 `Access-Control-Allow-Headers` 에 `content-type` 만 실렸다. 핸들러를 고르지 않았고 auth·member 의 제한기가 세지 않았다. 토큰이 없거나 틀리거나 유효해도 같았다. 리뷰가 세 사본에서 더 쟀다 — 섞은 preflight(`authorization,x-custom-header`)는 세 서비스 모두 200 에 `Access-Control-Allow-Headers: authorization` 이었고, 허용 오리진의 실제 `HEAD` 요청은 세 서비스 모두 403 이었으며(목록에 `HEAD` 가 없다), member 의 실제 `PUT` 도 403 이었다. `Origin` 이 없거나 같은 출처면 CORS 를 지나지 않았고, `Origin` 없이 `Access-Control-Request-Method` 만 실은 `OPTIONS` 는 preflight 가 아니라 401 `A001` 이었다. 거부 응답에도 `Vary` 와 보안 헤더가 실렸다
+- **서버 간 호출** — board 의 `MemberClient` 가 스텁에 보낸 헤더에 `Origin` 이 없었다. member 의 `/internal/**` 체인에는 CORS 필터가 없었고, 허용하지 않은 `Origin` 과 맞는 키를 실은 요청이 200 이었다
+- **프레임워크**(`javap`) — `DefaultCorsProcessor.rejectRequest` 는 403 과 본문만 쓰고 `Content-Type` 을 정하지 않는다. 거부의 로그는 DEBUG 뿐이다. `CorsFilter` 는 거부했거나 preflight 면 체인을 부르지 않는다. Spring Security 의 `CorsConfigurer` 의 API 에는 처리기를 바꿀 자리가 없다 — `configurationSource` 를 주면 `new CorsFilter(source)` 를 만들어 달고 그 필터를 후처리하지 않는다. 주지 않으면 `corsFilter` 라는 이름의 `CorsFilter` 빈을 쓰므로 그 빈의 `setCorsProcessor` 로는 바꿀 수 있다 — 어느 쪽이든 서비스마다 `CorsFilter` 를 직접 만든다(7.1.1 도 preflight 처리기만 더했다). spring-web 7.0.9 의 `rejectRequest` 도 같다
+- **시험판**(board 사본) — `DefaultCorsProcessor` 를 상속해 `rejectRequest` 가 공통 응답(`A004` 를 임시로)을 쓰게 하고, `.cors()` 를 끄고 그 처리기의 `CorsFilter` 를 `addFilter` 했다. 새 클래스 하나와 `SecurityConfig`·`SecurityErrorResponder` 의 +13/−1 이었고 필터의 자리는 같았다. 거부된 preflight 도 같은 JSON 이 됐다. 그 시험판에서 `JwtAuthenticationTest` 60건이 모두 녹색이었다 — 지금 테스트는 그 모양을 지키지 않는다
+- **고정하는 테스트와 변이**(board 사본) — preflight 와 단순 요청을 하나씩 단언한 시험 테스트가 지금 동작에서 녹색, 시험판에서 빨강이었다. CORS 필터를 토큰 필터 뒤로 옮긴 변이에서는 틀린 토큰의 단순 요청만 401 `A002` 로 바뀌었고, 유효한 토큰·토큰 없음·preflight 는 그대로 403 이었다 — 세 정의의 단순 요청이 틀린 토큰을 싣는 까닭이다. CORS 를 MVC 에만 둔 변이에서는 preflight 가 401 `A001`, 틀린 토큰이 401 `A002` 였고, 유효한 토큰과 무인증 경로는 403 이지만 핸들러를 골랐다. 리뷰 1라운드 뒤 세 정의의 두 줄(업무 경로의 preflight, 틀린 토큰의 단순 요청)을 같은 사본에서 다시 쟀다 — 공통 응답을 쓰는 처리기와 `Content-Type` 만 정하는 변이에서 두 줄이, 토큰 필터 뒤로 옮긴 변이에서 둘째 줄이 빨갰고 `JwtAuthenticationTest` 는 녹색이었다. MVC 에만 둔 변이에서는 `JwtAuthenticationTest` 의 `cors_preflight` 가 빨갰다
+- **브라우저**(읽은 것) — Fetch 표준(WHATWG, 2026-11-30 판)의 §4.10 CORS check(「If origin is null, then return failure.」 — 여기 origin 은 응답의 `Access-Control-Allow-Origin` 값이고, 표준이 바로 아래 주석에서 헤더 값 `null` 과 가른다), §4.4 HTTP fetch(CORS check 가 실패하면 network error), §4.8 CORS-preflight fetch(「Otherwise, return a network error.」 — 같은 절이 요청한 헤더가 `Access-Control-Allow-Headers` 에 없을 때도 network error 로 끝낸다), §2.2.6 의 network error·opaque filtered response(상태 0, 헤더·본문 없음), §3.2 의 `Origin` 헤더(GET·HEAD 가 아니면 싣는다). MDN 의 CORS 안내(「CORS failures result in errors but for security reasons, specifics about the error are not available to JavaScript.」)와 `RequestInit.mode` 의 `no-cors`(GET·HEAD·POST 만, 응답은 opaque)
+- **화면**(읽은 것, sp-frontend `7f75f29`) — 직접 모드는 허용 목록의 오리진에서 부른다(그 저장소의 `CLAUDE.md` 가 그렇게 적는다 — 로컬 설정은 열지 않았다). 거부되면 응답이 없는 실패의 문장이다(`client.ts`). 프록시 모드는 Vite 의 프록시(7.3.7)가 `Origin` 을 그대로 넘기고 `changeOrigin` 은 `Host` 만 바꾼다 — 서비스는 GET·HEAD 가 아닌 요청을 CORS 요청으로 본다. 그 모드에서 허용 목록이 틀리면 이 403 이 같은 출처 응답이 되어 화면이 읽고, 오류 응답의 모양이 아닌 실패로 `HTTP 403` 을 보일 것이다 — 추론이다. 실제 서비스 e2e 는 preflight 의 상태와 허용 오리진·메서드만 본다
+
+**버린 안**
+- **JSON 으로 바꾸기** — 위 「정한 것」 과 [../security.md §1.1](../security.md). `A004` 를 다시 쓰면 그 본문을 읽는 유일한 경우(같은 출처 프록시의 설정 오류)에 화면이 권한이 없다고 잘못 안내한다(코드 사전의 `A004` 문장)
+- **정본에만 적기** — 적는 값이 프레임워크의 것인데 지키는 테스트가 없다. 시험판에서 board 의 테스트가 모두 녹색이었다
+
+**고친 것**
+- [../security.md §1.1](../security.md) — 허용하지 않은 오리진의 문단을 받아들인 예외와 그 까닭으로 다시 썼다
+- [../api-contract.md §7](../api-contract.md) — 그 예외를 가리키는 문장
+- [../domain-model.md](../domain-model.md) — §6 의 댓글 삭제 블록인용, §6.1 의 교착 문장
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-33·M-24, §1, §5.3 의 CORS 줄과 남은 관찰 한 줄. [phase2-board.md](phase2-board.md) — B-33, §1. [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1
+- [../docs/checklist.md](../docs/checklist.md)의 `D-42` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리** — 위 D-26 절과 D-39 절의 「다루지 않는다」, I-10 의 정의, [phase2-auth-member.md §5.1](phase2-auth-member.md)의 측정 표는 그날의 기록이다. [../security.md §1.1](../security.md)의 블록인용 「세 서비스의 CORS 를 비교하는 통합 항목이 없다」 는 허용 목록의 값을 말하고, 이 항목도 통합 항목을 세우지 않아 그대로 참이다. [../domain-model.md §4.5](../domain-model.md)와 [../requirements/board.md §9.3](../requirements/board.md)이 판정 행에 FK 를 두지 않는 까닭으로 적은 승격 교착의 추정은 두지 않은 FK 의 일이라 그대로다 — 위 D-39 의 「넣지 않은 것」 과 같다. sp-board `CommentServiceTest` 의 주석(`9726a36` 의 `:1483`~`:1485`)이 인용한 §6 블록인용의 「답글 작성({@code post} → 부모 행의 FK 공유 락)」 은 이번 판에 없지만, 그 주석은 「보았다」 로 그날을 말해 거짓이 되지 않는다(2라운드 리뷰가 찾았다).
+
+**다루지 않는다** — board 의 실서버 측정, 운영에서 허용 목록이 틀린 것을 서버가 알리는 것(거부의 로그는 DEBUG 뿐이다), 관리자 계정 목록 검색의 비ASCII 조각.
+
+**완료 기준**
+- [ ] 대상·응답·까닭은 [../security.md §1.1](../security.md)에만 있고 [../api-contract.md §7](../api-contract.md)과 계획은 그 절을 가리킨다
+- [ ] 정본에 그 응답을 정하지 않은 것으로 읽히는 현재형이 없다 — 테스트가 오기 전까지의 사실은 코드 표지와 함께 적는다
+- [ ] 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단
+- [ ] 읽은 것과 잰 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 사본·`javap` 을 그 커밋을 클론한 사본에서 다시 한다 | 같다 |
+| Fetch 표준·MDN 의 인용을 원문과 대조한다 | 원문에 있다 |
+| [../domain-model.md §6](../domain-model.md)·§6.1 의 새 문장을 sp-board `7dab3bd`·`a0f0ee6` 의 커밋 메시지와 대조한다 | 그보다 세지 않다 |
+| 세 정의의 낡은 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 `Invalid CORS`·「허용하지 않은 오리진」·「계약 밖」·「승격 교착」·「측정 대상」 으로 훑는다 | 그 응답을 정하지 않은 것으로, §6·§6.1 의 측정을 추정으로 읽히게 하는 현재형이 없다. 걸린 것은 앞 판의 인용, 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`domain-model.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`security.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-06 이다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-06 — 독립 리뷰 1라운드는 CHANGES_REQUESTED, major 1·minor 4·nit 5 다. 리뷰가 세 사본에서 잰 것은 위 「읽은 것과 잰 것」 에 「리뷰가」 로 더했다)
+- **목록 밖 헤더의 대상을 좁혔다**(major) — 앞 판은 목록 밖 헤더를 실은 preflight 를 모두 거부 대상으로 적었다. 거부되는 것은 요청 헤더가 하나도 목록에 없는 preflight 뿐이다
+- **세 정의에서 두 줄을 뺐다**(minor 둘) — 틀린 토큰의 단순 요청에 건 핸들러 단언은 어느 배치에서도 디스패치 전에 끊겨 실패할 수 없었다(리뷰가 쟀다). 요청 수 카운터의 줄은 그 줄만 잡는 현실적인 변이가 없었다 — IP 키를 CORS 처리 앞에서 세는 꼴은 있던 테스트가 빨갛게 했다(리뷰가 auth 사본에서 쟀다). 정본의 「핸들러와 요청 수 카운터에 닿지 않는다」 는 사실로 둔다. 완료 기준을 변이마다 있던 테스트는 녹색이고 새 줄 가운데 변이 표가 적은 줄은 빨간 것으로 맞추고, CORS 를 MVC 에만 두는 변이는 있던 `cors_preflight` 의 몫으로 따로 적었다
+- **B-33 에 더했다**(minor 둘) — `JwtAuthenticationTest.java:580` 의 낡은 문장, `LikeServiceTest` 의 고칠 줄이 단언의 설명 문자열이라는 것
+- **nit** — 세 계획에서 AU-33·M-24·B-33 과 겹치는 칸을 `git log --follow` 와 맞췄다(앞 항목들이 만든 다른 칸은 그대로다 — 예: phase2-board §1.2 의 B-20·B-21·B-31 행의 `LikeServiceTest`, B-23·B-24·B-25 행의 첨부 파일). Fetch 인용의 origin 이 응답 헤더의 값이라는 것, `cors()` 에 자리가 없다는 말을 configurer 의 API 로 좁힌 것(`corsFilter` 빈의 처리기는 바꿀 수 있다), 실제 요청의 목록 밖 메서드에 `HEAD` 를 더한 것, 첫째 줄의 preflight 를 업무 경로로 적은 것이다
+- 판은 올리지 않았다 — 같은 항목이다
+
+**리뷰 2라운드**(2026-12-06) — APPROVED, nit 셋을 오케스트레이터가 커밋 전에 고쳤다. 완료 기준의 「새 줄은 빨갛다」 를 변이 표가 적은 줄로 좁혔다(토큰 필터 뒤로 옮기는 변이에서 첫째 줄은 녹색이다), 겹치는 칸을 맞춘 범위를 이 항목의 칸으로 좁혔다, 「고치지 않는 자리」 에 `CommentServiceTest` 의 주석을 더했다.
+
 ---
 ## 7. 다음 단계
 
