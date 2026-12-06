@@ -2,8 +2,8 @@
 title: 도메인 모델
 type: spec
 status: frozen
-version: v28
-updated: 2026-11-24
+version: v29
+updated: 2026-12-06
 read_when: "엔티티 필드, 컬럼 타입, 제약, 인덱스, 마이그레이션 스크립트를 작성할 때"
 related: [architecture.md, api-contract.md, requirements/member.md, requirements/board.md]
 ---
@@ -242,7 +242,7 @@ DELETE FROM account_token
 
 **`account` 에 두지 않는다.** 없는 이메일도 똑같이 잠겨야 하고(없는 이메일이 안 잠기면 잠금이 존재를 알려준다), 탈퇴한 계정의 닫힌 행에는 쓰지 않는다([api-contract.md §2.2](api-contract.md)). 그래서 **`account` 를 참조하지 않고 FK 도 없다.** 시각은 감사가 아니라 판정하는 코드가 앱 시계의 값을 초로 잘라 넣는다.
 
-**`email_key` 의 콜레이션을 `account.email` 과 같게 두는 이유** — 로그인의 계정 조회는 그 콜레이션으로 비교하므로 대소문자 등 표기가 다른 이메일이 같은 계정을 찾는다. 키가 다른 기준으로 비교되면 같은 계정의 실패가 표기마다 따로 세어져 잠금을 피한다. 키의 소문자 변환은 ASCII 대소문자를 맞추고, 같은 콜레이션의 UNIQUE 가 나머지를 맞춘다 — 비ASCII 를 앱에서 바꾸면 콜레이션이 같다고 보는 표기가 다른 키가 될 수 있어 바꾸지 않는다. **두 컬럼의 콜레이션이 같은지는 `information_schema` 로 확인한다** — 어느 콜레이션이 되는지는 테이블 선언과 서버 설정이 정한다(V1 의 `account` 는 `DEFAULT CHARSET = utf8mb4` 만 선언한다). 2026-11-20 I-08(`D-26`)이 읽은 값은 둘 다 `utf8mb4_0900_ai_ci` 였다([tech-stack.md §4.1](tech-stack.md)).
+**`email_key` 의 콜레이션을 `account.email` 과 같게 두는 이유** — 로그인의 계정 조회는 그 콜레이션으로 비교하므로 대소문자 등 표기가 다른 이메일이 같은 계정을 찾는다. 키가 다른 기준으로 비교되면 같은 계정의 실패가 표기마다 따로 세어져 잠금을 피한다. 키의 소문자 변환은 ASCII 대소문자를 맞추고, 같은 콜레이션의 UNIQUE 가 나머지를 맞춘다 — 비ASCII 를 앱에서 바꾸면 콜레이션이 같다고 보는 표기가 다른 키가 될 수 있어 바꾸지 않는다. **두 컬럼의 콜레이션은 마이그레이션이 같은 값(`utf8mb4_0900_ai_ci`)으로 적는다**(2026-12-06 `D-41`, §7 — 코드는 AU-32 가 고친다). 그 전에는 테이블 선언이 문자셋만 적어(V1 의 `account` 는 `DEFAULT CHARSET = utf8mb4` 만 선언한다) 서버 설정이 정했고, 2026-11-20 I-08(`D-26`)이 읽은 값은 둘 다 `utf8mb4_0900_ai_ci` 였다([tech-stack.md §4.1](tech-stack.md)). 앞 판은 「두 컬럼의 콜레이션이 같은지는 `information_schema` 로 확인한다」 를 규칙으로 적었다.
 
 **갱신 문장** — 뜻과 원자성이 요건이다. 실패를 세는 1) 은 2026-11-23 실 MySQL 과 H2 에서 잰 모양이라, 바꾸면 두 DB 에서 다시 잰다(아래 「SET 의 순서」). 나머지 문장의 모양은 예다.
 
@@ -608,8 +608,17 @@ DELETE /attachments/{id}  한 트랜잭션 (404 AT001 -> 403 P002 판정 뒤)
 | `attachment` | §4.6 대로 만든다. `uk_attachment_storage_key`·`idx_attachment_post_id`·`fk_attachment_post_id` |
 | `account` (auth) | `email_verified_at DATETIME NULL` 을 더하고, **같은 마이그레이션에서 그때의 행 전부를 `created_at` 으로 채운다**(`UPDATE account SET email_verified_at = created_at`). ADMIN seed(`V3`)의 행도 포함된다 |
 | `account_token` (auth) | §2.4 대로 만든다. `uk_account_token_hash`·`idx_account_token_account_purpose`·`idx_account_token_expires_at`·`fk_account_token_account` |
-| `login_attempt` (auth) | §2.5 대로 만든다. `uk_login_attempt_email_key`·`idx_login_attempt_updated_at`. **FK 를 두지 않는다.** 테이블 선언은 `account`(V1)와 같은 문자셋 선언을 써서 `email_key` 가 `account.email` 과 같은 콜레이션이 되게 한다 |
+| `login_attempt` (auth) | §2.5 대로 만든다. `uk_login_attempt_email_key`·`idx_login_attempt_updated_at`. **FK 를 두지 않는다.** 테이블 선언은 `account`(V1)와 같은 문자셋 선언을 써서 `email_key` 가 `account.email` 과 같은 콜레이션이 되게 한다(그날의 규칙이다 — 지금은 아래 「새 표」 의 줄과 `D-41` 의 마이그레이션이 콜레이션을 적는다) |
 
-**member 는 마이그레이션이 없다.** 회원 목록의 프로필 일괄 조회([api-contract.md §3.2](api-contract.md))가 쓰는 키 `account_id` 에는 `uk_member_account_id` 가 이미 있다.
+**member 는 기능 확장의 마이그레이션이 없다**(아래 `D-41` 의 것만 있다 — 앞 판은 「기능 확장의」 없이 적었다). 회원 목록의 프로필 일괄 조회([api-contract.md §3.2](api-contract.md))가 쓰는 키 `account_id` 에는 `uk_member_account_id` 가 이미 있다.
 
 **적용된 마이그레이션을 고치지 않는다**([plan/phase1.md §2.4](plan/phase1.md)) — board 의 `V1`·`V2`, auth 의 기존 판이 모두 그렇다. 이 문장의 앞 판은 board 만 보고 「(`V1`·`V2`)」 로 적었다. 테스트가 같은 마이그레이션을 H2 에서 돌리므로([tech-stack.md §5.3](tech-stack.md)) **두 DB 에서 되는 구문**이어야 한다 — 한 `ALTER TABLE` 에 컬럼을 여럿 더하는 구문처럼 둘이 다르게 받을 수 있는 것은 구현이 H2 에서 확인한다(§2.2 의 문자셋 구문이 그렇게 갈렸다).
+
+**표의 콜레이션을 적는다**(2026-12-06 `D-41` — 까닭과 이미 깔린 DB 에서 하는 일은 [tech-stack.md §4.1](tech-stack.md)). 번호는 계획이 배정한다([plan/phase1.md §2.4](plan/phase1.md)). 코드는 AU-32·M-23·B-32 가 고친다.
+
+| 대상 | 할 것 |
+| --- | --- |
+| utf8mb4 로 만든 표 | 서비스마다 한 파일에 표마다 `ALTER TABLE <표> CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;` 를 둔다. `COLLATE` 를 빼면 서버의 기본을 받는다. `refresh_token` 과 `flyway_schema_history` 는 넣지 않는다 — `refresh_token` 은 ascii 이고 utf8mb4 로 돌아가면 `uk_refresh_token` 의 키가 한계를 넘는다(§2.2) |
+| 새 표 | 선언에 콜레이션을 적는다 — `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci`. 컬럼에는 문자셋·콜레이션을 적지 않는다 — 표의 것을 받는다 |
+
+**H2 는 두 꼴을 받지만 콜레이션은 버린다**(`D-41`) — 테스트의 DB 에서는 콜레이션이 보이지 않는다. `CONVERT TO` 의 `CHARACTER SET` 을 `CHARSET` 으로 줄이거나 그 문장에 `ALGORITHM=` 을 붙이면 H2 가 구문 오류를 낸다.

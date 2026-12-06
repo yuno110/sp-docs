@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v48
-updated: 2026-12-04
+version: v49
+updated: 2026-12-06
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -248,7 +248,14 @@ CREATE DATABASE sp_board  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_
 SET PERSIST time_zone = '+09:00';
 ```
 
-> **스키마의 콜레이션은 표에 닿지 않는다**(2026-11-20 `D-26`, 근거 I-08 의 `information_schema`). 마이그레이션의 표 선언은 `DEFAULT CHARSET = utf8mb4` 만 적는다. 그래서 표는 스키마의 `utf8mb4_general_ci` 가 아니라 서버의 `default_collation_for_utf8mb4` 를 받았다 — 잰 서버에서는 `utf8mb4_0900_ai_ci` 였다. 그 콜레이션은 NO PAD 이고, 대소문자뿐 아니라 악센트 등도 같게 본다. 그렇지 않은 표는 `refresh_token`(V4 가 `ascii` 로 바꿨다 — `ascii_general_ci`)과 `flyway_schema_history`(스키마의 `utf8mb4_general_ci`)였다. 표가 어느 콜레이션인지는 `information_schema` 로 확인한다. 마이그레이션은 바꾸지 않았다 — 바꿀지는 [plan/phase2-auth-member.md §5.3](plan/phase2-auth-member.md)으로 넘겼다.
+**표의 콜레이션은 마이그레이션이 정한다 — utf8mb4 로 만든 표는 `utf8mb4_0900_ai_ci` 다**(2026-12-06 `D-41`). 위 `CREATE DATABASE` 의 콜레이션은 표에 닿지 않는다 — 표 선언이 문자셋만 적으면 표는 서버의 `default_collation_for_utf8mb4` 를 받는다(아래 블록인용). 그래서 서비스마다 마이그레이션 하나가 그 표들에 콜레이션을 적고, 새 표는 선언에 적는다 — 문장과 선언은 [domain-model.md §7](domain-model.md)이 갖는다. `refresh_token`(ascii, [domain-model.md §2.2](domain-model.md))과 `flyway_schema_history` 는 넣지 않고, 스키마의 콜레이션은 그대로 둔다. **코드는 AU-32·M-23·B-32 가 고친다** — 그 전까지는 아래 블록인용대로 서버가 정한다.
+
+**바꾸는 문장이 하는 일** — 문서·소스를 읽은 것이고 재지 않았다(`D-41`).
+- **이 PC 의 DB** — 표가 이미 그 값이라(아래 블록인용) 바뀌는 것이 없다. 같은 값으로 바꾸는 문장은 표를 다시 만들지 않는다
+- **서버의 기본이 다른 곳(예: `utf8mb4_general_ci`)에 이미 깔린 DB** — 인덱스에 든 문자열 컬럼의 콜레이션이 바뀌므로 MySQL 이 표를 복사하고, 그동안 쓰기를 막는다. 새 콜레이션이 같다고 보는 두 값이 UNIQUE 컬럼에 이미 있으면 중복으로 실패하고 서비스가 뜨지 않는다. 새로 깐 DB 는 seed 행뿐이라 걸리지 않는다. 이 프로젝트에 그런 DB 가 있는지는 모른다
+- **실패하면** 원인을 고친 뒤 Flyway 의 repair 로 실패 기록을 지우고 다시 띄운다 — 손으로는 `flyway_schema_history` 에서 그 버전의 `success = 0` 행을 지운다. MySQL 은 DDL 을 되돌리지 않아 Flyway 가 실패를 기록하고 다음 기동을 멈춘다. 앞 문장이 이미 적용됐어도 그 파일을 처음부터 다시 돌리면 결과가 같다
+
+> **스키마의 콜레이션은 표에 닿지 않는다**(2026-11-20 `D-26`, 근거 I-08 의 `information_schema`). 그때의 마이그레이션은 표 선언에 `DEFAULT CHARSET = utf8mb4` 만 적었다. 그래서 표는 스키마의 `utf8mb4_general_ci` 가 아니라 서버의 `default_collation_for_utf8mb4` 를 받았다 — 잰 서버에서는 `utf8mb4_0900_ai_ci` 였다. 그 콜레이션은 NO PAD 이고, 대소문자뿐 아니라 악센트 등도 같게 본다. 그렇지 않은 표는 `refresh_token`(V4 가 `ascii` 로 바꿨다 — `ascii_general_ci`)과 `flyway_schema_history`(스키마의 `utf8mb4_general_ci`)였다. 표가 어느 콜레이션인지는 `information_schema` 로 확인한다. 그날은 마이그레이션을 바꾸지 않고 [plan/phase2-auth-member.md §5.3](plan/phase2-auth-member.md)으로 넘겼다 — 2026-12-06 `D-41` 이 위 규칙으로 정했다.
 
 **시간대는 `SET PERSIST`로 설정한다.** `my.ini`에 `default-time-zone`을 적는 것과 효과가 같으면서 제약이 없다.
 

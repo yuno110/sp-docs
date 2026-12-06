@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v14
-updated: 2026-12-04
+version: v15
+updated: 2026-12-06
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -22,7 +22,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 단계 | 항목 | 성격 |
 | --- | --- | --- |
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
-| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다 |
+| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
 | **테스트 강화** | B-28, B-30 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다 |
 
@@ -37,6 +37,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-27 운영 문턱·기동 가드 (B-26 뒤, auth·member 의 같은 항목 뒤 — D-33 이 세웠다)
            B-29 기동 가드의 범위 (B-27 뒤, auth·member 의 같은 항목 뒤 — D-37 이 세웠다)
            B-31 jar 의 로컬 설정 (B-30 뒤, auth·member 의 같은 항목 뒤 — D-39 가 세웠다)
+           B-32 표의 콜레이션 (의존 없음 — D-41 이 세웠다)
 기능
   글       B-18 -> B-19 카테고리 -> B-21 상세·조회수 -> B-24 내려받기·지우기·첨부 목록
   좋아요   B-20 (B-14·B-16 뒤)
@@ -71,8 +72,9 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31 (`README.md`) |
 | B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트), B-31 (`build.gradle`) |
 | B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29 (`README.md`) |
+| B-32 | `D-41` | 없음 — 새 마이그레이션과 버전 단언 한 줄이다 |
 
-**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
+**auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 콜레이션 항목은 서로 기다리지 않는다(`D-41`) — 코드를 옮기지 않고 저마다 자기 표를 적는다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
 ## 2. 경로 소유와 마이그레이션 번호
 
@@ -97,7 +99,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 
 ### 2.2 마이그레이션 번호
 
-**board 의 2차 마이그레이션은 B-14 가 쓴다.** 번호와 적용 순서가 어긋날 여지를 없애려고 한 항목에 모은다.
+**board 의 기능 확장 마이그레이션은 B-14 가 쓴다.** 번호와 적용 순서가 어긋날 여지를 없애려고 한 항목에 모은다. `V8` 은 2026-12-06 `D-41` 이 B-32 에 배정했다 — 앞 판은 「2차 마이그레이션은 B-14 가 쓴다」 였다.
 
 | 버전 | 파일 | 할 것 — [../domain-model.md §7](../domain-model.md)의 줄 |
 | --- | --- | --- |
@@ -106,10 +108,11 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | `V5` | `V5__create_post_like.sql` | `post_like` |
 | `V6` | `V6__create_post_view.sql` | `post_view` — **FK 를 두지 않는다** |
 | `V7` | `V7__create_attachment.sql` | `attachment` |
+| `V8` | `V8__pin_table_collation.sql` | board 가 utf8mb4 로 만든 표마다 콜레이션을 적는 문장 — `D-41` 의 줄이고 B-32 가 쓴다 |
 
-- **한 파일에 한 테이블이다.** 1차의 `V1`·`V2` 와 같다 — 한 파일이 실패하면 어느 테이블의 문제인지 바로 갈리고, 리뷰도 [../domain-model.md §4](../domain-model.md)의 표 하나와 대조한다. `post` 의 새 컬럼은 같은 테이블이라 한 파일이다
+- **한 파일에 한 테이블이다.** 1차의 `V1`·`V2` 와 같다 — 한 파일이 실패하면 어느 테이블의 문제인지 바로 갈리고, 리뷰도 [../domain-model.md §4](../domain-model.md)의 표 하나와 대조한다. `post` 의 새 컬럼은 같은 테이블이라 한 파일이다. `V8` 은 예외다 — 표마다 한 문장을 한 파일에 둔다(`D-41`)
 - **적용된 마이그레이션을 고치지 않는다**([phase1.md §2.4](phase1.md)) — `V1`·`V2` 를 고치지 않는다
-- **H2 와 MySQL 양쪽에서 되는 구문이다**([../domain-model.md §7](../domain-model.md)) — 테스트가 같은 파일을 H2 에서 돌린다. 둘이 다르게 받을 수 있는 구문(예: 한 `ALTER TABLE` 에 컬럼 여럿)은 H2 에서 먼저 확인하고, 갈리면 같은 파일 안에서 문장을 나눈다 — 번호는 그대로다. 새 테이블의 선언은 `V1`·`V2` 의 모양(엔진·문자셋 선언)을 따른다
+- **H2 와 MySQL 양쪽에서 되는 구문이다**([../domain-model.md §7](../domain-model.md)) — 테스트가 같은 파일을 H2 에서 돌린다. 둘이 다르게 받을 수 있는 구문(예: 한 `ALTER TABLE` 에 컬럼 여럿)은 H2 에서 먼저 확인하고, 갈리면 같은 파일 안에서 문장을 나눈다 — 번호는 그대로다. 새 테이블의 선언은 `V1`·`V2` 의 모양(엔진·문자셋 선언)을 따른다 — 2026-12-06 `D-41` 뒤의 새 표는 콜레이션도 적는다([../domain-model.md §7](../domain-model.md))
 - 파일 머리 주석에 1차 파일처럼 정본 절과 「번호는 계획이 배정했다」 를 적는다
 - **번호가 더 필요하면 스스로 붙이지 않는다** — BLOCKED 로 보고한다([phase1.md §2.6](phase1.md)의 3번)
 
@@ -1020,11 +1023,43 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 
 **검증** — auth 의 그 항목과 같다
 
+### B-32 표의 콜레이션을 마이그레이션에 적는다 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | `D-41`(정본 개정 — [phase1.md](phase1.md)) — auth·member 계획의 콜레이션 항목을 기다리지 않는다 |
+| 병렬 | §1.2 |
+| 공유 파일 | 없음 |
+| 마이그레이션 | `V8__pin_table_collation.sql` (§2.2) |
+| 참조 | [phase2-auth-member.md](phase2-auth-member.md)의 콜레이션 항목 둘, [../domain-model.md §7](../domain-model.md), [../tech-stack.md §4.1](../tech-stack.md), [../api-contract.md §4.1](../api-contract.md), [phase1.md](phase1.md) D-41 |
+
+**2026-12-06 `D-41` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) 지금의 콜레이션을 바꾸지 않고 마이그레이션에 적기로 정했다. 기준과 변이는 auth 의 그 항목이 갖는다 — 아래는 board 에서 다른 것만 적는다. 코드를 옮기지 않으므로 그 항목을 기다리지 않는다.
+
+**산출물**
+- `src/main/resources/db/migration/V8__pin_table_collation.sql` — 아래 문장을 이 순서로 둔다. board 의 표는 모두 utf8mb4 로 만들었다(sp-board `c075c6d`). 문자열 컬럼이 없는 `post_like` 도 넣는다 — 뒤에 더하는 컬럼이 표의 것을 받는다
+  ```sql
+  ALTER TABLE post CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  ALTER TABLE comment CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  ALTER TABLE post_like CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  ALTER TABLE post_view CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  ALTER TABLE attachment CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  ```
+- 그 파일의 머리 주석 — auth 의 그 항목의 것에서 auth 의 `V8`·`refresh_token` 이야기를 뺀다. board 의 앞 파일에는 바로잡을 콜레이션 주석이 없다(sp-board `c075c6d`)
+- 그 버전이 적용됐다는 단언 — 예: `TestDatabaseEnvironmentTest` 가 읽는 성공한 버전에 `8` 을 더한다
+
+**완료 기준**
+- [ ] **auth 의 그 항목의 완료 기준을 board 에서 지킨다** — 적용된 마이그레이션은 `V1`~`V7` 이다
+
+**검증** — auth 의 그 항목의 검증표 그대로다. 버전은 `8` 이다. `./gradlew test`
+
+**변이** — auth 의 그 항목의 변이 표 그대로다.
+
 ## 4. 넘기는 것
 
 ### 4.1 통합 계획이 I 항목으로 세울 측정 대상
 
-[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
+[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
 
 | 측정 대상 | 근거 | 뒤 |
 | --- | --- | --- |
@@ -1072,4 +1107,4 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 - **지워진 글의 활성 첨부를 지울 때의 결과.** 404 `AT001` 로 정한 것은 없는·이미 지운 첨부뿐이고([../api-contract.md §4.7](../api-contract.md), [../requirements/board.md §11](../requirements/board.md)), [../domain-model.md §6.2](../domain-model.md)의 삭제 흐름은 글이 지워졌는지 보지 않는다. B-24 의 검증표는 이 경우를 단언하지 않는다
 - **[../tech-stack.md §2.1](../tech-stack.md)의 블록인용이 `B-12` 를 `todo` 로 적었다**(「아직 맞지 않았다(두 항목이 `todo` 다)」). 같은 절의 `D-18` 블록인용은 「열거 검사는 B-12 가 더했다」 고 적고, sp-board `docs/checklist.md` 의 `B-12` 는 `done` 이다(2026-11-12 읽기). **2026-11-24 `D-29` 가 고쳤다** — 그 블록인용, 같은 절의 집행 지점 표의 board 행, [../api-contract.md §6](../api-contract.md)의 같은 문장
 - **[../tech-stack.md §4.5](../tech-stack.md)의 업로드 한도 값이 정본 값인지 예시인지 갈리지 않았다.** 표는 `max-request-size`·`max-swallow-size` 를 정본 값으로 분류했지만 값은 「예」 로 소개한 YAML 블록에만 있었다. B-15 는 그 블록의 값을 썼다. **2026-11-24 `D-30` 이 정했다** — 사용자 결정으로 그 블록의 값(6MB·10MB)을 표의 요건 칸에 정본 값으로 적었다. 값이 같아 B-15 의 설정은 그대로다
-- **표의 콜레이션이 게시글 `keyword` 검색에도 걸린다**(2026-11-20 `D-26`, 근거 I-08). 표가 서버의 기본 콜레이션 `utf8mb4_0900_ai_ci` 를 받아 대소문자뿐 아니라 악센트 등도 같게 본다([../tech-stack.md §4.1](../tech-stack.md)). 검색에 미치는 영향은 재지 않았다. 후보는 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 콜레이션 줄이 갖는다
+- **표의 콜레이션이 게시글 `keyword` 검색에도 걸린다 — B-32 가 받는다**(2026-11-20 `D-26`, 근거 I-08. 2026-12-06 `D-41`). 오케스트레이터가 2026-12-06 에(사용자가 맡겼다) 지금의 값을 바꾸지 않고 마이그레이션에 적기로 정했다([../tech-stack.md §4.1](../tech-stack.md)) — 검색의 비교는 그대로이고, 검색에 미치는 영향은 여전히 재지 않았다. 앞 판은 이렇게 적었다 — 표가 서버의 기본 콜레이션 `utf8mb4_0900_ai_ci` 를 받아 대소문자뿐 아니라 악센트 등도 같게 본다([../tech-stack.md §4.1](../tech-stack.md)). 검색에 미치는 영향은 재지 않았다. 후보는 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 콜레이션 줄이 갖는다

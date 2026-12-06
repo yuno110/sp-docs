@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v93
-updated: 2026-12-05
+version: v94
+updated: 2026-12-06
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -179,9 +179,9 @@ Flyway 버전은 서비스마다 하나의 순번이다. 번호는 계획이 배
 
 | 서비스 | 기반 | 기능 |
 | --- | --- | --- |
-| **auth** | `V1__create_account.sql`, `V2__create_refresh_token.sql` (AU-03) | `V3__seed_admin_account.sql` (AU-05)<br>`V4__widen_refresh_token.sql` (**AU-03R**)<br>`V5__add_refresh_token_previous.sql` (**D-17**)<br>`V6__add_account_email_verified_at.sql`·`V7__create_account_token.sql`·`V8__create_login_attempt.sql` (**AU-12**, 2차 — [phase2-auth-member.md](phase2-auth-member.md)) |
-| **member** | `V1__create_member.sql` (M-03) | `V2__seed_admin_profile.sql` (M-05) |
-| board | `V1__create_post.sql`, `V2__create_comment.sql` (B-03) | `V3__add_post_category_and_counts.sql`·`V4__add_comment_parent.sql`·`V5__create_post_like.sql`·`V6__create_post_view.sql`·`V7__create_attachment.sql` (**B-14**, 2차 — [phase2-board.md](phase2-board.md)). 2026-11-12 `D-20` 전에는 「없음」 이었다 |
+| **auth** | `V1__create_account.sql`, `V2__create_refresh_token.sql` (AU-03) | `V3__seed_admin_account.sql` (AU-05)<br>`V4__widen_refresh_token.sql` (**AU-03R**)<br>`V5__add_refresh_token_previous.sql` (**D-17**)<br>`V6__add_account_email_verified_at.sql`·`V7__create_account_token.sql`·`V8__create_login_attempt.sql` (**AU-12**, 2차 — [phase2-auth-member.md](phase2-auth-member.md))<br>`V9__pin_table_collation.sql` (**AU-32**, D-41) |
+| **member** | `V1__create_member.sql` (M-03) | `V2__seed_admin_profile.sql` (M-05)<br>`V3__pin_table_collation.sql` (**M-23**, D-41 — [phase2-auth-member.md](phase2-auth-member.md)) |
+| board | `V1__create_post.sql`, `V2__create_comment.sql` (B-03) | `V3__add_post_category_and_counts.sql`·`V4__add_comment_parent.sql`·`V5__create_post_like.sql`·`V6__create_post_view.sql`·`V7__create_attachment.sql` (**B-14**, 2차 — [phase2-board.md](phase2-board.md)). 2026-11-12 `D-20` 전에는 「없음」 이었다<br>`V8__pin_table_collation.sql` (**B-32**, D-41) |
 
 > **member의 번호 의미가 바뀌었다.** v3에서 `V2`는 `create_refresh_token`이었으나, 그 테이블이 auth로 옮겨가면서 `V2`가 seed가 됐다. **코드가 아직 없으므로 무해하지만, v3 기준으로 기억한 번호를 쓰지 않는다.**
 
@@ -4607,6 +4607,69 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 
 **리뷰 1라운드 뒤에 고친 것**(2026-12-05 — 독립 리뷰 1라운드는 APPROVED, nit 4 를 오케스트레이터가 커밋 전에 고쳤다) — 이미 있는 비ASCII 주소의 가입이 409 에서 400 으로 바뀌는 것을 AU-31 에 적었고, [../api-contract.md §2.3](../api-contract.md)에 코드가 뒤따른다는 표지를 달았다. 「고치지 않는 자리」 와 §1.2 의 겹침 칸을 맞췄다
 
+### D-41 표의 콜레이션을 마이그레이션에 적는다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-26 이 [phase2-auth-member.md §5.3](phase2-auth-member.md)·[phase2-board.md §4.3](phase2-board.md)에 넘긴 콜레이션 줄이다. 코드는 AU-32(sp-auth)·M-23(sp-member)·B-32(sp-board)가 고친다 |
+| 참조 | [../tech-stack.md §4.1](../tech-stack.md), [../domain-model.md §7](../domain-model.md)·§2.2·§2.5, [../requirements/member.md §7](../requirements/member.md)·§12.1, [../api-contract.md §4.1](../api-contract.md), [../process/review-policy.md §5.3](../process/review-policy.md)·§8.1, D-26 |
+
+**오케스트레이터가 2026-12-06 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 지금의 콜레이션(`utf8mb4_0900_ai_ci`)을 바꾸지 않고 마이그레이션에 적어, 서버의 기본이 다른 곳에 깔아도 같은 비교가 되게 한다.
+
+**무엇이 문제였나.** 표 선언이 문자셋만 적어 표가 서버의 `default_collation_for_utf8mb4` 를 받았다 — 2026-11-20 I-08 이 읽은 값은 `utf8mb4_0900_ai_ci` 였고 스키마의 `utf8mb4_general_ci` 와 달랐다(sp-board `0d5ac03`). 이메일의 대소문자 무시와 잠금 키의 동치, 닉네임 유일성, `keyword` 검색이 그 값에 기댄다.
+
+**정한 것** — 문장과 새 표의 선언은 [../domain-model.md §7](../domain-model.md)이, 까닭과 이미 깔린 DB 에서 하는 일은 [../tech-stack.md §4.1](../tech-stack.md)이 갖는다
+- **서비스마다 새 마이그레이션 하나에 utf8mb4 표마다 `CONVERT TO … COLLATE`** — `refresh_token`(ascii)과 `flyway_schema_history` 는 넣지 않는다. 한 파일에 둔다 — 중간에 실패하면 앞 문장이 남지만 처음부터 다시 돌려도 결과가 같고, 실패는 기동을 멈춰 드러난다. 고친 뒤의 repair 를 그 자리에 적었다
+- **새 표의 선언도 콜레이션을 적는다.** 스키마(`CREATE DATABASE`)의 콜레이션은 그대로 둔다 — 표가 받지 않는다
+- **측정 항목을 세우지 않는다** — 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기라 정본에 「재지 않았다」 로 적었다. 다른 값으로 깔린 DB 의 복사와 중복 실패도 그대로 적었다
+- **AU-31 의 정의에 한 문장을 더했다** — 위반이 겹치는 입력에서 `fieldErrors` 가 1건에서 2건이 된다(AU-31 의 리뷰가 쟀다)
+
+**읽은 것과 잰 것**(2026-12-06 — 실 MySQL·서비스에 닿지 않았다)
+- **MySQL 8.0 의 문서와 소스**(GitHub 의 8.0 브랜치) — 문자셋만 적은 선언은 그 문자셋의 기본 콜레이션을 받고, utf8mb4 는 그 자리에 세션의 `default_collation_for_utf8mb4` 를 받는다. `COLLATE` 를 적은 `CONVERT TO` 는 그 값을 받지 않는다. 같은 값으로 바꾸면 컬럼이 그대로라 표 옵션만 바뀌고 InnoDB 는 다시 만들지 않는다. 인덱스에 든 컬럼의 콜레이션이 바뀌면 in-place 가 거절되어 표를 복사한다. 같은 문자셋이라 `post.content` 의 TEXT 는 형이 바뀌지 않는다. FK 는 모두 BIGINT 라 문자셋 변환의 FK 제한에 걸리지 않는다
+- **H2 2.3.232**(지어낸 프로그램 — 세 서비스의 실제 마이그레이션 위에서) — `CONVERT TO … COLLATE …` 는 통과하고 컬럼·기본값·제약·인덱스를 바꾸지 않았다. 파서가 그 문장을 읽고 버린다. `CONVERT TO` 뒤에도 비교는 대소문자를 가렸다. 새 표 선언의 `COLLATE =` 도 통과했다. `CONVERT TO CHARSET …`, `ALGORITHM=` 을 붙인 꼴, 표 기본만 바꾸는 꼴은 구문 오류였다. `information_schema` 의 콜레이션은 `OFF` 였다
+- **세 저장소를 클론한 사본** — 세 정의의 문장을 담은 파일을 넣자 전체 스위트가 녹색이었고(auth 971·member 533·board 860) 로그에 Flyway 11.7.2 가 그 버전을 적용한 줄이 있었다. member 사본에서 파일 이름의 밑줄을 하나로 바꾸자 Flyway 는 INFO 줄만 남기고 그 파일을 건너뛰었고 `TestDatabaseEnvironmentTest` 는 녹색이었다 — 세 정의의 검증표가 그 줄이다
+- **Flyway 11.7.2**(`javap`) — 체크섬은 주석 줄까지 센다. MySQL 에서는 DDL 트랜잭션을 쓰지 않아 실패한 버전을 실패로 기록하고, 다음 실행이 「run repair」 를 요구한다
+
+**버린 안**
+- **컬럼마다 `MODIFY … COLLATE`** — 정의 전체를 다시 적어야 하고 빠뜨린 `DEFAULT` 를 잃는다(H2 에서 쟀다). 표 기본은 서버 것으로 남아 뒤에 더하는 컬럼이 다시 서버를 따른다
+- **표 기본만 바꾸기** — 있는 컬럼을 바꾸지 않는다. H2 가 거부한다
+- **기동 때 `information_schema` 를 읽어 다르면 멈추기** — 고치지 않고 멈추기만 하고, 서비스마다 코드가 는다. H2 가 콜레이션을 `OFF` 로 줘 테스트에서 따로 다뤄야 한다
+- **정본에 서버 설정의 요건만 적기** — 강제가 없다. 그 변수는 MySQL 문서가 복제용이라 하고, 세션마다 바꿀 수 있다
+
+**고친 것**
+- [../tech-stack.md §4.1](../tech-stack.md) — 블록인용 앞에 규칙과 「바꾸는 문장이 하는 일」 을 두고, 블록인용의 끝을 그날의 일로 고쳤다
+- [../domain-model.md](../domain-model.md) — §7 에 규칙과 표를 더하고 member 문장에 「기능 확장의」 를 더했다. §2.5 의 콜레이션 문장을 고쳤다
+- [../requirements/member.md](../requirements/member.md)의 §7·§12.1, [../api-contract.md §4.1](../api-contract.md) — 마이그레이션이 정한다는 문장과 코드 표지
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-32·M-23, §1·§2·§5.1·§5.3, AU-31 의 한 문장. [phase2-board.md](phase2-board.md) — B-32, §1·§2.2·§4.1·§4.3. [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1. 이 문서의 §2.4
+- [../docs/checklist.md](../docs/checklist.md)의 `D-41` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리** — 위 D-26·D-39 절, AU-12·M-14·AU-30·M-22·B-31·I-08 의 정의, [phase2-auth-member.md §5.1](phase2-auth-member.md)의 측정 표와 [phase2.md §5.4](phase2.md)는 그날의 기록이다. 세 저장소의 코드 주석이 적은 값(`utf8mb4_0900_ai_ci`)은 그대로라 거짓이 되지 않는다. sp-auth `V8` 의 주석은 적용된 파일이라 AU-32 의 새 파일이 바로잡는다.
+
+**다루지 않는다** — 콜레이션을 다른 값으로 바꾸는 것, 닉네임 유일성과 `keyword` 검색에 미치는 영향의 측정, `refresh_token` 의 콜레이션.
+
+**완료 기준**
+- [ ] 문장과 새 표의 선언은 [../domain-model.md §7](../domain-model.md)에만, 까닭과 이미 깔린 DB 에서 하는 일은 [../tech-stack.md §4.1](../tech-stack.md)에만 있고 다른 문서는 그 절을 가리킨다
+- [ ] 정본에 표의 콜레이션을 서버가 정하는 것으로 읽히는 현재형이 없다 — 코드가 오기 전까지의 사실은 표지와 함께 적는다
+- [ ] 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 테스트가 잡지 못하는 변이는 완료 기준이 막는다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단
+- [ ] 읽은 것과 잰 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 H2·사본·`javap` 을 그 커밋을 클론한 사본에서 다시 한다 | 같다 |
+| 「읽은 것」 의 MySQL 문장을 MySQL 8.0 의 문서와 소스(`set_table_default_charset`·`fill_alter_inplace_info`·`innobase_need_rebuild`)에 대조한다 | 그보다 세지 않다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「콜레이션」·`general_ci`·`0900`·`default_collation`·「서버 설정」·「정하지 않는다」 로 훑는다 | 표의 콜레이션을 서버가 정하는 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용, 코드 표지를 단 문장, 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`domain-model.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/member.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-06 이다 |
+
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-06 — 독립 리뷰 1라운드는 APPROVED, minor 2·nit 3 을 오케스트레이터가 커밋 전에 고쳤다) — 산출물의 경로를 `src/main/resources/db/migration` 으로 적고, 테스트 리소스에 둔 파일과 표 이름의 오타는 테스트가 잡지 못한다는 것을 변이 표에 더했다(리뷰가 쟀다 — 테스트의 Flyway 는 그 파일을 적용했고 운영 jar 에는 없었다). Flyway 가 이름이 틀린 파일에 남기는 INFO 는 두 줄이고, `CHARSET` 꼴은 Flyway 를 띄우는 컨텍스트의 테스트만 빨갛게 한다. AU-31 문장의 「1건에서 2건」 은 로컬 부분이 64자 이하인 주소에 한정했다. [../domain-model.md §7](../domain-model.md)의 `login_attempt` 줄에 그날의 규칙이라는 표지를 달았다
 ---
 ## 7. 다음 단계
 
