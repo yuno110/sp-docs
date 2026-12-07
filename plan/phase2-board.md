@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v16
-updated: 2026-12-06
+version: v17
+updated: 2026-12-07
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -24,7 +24,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
 | **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
-| **테스트 강화** | B-28, B-30, B-33 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-33 은 CORS 처리가 거부한 요청의 응답(정본이 받아들인 예외)과 그 처리의 자리를 테스트로 고정하고 낡은 문장을 고친다 — main 소스에서는 주석만 고친다. 2026-12-06 `D-42` 가 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획의 같은 항목을 기다리지 않는다 |
+| **테스트 강화** | B-28, B-30, B-33, B-34 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-33 은 CORS 처리가 거부한 요청의 응답(정본이 받아들인 예외)과 그 처리의 자리를 테스트로 고정하고 낡은 문장을 고친다 — main 소스에서는 주석만 고친다. 2026-12-06 `D-42` 가 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획의 같은 항목을 기다리지 않는다. B-34 는 목록 쿼리의 enum 값이 대소문자만 달라도 400 `C002` 라는 정본의 약속을 테스트로 고정하고 낡은 문장을 고친다 — main 코드는 그대로다. 2026-12-07 `D-43` 이 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획에는 같은 항목이 없다 — auth 는 그 테스트가 이미 있고, member 에는 열거 쿼리 파라미터가 없다 |
 
 ```
 기반       B-14 스키마·엔티티             B-15 에러 코드·multipart
@@ -47,6 +47,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-28 설정 단언 강화 (B-27 뒤, auth·member 의 같은 항목 뒤 — D-35 가 세웠다)
            B-30 설정 단언·H2·주석 (B-28·B-29 뒤, auth·member 의 같은 항목 뒤 — D-38 이 세웠다)
            B-33 CORS 거부 고정 (의존 없음 — D-42 가 세웠다)
+           B-34 쿼리 enum 의 대소문자 고정 (의존 없음 — D-43 이 세웠다)
 ```
 
 ### 1.2 의존과 병렬
@@ -57,24 +58,25 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | --- | --- | --- |
 | B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`) |
 | B-15 | 없음 | B-16 (`application.yml`), B-31 (`GlobalExceptionHandler`) |
-| B-16 | B-15 | B-15, B-27·B-29·B-31·B-33 (`README.md`), B-31 (`ForwardHeadersStrategyTest`), B-33 (`JwtAuthenticationTest`) |
+| B-16 | B-15 | B-15, B-27·B-29·B-31·B-33 (`README.md`), B-31 (`ForwardHeadersStrategyTest`), B-33·B-34 (`JwtAuthenticationTest`) |
 | B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`) |
 | B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`) |
-| B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`) |
+| B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`), B-34 (`PostControllerTest`) |
 | B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`), B-33 (`LikeServiceTest`) |
-| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31 (`PostControllerTest`), B-33 (`LikeServiceTest`) |
+| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31·B-34 (`PostControllerTest`), B-33 (`LikeServiceTest`) |
 | B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`) |
 | B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`), B-31 (`AttachmentController`), B-33 (`AttachmentService`·`AttachmentServiceTest`) |
-| B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23, B-31 (`AttachmentController`·`PostControllerTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`) |
+| B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23, B-31 (`AttachmentController`·`PostControllerTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-34 (`PostControllerTest`) |
 | B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`) |
 | B-26 | B-20, B-25, `D-25` | B-20·B-31 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`·`ExpectedUniqueConflictLogFilter`·그 테스트) |
 | B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-29 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31·B-33 (`README.md`) |
 | B-28 | B-27, auth·member 계획의 설정 단언 강화 항목 둘, `D-35` | B-26·B-27·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
 | B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31·B-33 (`README.md`) |
 | B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트), B-31 (`build.gradle`) |
-| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`) |
+| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`) |
 | B-32 | `D-41` | 없음 — 새 마이그레이션과 버전 단언 한 줄이다 |
-| B-33 | `D-42` | B-16 (`JwtAuthenticationTest`), B-16·B-27·B-29·B-31 (`README.md`), B-23·B-24·B-25 (`AttachmentService`·`AttachmentServiceTest`), B-20·B-21·B-31 (`LikeServiceTest`) |
+| B-33 | `D-42` | B-16·B-34 (`JwtAuthenticationTest`), B-16·B-27·B-29·B-31 (`README.md`), B-23·B-24·B-25 (`AttachmentService`·`AttachmentServiceTest`), B-20·B-21·B-31 (`LikeServiceTest`) |
+| B-34 | `D-43` | B-19·B-21·B-24·B-31 (`PostControllerTest`), B-16·B-33 (`JwtAuthenticationTest`) |
 
 **auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 콜레이션 항목은 서로 기다리지 않는다(`D-41`) — 코드를 옮기지 않고 저마다 자기 표를 적는다. CORS 거부를 고정하는 항목도 서로 기다리지 않는다(`D-42`) — 저마다 자기 테스트를 쓴다. 오케스트레이터는 auth 의 것 → member 의 것 → B-33 의 순서로 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
@@ -1085,6 +1087,50 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 **검증** — auth 의 그 항목의 검증표를 board 의 경로로 읽는다. `./gradlew test`
 
 **변이** — auth 의 그 항목의 변이 표 그대로다. 그 표의 「쟀다」 는 이 저장소의 사본에서 잰 것이다. CORS 를 MVC 에만 두는 변이도 auth 의 그 항목처럼 있던 `cors_preflight` 의 몫이다.
+
+### B-34 목록 쿼리의 enum 값이 대소문자만 달라도 400 `C002` 라는 것을 테스트로 고정하고 낡은 문장을 고친다 [테스트 강화]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | `D-43`(정본 개정 — [phase1.md](phase1.md)) |
+| 병렬 | §1.2 |
+| 공유 파일 | `PostControllerTest`(B-19·B-21·B-24·B-31), `JwtAuthenticationTest`(B-16·B-33), `CLAUDE.md`(`D-20`) |
+| 마이그레이션 | 없음 |
+| 참조 | [../api-contract.md §1.1](../api-contract.md)·§2.3·§4.1, [phase1.md](phase1.md) D-43·D-42, [phase2-auth-member.md](phase2-auth-member.md)의 CORS 항목(AU-33), [integration.md](integration.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3 |
+
+**2026-12-07 `D-43` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) 쿼리 값의 꼴을 바꾸지 않고 지금 규칙을 정본에 적기로 정했다 — 열거 값은 표의 글자와 대소문자까지 같아야 하고(대소문자만 달라도 400 `C002`), 참·거짓·정수의 다른 꼴과 열거·참거짓·정수의 빈 값·앞뒤 공백은 약속하지 않는다([../api-contract.md §1.1](../api-contract.md)). 잰 것과 변이의 측정은 D-43 이 갖는다 — 아래는 고칠 것만 적는다. **main 코드는 바꾸지 않는다** — 테스트와 문서만 고친다. auth·member 계획에는 같은 항목이 없다 — auth 는 AU-20 의 `AccountListControllerTest` 가 `sort=LATEST`·`role=admin` 의 400 `C002` 를 이미 보고(sp-auth `3002ad4`), member 에는 열거 쿼리 파라미터가 없다.
+
+**무엇을 고정하나.** Spring 의 enum 변환이 대소문자를 가리는지를 다시 재는 테스트가 아니다([../AGENTS.md](../AGENTS.md) 불변식 11). 정본이 약속한 경계 응답 — 대소문자만 다른 열거 값도 열거 밖의 값처럼 400 `C002` 라는 것 — 을 고정한다. 그 응답은 프레임워크의 변환, 이 저장소가 MVC 의 변환에 다는 것(`addFormatters`·`Converter` 빈), enum 상수 이름이 함께 정하므로, 어느 하나가 바뀌어 달라지면 정본이 거짓이 된다 — 그때 이 테스트가 빨개진다. 아래 변이가 그 가운데 이 저장소가 다는 쪽이다. D-42 의 CORS 항목들과 같은 판단이다. 정본이 약속하지 않는 참·거짓·정수의 다른 꼴과 열거·참거짓·정수의 빈 값·앞뒤 공백에는 테스트를 만들지 않는다.
+
+**산출물**(줄 번호는 sp-board `602a5a3` 의 것이다)
+- 아래 검증표의 세 줄 — 지금 목록 쿼리의 바인딩 실패를 보는 `PostControllerTest`(`정렬_화이트리스트_밖은_400`·`쿼리의_잘못된_category_는_400_C002` 가 있는 곳)에 두기를 권한다. auth 의 `바인딩_실패`(파라미터 이름과 값을 묶은 매개변수 테스트)와 같은 꼴이다. 고르는 것은 구현이다
+- 낡은 문장 — 단언은 그대로 두고 문장만 고친다
+  - `CLAUDE.md:27` 의 「작업 시작」 4 — `I-01`~`I-05` 를 정의한 [integration.md](integration.md)가 빠졌다(`:30` 은 그 항목을 이 저장소가 추적한다고 적는다). 같은 저장소 `README.md:28` 처럼 적는다
+  - `JwtAuthenticationTest.java:619` 의 「인가를 통과했는지만 본다」 — 그 matcher 는 응답이 401 이 아닌지만 본다. 토큰 없는 요청이면 인가 규칙이 막지 않았다는 뜻이지만(익명의 거부는 401 이다), 유효 토큰을 실은 요청은 규칙이 닫혀도 403 이라 녹색이다 — 그 닫힘은 `PostControllerTest` 의 작성 테스트들이 잡는다(D-43 이 잰 변이). 사실대로 고치고 단언은 더하지 않는다
+  - `JwtAuthenticationTest.java:557`~`:558` 의 javadoc 이 디코더가 거부하는 토큰을 실은 요청을 단순 요청이라 적는다 — `Authorization` 을 실은 교차 출처 요청은 CORS-safelisted 헤더만 실은 요청(MDN 의 simple request)이 아니다(브라우저는 그 앞에 preflight 를 보낸다). auth 의 CORS 항목의 검증표 둘째 줄처럼 preflight 없이 보낸 실제 요청 — 브라우저가 아닌 클라이언트의 꼴 — 이라고 고친다
+
+**완료 기준**
+- [ ] main 코드를 바꾸지 않는다 — `git diff` 에 `src/main` 이 없다
+- [ ] **지금 동작을 고정하므로 고치기 전에 빨개지는 줄이 없다 — 빨강은 변이로 보인다.** 아래 변이를 넣으면 있던 테스트는 녹색이고 새 줄은 셋 다 빨갛다 — 둘 다 보고에 적는다([../process/review-policy.md §4.1](../process/review-policy.md)). 빨갛다는 것은 단언의 실패다 — 컴파일·컨텍스트 기동의 실패는 세지 않는다. 변이를 되돌리고 `git status`·`git diff` 로 확인한다
+- [ ] 있던 단언을 지우거나 느슨하게 하지 않는다. 낡은 문장을 고친 자리의 `git diff` 에 주석·문서가 아닌 줄이 없다
+- [ ] `./gradlew test` 가 녹색이다
+
+**검증** — `PostControllerTest`(또는 구현이 고른 자리), `./gradlew test`
+
+| 케이스 | 기대 결과 |
+| --- | --- |
+| `GET /api/v1/posts?sort=LATEST` — 표의 `latest` 와 대소문자만 다르다 | 400 `C002` |
+| `GET /api/v1/posts?searchType=title&keyword=x` — 표의 `TITLE` 과 대소문자만 다르다. `keyword` 를 실어 대소문자 말고는 맞는 요청으로 둔다 — 없으면 값을 받아 주는 변이에서 짝 규칙의 400 `C001` 이 되어 상태만 보는 단언이 녹색이다(지금은 변환이 먼저 실패해 `C002` 다) | 400 `C002` |
+| `GET /api/v1/posts?category=notice` — 표의 `NOTICE` 와 대소문자만 다르다 | 400 `C002` |
+
+> **줄을 고른 까닭.** 목록의 enum 파라미터마다 한 줄이다 — 셋은 저마다 다른 enum 타입이고, 한 타입에만 거는 변환기는 그 타입의 줄만 빨갛게 한다(D-43 의 리뷰가 `Converter<String, SearchType>` 빈으로 쟀다 — 둘째 줄만 빨갰다). 내가 쓴 글 목록의 `sort` 는 목록의 `sort` 와 같은 타입이고 같은 변환을 지나 줄을 두지 않는다.
+
+**변이** — 「쟀다」 는 D-43 이 이 저장소의 사본(`602a5a3`)에서 잰 것이다.
+
+| 변이 | 있던 테스트 | 새 줄 |
+| --- | --- | --- |
+| MVC 의 변환에 Boot 의 관대한 enum 변환기를 단다 — `WebConfig` 에 `addFormatters` 를 두고 `ApplicationConversionService.addApplicationConverters(registry)` 를 부른다 | 녹색(쟀다 — 전체 스위트) | 셋 다 빨갛다 — 그 변이에서 세 요청이 200 이었다(쟀다) |
 
 ## 4. 넘기는 것
 

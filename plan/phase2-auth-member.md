@@ -2,8 +2,8 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v18
-updated: 2026-12-06
+version: v19
+updated: 2026-12-07
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
 ---
@@ -1564,7 +1564,7 @@ logback-spring.xml
 | 케이스 | 기대 결과 |
 | --- | --- |
 | preflight — 허용하지 않은 오리진, 업무 경로(`OPTIONS /api/v1/auth/login`, `Access-Control-Request-Method: POST` — 지금 `cors_preflight` 의 요청) | 403, 본문이 `Invalid CORS request` 와 같고, `Content-Type`·`Access-Control-Allow-Origin` 이 없다 |
-| 단순 요청 — 허용하지 않은 오리진, 인증 경로(예: `GET /api/v1/accounts/me`), 디코더가 거부하는 토큰(예: `Bearer notajwt`) | 위와 같은 403·본문·헤더. 토큰 검사가 앞이었다면 401 `A002` 다 |
+| preflight 없이 보낸 실제 요청(브라우저가 아닌 클라이언트의 꼴 — 앞 판은 「단순 요청」, 2026-12-07 `D-43`) — 허용하지 않은 오리진, 인증 경로(예: `GET /api/v1/accounts/me`), 디코더가 거부하는 토큰(예: `Bearer notajwt`) | 위와 같은 403·본문·헤더. 토큰 검사가 앞이었다면 401 `A002` 다 |
 
 > **경로와 토큰을 고른 까닭.** 첫째 줄은 업무 경로다 — 메서드를 가리지 않고 연 경로(`/actuator/health`·`/swagger-ui.html`)는 CORS 를 MVC 에만 둔 변이에서도 같은 403 이라 그 변이에 녹색이다(D-42 의 리뷰가 쟀다). 둘째 줄은 틀린 토큰을 싣는다 — 유효한 토큰은 어느 순서로든 토큰 검사를 지나므로 CORS 처리를 토큰 필터 뒤로 옮긴 변이에서도 403 이다(D-42 가 board 사본에서 쟀다). 유효한 토큰의 403 은 이 줄이 고정한 순서에서 따라 나온다.
 >
@@ -2108,5 +2108,7 @@ logback-spring.xml
 - **메일이 나가지 못하면 이미 받은 링크도 죽는다 — AU-24 가 받는다**(2026-11-23 `D-28`). 같은 날의 메일 프로브가 사실로 확인했고(6/6), 사용자가 앞 토큰을 발송 성공 뒤에 지우기로 정했다([../requirements/member.md §11.1](../requirements/member.md)). 앞 판은 이렇게 적었다 — (추정 — 코드 순서, DB 로 확인하지 않았다). 발급 작업이 앞 토큰을 지운 뒤 발송이 실패하거나 발송 작업이 버려지는 경우다([../requirements/member.md §11.5](../requirements/member.md)의 블록인용). 앞 토큰을 언제 지울지는 [../requirements/member.md §11.1](../requirements/member.md)의 「마지막 메일의 링크만 산다」 를 바꾸는 결정이다. 근거 I-09 와 sp-auth `151c325` 의 코드 읽기
 - **비ASCII 주소의 가입 — AU-31 이 받는다**(2026-12-05 `D-40`). 사용자가 그날 가입에서 ASCII 로 된 주소만 받기로 정했다([../requirements/member.md §2.0](../requirements/member.md)). 중복 확인도 같은 규칙이고, 이미 있는 계정의 로그인·재설정은 그대로다. 앞 판은 이렇게 적었다 — 점 없는 `ı`(U+0131) 변형이 별개 계정으로 가입되고, `é`·ZWSP 가 든 주소는 가입은 되지만 인증 메일 발송이 실패했다([../requirements/member.md §2.0](../requirements/member.md)의 블록인용). 정본이 통과·실패를 정하지 않았다. 근거 I-08
 - **CORS 처리가 거부한 요청의 403 — 정본이 받아들인 예외로 적었고 AU-33·M-24 가 테스트로 고정한다**(2026-12-06 `D-42`). 오케스트레이터가 그날(사용자가 맡겼다) 응답을 바꾸지 않기로 정했다 — 대상·응답·까닭은 [../security.md §1.1](../security.md)이 갖는다. board 는 [phase2-board.md](phase2-board.md)의 B-33 이 받는다 — board 도 같은 응답이라는 것은 D-42 의 MockMvc 측정이고 실서버는 재지 않았다. 앞 판은 이렇게 적었다 — 허용하지 않은 오리진의 403 이 계약 모양이 아니다(2026-11-20 `D-26`, 근거 I-10). 평문 `Invalid CORS request`, `Content-Type` 없음. JSON 으로 바꾸려면 CORS 처리의 거부 응답을 서비스가 쓰게 해야 한다. auth·member 에서 쟀고 board 는 재지 않았다
-- **쿼리 값의 대소문자 규칙이 없다**(2026-11-20 `D-26`, 근거 I-10). auth 계정 목록에서 `deleted=TRUE` 는 200, `role=admin`·`sort=LATEST` 는 400 `C002` 였다([../api-contract.md §2.5](../api-contract.md)). board 의 열거 파라미터도 같은 질문을 갖는다. 정하면 변환 쪽 코드가 바뀐다
+- **쿼리 값의 대소문자 — 정본이 정했고 board 는 B-34 가 테스트로 고정한다**(2026-12-07 `D-43`). 오케스트레이터가 그날(사용자가 맡겼다) 동작을 바꾸지 않고 지금 규칙을 정본에 적기로 정했다 — 열거 값은 표의 글자와 대소문자까지 같아야 하고(대소문자만 달라도 400 `C002`), 참·거짓·정수의 다른 꼴과 열거·참거짓·정수의 빈 값·앞뒤 공백은 약속하지 않는다([../api-contract.md §1.1](../api-contract.md)). auth 는 AU-20 의 `AccountListControllerTest` 가 `sort=LATEST`·`role=admin` 의 `C002` 를 이미 본다(sp-auth `3002ad4`). member 에는 열거 쿼리 파라미터가 없다. 그래서 이 계획에는 새 항목이 없다 — board 는 [phase2-board.md](phase2-board.md)의 B-34 다. 앞 판은 이렇게 적었다 — 쿼리 값의 대소문자 규칙이 없다(2026-11-20 `D-26`, 근거 I-10). auth 계정 목록에서 `deleted=TRUE` 는 200, `role=admin`·`sort=LATEST` 는 400 `C002` 였다([../api-contract.md §2.5](../api-contract.md)). board 의 열거 파라미터도 같은 질문을 갖는다. 정하면 변환 쪽 코드가 바뀐다
 - **관리자 계정 목록의 검색에 비ASCII 조각을 고정하는 테스트가 없다**(2026-12-06 `D-42` 가 남긴 관찰, AU-20 의 빈자리). `AccountQueryRepositoryTest`·`AccountListControllerTest` 의 `email` 값이 모두 ASCII 다(sp-auth `dcc5e7a` 읽기). 가입이 ASCII 만 받기 전에 만든 비ASCII 주소의 계정은 남을 수 있고, 검색은 조각의 글자를 거르지 않는다(100자만 — [../requirements/member.md §2.0](../requirements/member.md)). 테스트의 H2 와 운영의 MySQL 이 그 부분 일치를 같게 가르는지 재지 않아, 무엇을 고정할지부터 정해야 한다
+- **auth·member 의 CORS 테스트 javadoc 이 틀린 토큰을 실은 요청을 단순 요청이라 적는다**(2026-12-07 `D-43` 이 남긴 관찰). `Authorization` 을 실은 교차 출처 요청은 CORS-safelisted 헤더만 실은 요청(MDN 의 simple request)이 아니다 — 브라우저는 그 앞에 preflight 를 보낸다([phase1.md](phase1.md)의 D-43). sp-auth `06ecb57` 의 `SecurityConfigTest.java:379`, sp-member `0798039` 의 `SecurityConfigTest.java:536` 이다. 그 파일을 다음에 고치는 항목이 AU-33 의 검증표 둘째 줄의 말(preflight 없이 보낸 실제 요청)로 고친다 — 그것만으로 항목을 세우지 않는다. board 의 같은 문장은 [phase2-board.md](phase2-board.md)의 B-34 가 고친다
+- **sp-member `CLAUDE.md` 의 「작업 시작」 이 [1차 후] 항목을 빠뜨린다**(2026-12-07 `D-43` 이 남긴 관찰). 「`sp-docs/plan/phase1.md` **§5**」 에서 읽으라고 적는데(sp-member `0798039` 의 `CLAUDE.md:29`) M-12·M-13 은 [phase1.md](phase1.md)의 §6 에 있다. 다음 member 항목이 고친다 — 그것만으로 항목을 세우지 않는다. board 의 같은 자리(`I-01`~`I-05` 의 [integration.md](integration.md)가 빠졌다)는 B-34 가 고친다

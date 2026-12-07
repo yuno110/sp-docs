@@ -2,8 +2,8 @@
 title: API 계약
 type: spec
 status: frozen
-version: v58
-updated: 2026-12-06
+version: v59
+updated: 2026-12-07
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
 ---
@@ -40,6 +40,18 @@ related: [domain-model.md, security.md, requirements/member.md, requirements/boa
 | `members` | **프로필 리소스** — 등록, 닉네임 중복 확인, 조회·수정, 프로필 탈퇴. 2차에 프로필 일괄 조회(ADMIN) |
 
 **계정과 프로필은 다른 리소스다.** 이메일·비밀번호·권한은 `accounts`, 닉네임은 `members`다.
+
+### 1.1 쿼리·경로 변수 값의 꼴
+
+**2026-12-07 `D-43`.** 쿼리 파라미터와 경로 변수의 값은 각 절이 적은 꼴로 보낸다 — 열거는 표에 적힌 글자, 참·거짓은 `true`·`false`, 정수는 십진수다. 요청 본문은 이 절이 다루지 않는다(본문의 잘못된 enum 은 400 `C001` 이다 — §4.1).
+
+**열거 값은 표의 글자와 대소문자까지 같아야 한다.** 대소문자만 다른 값(예: `sort=LATEST`, `role=admin`, `category=notice`)도 열거 밖의 값이라 **400 `C002`**, `fieldErrors` 빈 배열이다(§2.3 의 `fieldErrors` 표에서 타입 변환 실패의 줄). 이것은 계약이 약속한다.
+
+**그 밖의 꼴은 약속하지 않는다** — 참·거짓·정수의 다른 표기와, 열거·참거짓·정수의 빈 값·앞뒤 공백이다. 판정을 이 계약에 옮겨 적지 않고 Spring 의 변환에 맡긴다. 지금 서버는 참·거짓의 대소문자를 가리지 않고 `on`·`yes`·`1`(거짓은 `off`·`no`·`0`)도 받는다. 정수 자리에는 `0x1`·`#1`·전각 숫자도 받고, 공백은 사이의 것까지 지운다(`1 0` 은 10). 앞뒤 공백은 잘라서 보고, 선택 파라미터의 빈 값(예: `sort=`)과 공백만인 값은 보내지 않은 것과 같다(2026-12-07 `D-43` 이 세 서비스의 사본에서 쟀다). 프레임워크가 바뀌면 이것도 바뀔 수 있다 — 클라이언트는 기대지 않는다.
+
+**문자열 값은 변환하지 않는다.** 공백만인 값과 비교의 대소문자는 그 파라미터의 절이 적는다(예: §2.5 의 `email`, §4.1 의 `keyword`).
+
+> **넓히지도 좁히지도 않는 까닭.** 화면은 열거·참거짓·정수의 쿼리 값을 표의 꼴로만 보낸다 — 열거는 표의 꼴로 된 선택지에서만 만들고 목록의 상태를 URL 에 두지 않아, 주소창을 고쳐 쿼리 값을 바꿀 길이 없다. 경로의 id 는 주소창의 값을 좁히지 않고 그대로 보내 판정을 서버의 정수 변환에 맡긴다 — 주소창의 `/members/0X1` 은 `GET /api/v1/members/0X1` 이 되고 서버는 `/api/v1/members/1` 과 같은 답을 준다. 화면의 동작은 sp-frontend `7f75f29` 의 코드 읽기다. 열거를 넓혀 얻는 것이 없고, 열거를 넓히거나 참·거짓·정수를 좁히려면 서비스마다 프레임워크의 변환을 바꾸는 코드가 생긴다.
 
 ## 2. auth-service API
 
@@ -313,13 +325,13 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 | 토큰이 없다 | 401 `A001` |
 | ADMIN 이 아니다 | **403 `A004`** — Service 계층이 Claim 의 `role` 값으로 판정한다(auth 는 enum, member 는 문자열)([security.md §5.1](security.md)) |
 | `page` 음수·`size` 1 미만·`email` 100자 초과 | 400 `C001`, `fieldErrors` 1건(§4.1 의 하한 위반과 같은 판정) |
-| `sort`·`role`·`deleted` 의 값이 틀렸다, `page`·`size` 가 정수가 아니다 | 400 `C002`, `fieldErrors` 빈 배열 — 바인딩 실패다(§4.1 의 `category` 와 같다). `page`·`size` 의 줄과 빈 배열은 2026-11-20 I-10 의 실측이다(`D-26`) |
+| `sort`·`role`·`deleted` 의 값이 틀렸다(대소문자만 다른 `sort`·`role` 도 — §1.1), `page`·`size` 가 정수가 아니다 | 400 `C002`, `fieldErrors` 빈 배열 — 바인딩 실패다(§4.1 의 `category` 와 같다). `page`·`size` 의 줄과 빈 배열은 2026-11-20 I-10 의 실측이다(`D-26`) |
 
 - **파라미터 검증이 ADMIN 판정보다 먼저 날 수 있다.** 검증은 컨트롤러 앞에서 돌고 ADMIN 판정은 Service 에 있다. ADMIN 이 아닌 요청자가 틀린 파라미터를 보내면 403 대신 400 을 받는다 — 어느 응답도 목록의 내용을 드러내지 않으므로 순서를 강제하지 않는다
 - **`password`·`email_verified_at` 의 시각·잠금 시각을 싣지 않는다.** 관리 화면에 필요한 것은 상태다
-- **값의 대소문자는 정하지 않았다**(관찰 — 2026-11-20 I-10, `D-26`). `deleted=TRUE` 는 200 이었고 `role=admin`·`sort=LATEST` 는 400 `C002` 였다. 정하지 않은 채 두고 [plan/phase2-auth-member.md §5.3](plan/phase2-auth-member.md)으로 넘겼다
+- **값의 꼴은 §1.1 이 정한다**(2026-12-07 `D-43`) — `sort`·`role` 은 대소문자만 달라도 400 `C002` 다. `deleted` 는 `true`·`false` 를 보낸다 — 서버가 받는 그 밖의 꼴(`TRUE`·`on`·`1` 등)은 약속하지 않는다. 앞 판은 「값의 대소문자는 정하지 않았다」 였다 — 2026-11-20 I-10(`D-26`)이 `deleted=TRUE` 는 200, `role=admin`·`sort=LATEST` 는 400 `C002` 로 쟀다
 - 정렬 키의 마지막에 `id` 를 두는 이유는 §7.1 이다. 동적 조건은 QueryDSL 로 조합한다 — auth 의 첫 QueryDSL 사용이다([conventions.md §1.1](conventions.md)의 `QuerydslConfig`)
-- `email` 의 부분 일치는 인덱스를 쓰지 않는다 — board 의 `keyword` 와 같다([domain-model.md §4.3](domain-model.md)의 `idx_post_title` 문단)
+- `email` 의 부분 일치는 인덱스를 쓰지 않는다 — board 의 `keyword` 와 같다([domain-model.md §4.3](domain-model.md)의 `idx_post_title` 문단). **대소문자는 구분하지 않는다**(2026-12-07 `D-43`) — `account` 표의 콜레이션이 `utf8mb4_0900_ai_ci` 이고 그 값은 마이그레이션이 정한다(2026-12-06 `D-41`, [domain-model.md §7](domain-model.md)). §4.1 의 `keyword` 와 같다. 그 콜레이션은 악센트 등도 같게 보지만, 이 검색에 미치는 영향은 재지 않았다
 
 ## 3. member-service API
 
@@ -410,7 +422,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 
 - **원소는 `GET /api/v1/members/{accountId}` 와 같은 모양이다**(§3.1). 탈퇴한 프로필은 `"탈퇴한 회원"`·`deleted: true` 다 — 마스킹 규칙은 하나다
 - **없는 `accountId` 는 결과에서 뺀다.** 404 가 아니다 — 프로필이 없는 계정(가입 3단계 미완료)이 정상이라 화면이 「프로필 없음」 으로 그린다. 같은 id 를 여러 번 주면 한 번만 싣는다. 순서는 `accountId` 오름차순이다
-- **`accountIds` 는 1개 이상 50개 이하다.** 50 은 계정 목록의 최대 `size` 다. 넘으면 **400 `C001`**(`fieldErrors` 에 `accountIds`)이고 **절삭하지 않는다** — 목록의 `size` 와 달리 잘린 id 의 프로필이 조용히 빠지면 화면이 「프로필 없음」 과 구별하지 못한다. 누락은 400 `C001`(`fieldErrors` 빈 배열, §2.3), 숫자가 아닌 값은 400 `C002`
+- **`accountIds` 는 1개 이상 50개 이하다.** 50 은 계정 목록의 최대 `size` 다. 넘으면 **400 `C001`**(`fieldErrors` 에 `accountIds`)이고 **절삭하지 않는다** — 목록의 `size` 와 달리 잘린 id 의 프로필이 조용히 빠지면 화면이 「프로필 없음」 과 구별하지 못한다. 누락은 400 `C001`(`fieldErrors` 빈 배열, §2.3), 숫자가 아닌 값은 400 `C002`(값의 꼴은 §1.1)
 - 토큰이 없으면 401 `A001`, ADMIN 이 아니면 **403 `A004`**(Service 계층이 `role` 값으로 판정한다 — auth 는 enum, [security.md §5.1](security.md))
 - **`SecurityConfig` 에 `GET /api/v1/members` 를 인증 경로로 선언한다.** `GET /api/v1/members/{accountId}` 의 `permitAll` 은 세그먼트가 하나 더 있어야 걸리므로 이 경로를 열지 않는다 — 선언하지 않아도 마지막 규칙(`anyRequest().authenticated()`)이 막지만, 경로마다 규칙을 두는 1차의 방식을 따른다
 - 내부 API(§5)를 쓰지 않는 이유 — 그것은 서비스 간 호출 전용이고 API 키로 보호된다. 사람의 요청은 JWT 로 판정한다
@@ -464,6 +476,8 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 | `category` | enum | - | `NOTICE`, `FREE`, `QNA`. 없으면 모든 카테고리(2026-11-11 `D-18`, [requirements/board.md §8](requirements/board.md)) |
 
 `sort`는 화이트리스트 Enum으로 받는다. 임의 컬럼명을 직접 노출하지 않는다. **`latest`는 `created_at DESC, id DESC`이고 `views`는 `view_count DESC, id DESC`다** — 2차 키의 근거는 §7.1에 있다.
+
+**값의 꼴은 §1.1 이 정한다**(2026-12-07 `D-43`) — 표의 enum 은 대소문자만 달라도 400 `C002` 다(예: `sort=LATEST`·`searchType=title`·`category=notice`).
 
 **`keyword` 는 부분 일치다.** `LIKE '%키워드%'` 이고 전방 일치가 아니다 — 그래서 `idx_post_title` 이 쓰이지 않는다([domain-model.md §4.3](domain-model.md)). 이 의미론은 외부에서 관측되므로 여기서 고정한다. 대소문자는 `post` 표의 콜레이션이 `utf8mb4_0900_ai_ci` 라 구분하지 않는다(2026-11-20 `D-26`, 근거 I-08 의 `information_schema` — 스키마의 `utf8mb4_general_ci` 는 표에 닿지 않는다, [tech-stack.md §4.1](tech-stack.md)). 그 값은 마이그레이션이 정한다(2026-12-06 `D-41` — 코드는 B-32 가 고친다). 그 콜레이션은 악센트 등도 같게 보지만, `keyword` 검색에 미치는 영향은 재지 않았다.
 

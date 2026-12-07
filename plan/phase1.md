@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v95
-updated: 2026-12-06
+version: v96
+updated: 2026-12-07
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -4749,6 +4749,90 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - 판은 올리지 않았다 — 같은 항목이다
 
 **리뷰 2라운드**(2026-12-06) — APPROVED, nit 셋을 오케스트레이터가 커밋 전에 고쳤다. 완료 기준의 「새 줄은 빨갛다」 를 변이 표가 적은 줄로 좁혔다(토큰 필터 뒤로 옮기는 변이에서 첫째 줄은 녹색이다), 겹치는 칸을 맞춘 범위를 이 항목의 칸으로 좁혔다, 「고치지 않는 자리」 에 `CommentServiceTest` 의 주석을 더했다.
+
+### D-43 쿼리 값의 꼴을 정본에 적는다 — 열거는 대소문자를 가리고, board 는 B-34 가 테스트로 고정한다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-26 이 [phase2-auth-member.md §5.3](phase2-auth-member.md)에 넘긴 「쿼리 값의 대소문자 규칙이 없다」 줄이다. 테스트는 B-34(sp-board)가 더한다 |
+| 참조 | [../api-contract.md §1.1](../api-contract.md)·§2.3·§2.5·§3.2·§4.1, [../domain-model.md §7](../domain-model.md), [../conventions.md §6.1](../conventions.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-26·D-37·D-42 |
+
+**오케스트레이터가 2026-12-07 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 동작을 바꾸지 않고 지금의 규칙을 정본에 적는다. 열거 값의 대소문자는 계약이 약속하고, 그 밖의 꼴은 프레임워크의 변환에 맡긴다. board 의 테스트가 그 약속을 고정한다.
+
+**무엇이 문제였나.** [../api-contract.md §2.5](../api-contract.md)가 「값의 대소문자는 정하지 않았다」 고 적었다 — 2026-11-20 I-10 이 auth 의 계정 목록에서 `deleted=TRUE` 는 200, `role=admin`·`sort=LATEST` 는 400 `C002` 로 쟀고, 위 D-26 이 그것을 관찰로만 두었다. board 의 열거 파라미터도 같은 질문을 가졌다.
+
+**정한 것** — 규칙과 까닭은 [../api-contract.md §1.1](../api-contract.md)이 갖고 §2.5·§3.2·§4.1 은 그 절을 가리킨다
+- **열거 값은 표의 글자와 대소문자까지 같아야 한다** — 대소문자만 달라도 열거 밖의 값과 같은 400 `C002`(`fieldErrors` 빈 배열)다. 계약이 약속한다
+- **참·거짓·정수의 다른 꼴과, 열거·참거짓·정수의 빈 값·앞뒤 공백은 약속하지 않는다** — 판정을 옮겨 적지 않고 Spring 의 변환에 맡긴다. AU-28 이 기동 가드의 참 판정을 Boot 의 `Binder` 에 맡긴 것과 같은 판단이다(위 D-37). 지금 서버가 받는 꼴은 사실로 적고 「약속하지 않는다」 로 묶었다
+- **문자열 값은 변환하지 않는다** — 공백만인 값과 비교의 대소문자는 그 파라미터의 절이 적는다. §2.5 의 `email` 검색에 대소문자를 구분하지 않는다는 문장을 더했다 — §4.1 의 `keyword` 처럼 표의 콜레이션에서 따라 나오고, 그 값은 위 D-41 이 마이그레이션에 적었다
+- **board 는 B-34 가 테스트로 고정한다**([테스트 강화]) — 목록 쿼리의 enum 셋이 대소문자만 달라도 400 `C002` 다. auth 는 AU-20 의 `AccountListControllerTest` 가 `sort=LATEST`·`role=admin` 의 `C002` 를 이미 본다(sp-auth `3002ad4` — 그 계획의 검증표 밖에서 더한 줄이다). member 에는 열거 쿼리 파라미터가 없다. 그래서 AU·M 항목을 세우지 않는다. 정본이 약속하는 경계 응답을 지키는 줄이라 위 D-42 와 같은 판단이고([../AGENTS.md](../AGENTS.md) 불변식 11), 약속하지 않는 꼴에는 테스트를 만들지 않는다
+- **측정 항목을 세우지 않는다** — 값의 변환은 서블릿 컨테이너가 아니라 Spring MVC 가 하고, MockMvc 의 값이 I-10 의 실서버 값과 같았다
+
+**함께 고치는 작은 것**(1단계 조사에서 본 것이다)
+- **이 항목이 고친다** — [phase2-auth-member.md](phase2-auth-member.md)의 AU-33 검증표 둘째 줄의 「단순 요청」. `Authorization` 을 실은 교차 출처 요청은 CORS-safelisted 헤더만 실은 요청(MDN 의 simple request)이 아니다 — 브라우저는 그 앞에 preflight 를 보낸다(아래 「읽은 것과 잰 것」 의 브라우저 줄). 그 줄의 요청은 preflight 없이 보낸 실제 요청, 곧 브라우저가 아닌 클라이언트의 꼴이다. M-24·B-33 은 그 표를 가리키기만 해 고칠 문장이 없다
+- **B-34 가 고친다** — sp-board `CLAUDE.md` 의 「작업 시작」 이 `I-01`~`I-05` 의 [integration.md](integration.md)를 빠뜨린 것, `JwtAuthenticationTest` 의 「인가를 통과했는지만 본다」(그 matcher 는 401 이 아닌지만 본다), 같은 파일의 CORS 테스트 javadoc 이 틀린 토큰의 요청을 단순 요청이라 적은 것
+- **다음 항목에 맡긴다** — auth·member 의 CORS 테스트 javadoc 의 같은 말, sp-member `CLAUDE.md` 의 「작업 시작」 이 [1차 후] 항목을 빠뜨린 것. 그것만으로 항목을 세우지 않고 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 남은 관찰에 적었다
+
+**읽은 것과 잰 것**(2026-12-07 — 세 저장소를 클론한 사본과 MockMvc 다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다)
+- **지금 동작**(sp-auth `06ecb57`·sp-member `0798039`·sp-board `602a5a3`, Spring Framework 6.2.19·Spring Boot 3.5.16) — 세 서비스가 같았다. 서비스 빈을 감싸 바인딩된 값까지 보았다
+  - 열거 — auth 의 `sort`·`role`, board 의 `sort`(목록·`/posts/me`)·`searchType`·`category`. 대소문자만 다른 값(`LATEST`·`Latest`·`EMAIL`·`admin`·`Admin`·`Views`·`title`·`tItLe`·`title_content`·`notice`·`Qna` 등)과 `TITLE-CONTENT`·`TitleContent`·`ROLE_ADMIN` 은 400 `C002`, `fieldErrors` 빈 배열이었다. 앞뒤의 공백·탭은 잘라 통과했고(`" ADMIN "` → `ADMIN`), NBSP·U+3000 이 붙으면 `C002` 였다. 빈 값과 공백만인 값은 보내지 않은 것과 같았다(기본 `latest`, 조건 없음) — `searchType=` 에 `keyword` 를 실으면 짝 규칙의 400 `C001` 이었다
+  - 참·거짓 — auth 의 `deleted`. `true`·`on`·`yes`·`1` 과 `false`·`off`·`no`·`0` 이 대소문자와 상관없이 그 값으로 바인딩됐다(`TRUE`·`tRuE`·`YES`·`OFF` 등). `maybe`·`t`·`y`·`2`·`-1` 은 `C002` 였다. 빈 값·공백만인 값과 앞뒤 공백은 열거와 같았다
+  - 정수 — 목록·댓글 목록의 `page`·`size`, member 의 `accountIds`, 경로의 id. 공백을 모두 지웠고(`" 1 "` → 1, `"1 0"` → 10), `0x1`·`0X1`·`0xA`·`#1`·`+1`·`01`·전각 `１` 도 받았다. `1.0`·`1e1`·`abc` 는 `C002` 였다. 경로도 같았다 — `/posts/0xF1206` 은 id 987654 의 404 `P001`, `/members/0X1` 은 200 이었다. 선택 파라미터의 빈 값은 보내지 않은 것과 같았고, 필수인 `accountIds` 는 빈 값·`1,,2` 가 400 `C001`(`fieldErrors` 에 `accountIds`)이었다
+  - 본문의 enum — board 작성의 `category`(Jackson 2.21.4). 대소문자를 가렸고(`notice` → 400 `C001`), 앞뒤 공백은 잘라 통과했으며, `""` 는 `C001` 이었다
+  - 세 서비스 모두 쿼리 값의 변환을 직접 만들지 않았다 — `@InitBinder`·`addFormatters` 가 없고 `Pageable` 을 받지 않으며, 있는 `Converter` 빈(board·member 의 `RoleClaimConverter`)은 JWT 를 권한으로 바꾸는 것이다(코드 읽기)
+- **프레임워크**(`javap`) — Boot 의 MVC 변환 서비스는 `WebConversionService` 이고 그 안은 Spring 의 기본 변환기와 변환기 빈이다(`ApplicationConversionService.addBeans`). Boot 의 관대한 enum 변환기(`LenientStringToEnumConverterFactory`)는 MVC 에 없다 — package-private 이라 `ApplicationConversionService.addApplicationConverters` 로만 달 수 있다. 열거는 `StringToEnumConverterFactory` 가 `trim` 뒤 `Enum.valueOf` 를 부르고, 실패하면 `TypeConverterDelegate` 가 다시 `trim` 해 비었으면 `null`, 아니면 `Class.getField` 로 찾는다 — 둘 다 글자 그대로다. 참·거짓은 `StringToBooleanConverter` 가 `trim`·`toLowerCase(Locale.ROOT)` 뒤 두 집합을 본다. 정수는 `NumberUtils.parseNumber` 가 `trimAllWhitespace` 뒤 `0x`·`0X`·`#` 로 시작하면 `decode` 한다. 빈 값은 변환기가, 공백만인 값은 변환이 실패한 뒤 기본 편집기(`CustomNumberEditor`, 빈 값 허용)가 `null` 로 둔다. spring-core 7.0.9 의 열거·참거짓 변환기도 같았다. Jackson 2.21.4 의 `EnumDeserializer` 는 `trim` 하고, 대소문자 무시는 `ACCEPT_CASE_INSENSITIVE_*` 기능으로 켠다 — board 의 설정은 `fail-on-numbers-for-enums` 만 켠다
+- **지키는 테스트와 변이** — 두 사본의 `WebConfig` 에 `addFormatters` 를 두고 `ApplicationConversionService.addApplicationConverters(registry)` 를 불렀다(Boot 의 관대한 변환기). auth 는 `AccountListControllerTest` 를 돌렸고 `바인딩_실패` 가운데 `sort=LATEST`·`role=admin` 이 빨갰다. board 는 `sort=LATEST`·`searchType=title`·`category=notice` 가 200 이 됐는데 있던 전체 스위트(862건)가 녹색이었다 — B-34 를 세운 까닭이다. 그 변환기는 대소문자 말고 `_`·`-` 도 무시했다(`TITLE-CONTENT`·`TitleContent` 가 통과). 본문의 `notice` 는 그 변이에서도 `C001` 이었다
+- **`JwtAuthenticationTest` 의 matcher**(board 사본) — `POST /api/v1/posts` 의 규칙을 `denyAll()` 로 닫은 변이에서 유효 토큰의 「401 이 아니다」 줄은 응답이 403 `A004` 라 녹색이었고 그 클래스가 모두 녹색이었다. 토큰 없는 같은 요청은 401 `A001` 그대로였다. 닫힘은 `PostControllerTest` 의 작성 테스트들이 잡았다(22건)
+- **화면**(읽은 것, sp-frontend `7f75f29`) — 열거는 표의 글자로 된 타입(`features/board/types.ts`·`features/auth/api.ts`)과 그것으로 만든 선택지에서만 오고, `deleted` 는 불리언을 axios 가 `true`·`false` 로 싣는다. 목록 상태를 URL 에 두지 않는다 — 목록 화면은 `useSearchParams`·`location.search` 를 쓰지 않는다. 쿼리·경로로 보내는 값 가운데 URL 에서 읽는 것은 경로의 id 뿐이다(`useParams` — 메일 링크의 토큰은 `#token=` 에서 읽어 본문으로 보낸다). 그 id 는 숫자로 좁히지 않고 그대로 보낸다(`PathId`) — 주소창의 `/posts/0x1` 은 `GET /api/v1/posts/0x1` 이 되고 판정은 서버의 정수 변환이 한다
+- **브라우저**(읽은 것) — Fetch 표준(WHATWG, 2026-11-30 판)의 §2.2.2 CORS-safelisted request-header(이름은 `accept`·`accept-language`·`content-language`·`content-type`·`range` 뿐이다)와 §4.1 main fetch 의 12 단계·§4.4 HTTP fetch 의 4.1 단계(CORS-unsafe request-header names 가 비지 않으면 CORS-preflight fetch). MDN 의 CORS 안내는 「Simple requests」 의 헤더 목록과 「triggers a preflight due to the presence of the Authorization header」 를 적고, simple request 라는 이름은 Fetch 표준이 쓰지 않는다고 적는다
+
+**버린 안**
+- **열거를 대소문자 무시로 넓히기** — 화면이 얻는 것이 없다. Boot 의 변환기를 달면 위처럼 기호도 무시하고 다른 변환기가 함께 들어오며, 직접 쓰면 auth·board 에 복제한다([../adr/0007](../adr/0007-shared-code-policy.md)). AU-20 이 끝낸 테스트 두 줄이 뒤집힌다. 본문의 enum 은 그대로 가려 쿼리와 본문이 갈린다
+- **참·거짓을 `true`·`false` 로 좁히기** — `deleted` 하나를 위해 auth 의 MVC 변환을 바꾸는 코드와 테스트가 들고 얻는 것이 없다. 정수의 16진·공백까지 좁히면 더 커진다
+- **정본에만 적기** — board 에서 그 문장을 지키는 테스트가 없다(위 변이). 위 D-42 가 같은 까닭으로 버린 안이다
+
+**고친 것**
+- [../api-contract.md](../api-contract.md) — §1.1 을 새로 두었다. §2.5 의 오류 표의 한 줄, 「값의 대소문자는 정하지 않았다」 줄(앞 판 표기), `email` 검색의 대소문자 문장. §3.2·§4.1 에 §1.1 을 가리키는 문장
+- [phase2-board.md](phase2-board.md) — B-34, §1
+- [phase2-auth-member.md](phase2-auth-member.md) — §5.3 의 대소문자 줄을 닫고 남은 관찰 두 줄을 더했다. AU-33 의 검증표 둘째 줄의 용어
+- [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1
+- [../docs/checklist.md](../docs/checklist.md)의 `D-43` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리** — 위 D-26 절의 C14 와 그 「대소문자 규칙이 없다」, 위 D-42 절이 토큰을 실은 요청을 「단순 요청」 이라 적은 자리(「지금 동작」·「고정하는 테스트와 변이」·「리뷰 1라운드 뒤에 고친 것」)는 그날의 기록이다. [../conventions.md §6.1](../conventions.md)의 `C002` 행은 대소문자를 말하지 않아 그대로다. [../requirements/board.md](../requirements/board.md)의 「잘못된 `category` 의 코드는 들어온 자리에 따라 갈린다」 는 지금 규칙과 맞다. sp-board `PostSortType` 의 javadoc 이 측정값으로 적은 대소문자 구분과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 「단순 요청이 아니게 되고 preflight 가 앞선다」 도 맞다.
+
+**다루지 않는다** — 요청 본문의 열거 값의 대소문자(Jackson 이 가린다 — 위에서 쟀다. 정본은 본문의 잘못된 값을 400 `C001` 로만 적는다), 같은 이름을 되풀이한 쿼리(예: `sort=latest&sort=LATEST`), 실서버 측정, 문자열 값의 대소문자 측정(운영 콜레이션이 정한다).
+
+**완료 기준**
+- [ ] 값의 꼴의 규칙과 까닭은 [../api-contract.md §1.1](../api-contract.md)이 갖고 §2.5·§3.2·§4.1 과 계획은 그 절을 가리킨다 — 그 자리의 짧은 요약은 §1.1 과 어긋나지 않는다
+- [ ] 정본에 쿼리 값의 대소문자를 정하지 않은 것으로 읽히는 현재형이 없다 — 앞 판의 문장은 표지와 함께 남긴다
+- [ ] B-34 의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] board 계획의 §1 과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표
+- [ ] 읽은 것과 잰 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 사본·`javap` 을 그 커밋을 클론한 사본에서 다시 한다 | 같다 |
+| Fetch 표준·MDN 의 인용을 원문과 대조한다 | 원문에 있다 |
+| B-34 와 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 남은 관찰이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「대소문자」·「정하지 않았다」·`LATEST`·「단순 요청」 으로 훑는다 | 쿼리 값의 대소문자를 정하지 않은 것으로, `Authorization` 을 실은 요청을 단순 요청으로 읽히게 하는 현재형이 없다. 걸린 것은 앞 판의 인용, 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-07 이다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-07 — 독립 리뷰 1라운드는 CHANGES_REQUESTED, major 2·minor 2·nit 2 다. 리뷰가 세 사본에서 다시 잰 값은 위 「읽은 것과 잰 것」 과 같았다)
+- **경로의 id**(major) — [../api-contract.md §1.1](../api-contract.md)의 블록인용이 화면은 표의 꼴만 보낸다고 적었는데, 화면은 경로의 id 를 좁히지 않고 보낸다. 블록인용을 쿼리 값으로 좁히고 경로의 id 는 서버의 정수 변환이 판정한다고 적었다. 위 「읽은 것과 잰 것」 의 화면 줄도 쿼리·경로로 보내는 값으로 좁혔다 — 메일 링크의 토큰은 `#token=` 에서 읽는다
+- **그림**(major) — [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 그림에 B-34 줄을 더했다. 표에만 있었다
+- **B-34 의 `keyword` 까닭**(minor) — 앞 판은 짝 규칙의 `C001` 이 앞서지 않게 한다고 적었다. 지금은 변환이 먼저 실패해 `C002` 다(리뷰가 쟀다). `keyword` 가 일하는 곳은 값을 받아 주는 변이다
+- **요약의 범위**(minor) — 계획의 요약 두 자리가 표의 글자와 다르면 `C002` 라고 적었다. 앞뒤 공백만 다른 열거 값은 지금 받으므로 대소문자만 달라도 `C002` 라고 좁혔고, 빈 값·앞뒤 공백의 범위를 §1.1 의 말로 맞췄다
+- **nit** — Fetch 의 단순 요청이라고 적은 세 자리를 CORS-safelisted 헤더만 실은 요청(MDN 의 simple request)으로 고쳤다 — Fetch 표준은 그 이름을 쓰지 않는다. B-34 의 「무엇을 고정하나」 에 이 저장소가 MVC 의 변환에 다는 것을 더하고, 타입마다 한 줄을 둔 까닭에 리뷰가 잰 `Converter<String, SearchType>` 빈 변이를 적었다
+- 판은 올리지 않았다 — 같은 항목이다
+
+**리뷰 2라운드**(2026-12-07) — APPROVED, 지적 0. 리뷰가 덧붙인 선택 하나를 오케스트레이터가 커밋 전에 반영했다 — [../api-contract.md §1.1](../api-contract.md) 블록인용의 「화면은 쿼리 값을 표의 꼴로만 보낸다」 를 열거·참거짓·정수의 쿼리 값으로 좁혔다(`keyword`·`email` 은 자유 입력이다).
 
 ---
 ## 7. 다음 단계
