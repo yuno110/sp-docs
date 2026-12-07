@@ -2,7 +2,7 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v19
+version: v20
 updated: 2026-12-07
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
@@ -233,6 +233,8 @@ related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../do
 | conventions §6.1 의 그 밖의 multipart 예외 | 400 `C001`, `fieldErrors` 빈 배열, ERROR 로그가 아니다 |
 | 처리하지 않은 예외 | 500 `C005`, ERROR 로그 — 위 줄과 함께 양쪽을 단언한다(conventions §6.1) |
 | CORS 설정값 | 노출 헤더에 `Retry-After` 가 있다 |
+
+> **2026-12-07 `D-44` 가 무인증 경로에 실린 토큰의 응답을 정본에 적었다**([../api-contract.md §8.5](../api-contract.md)의 「무인증 경로에 실린 토큰」). 필터가 거부하는 토큰은 인증 경로와 같은 401 이고, auth 의 무인증 경로에서 claim 계약 위반 토큰의 응답은 약속하지 않는다 — 이 항목이 단언한 줄과 단언하지 않은 줄이 그 경계와 같다. 위 기준의 「그것을 쓰지 않는 무인증 경로에서의 결과를 정본이 정하지 않았다」 와 「auth·member 의 무인증 경로에 대해 정한 정본 문장이 없다」 는 그날의 정본을 말하고, §8.5 의 표를 경로를 가리지 않는 표로 읽은 것도 그렇다 — 표는 이제 인증이 필요한 경로의 응답이고 무인증 경로는 그 절이 따로 적는다. **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ---
 
@@ -1616,6 +1618,8 @@ logback-spring.xml
 | conventions §6.1 의 그 밖의 multipart 예외 | 400 `C001`, `fieldErrors` 빈 배열, ERROR 로그가 아니다 |
 | CORS 설정값 | 노출 헤더에 `Retry-After` 가 있다 |
 
+> **2026-12-07 `D-44` 가 무인증 경로에 실린 토큰의 응답을 정본에 적었다** — 위 AU-13 의 블록인용과 같다. member 는 claim 계약 위반 토큰도 디코더에서 거부해 Bearer 필터가 도는 어느 경로에서든 401 `A002` 이고(`/internal/**` 체인에는 그 필터가 없다), 정본은 member 의 무인증 경로에서 그 응답을 약속하지 않는다([../api-contract.md §8.5](../api-contract.md)). **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
+
 ---
 
 ### M-15 요청 수 제한 — member [기능]
@@ -2070,7 +2074,7 @@ logback-spring.xml
 | `C009` + `Retry-After` | 중복 확인·가입·재설정·재발송·로그인 — 헤더의 초를 읽어 안내한다 | AU-19, M-15 |
 
 - **코드 사전** — 이 계획의 코드에 문장이 있어야 한다. 코드 사전 테스트는 정본의 변경을 스스로 잡지 못하므로 옮긴 목록과 사전을 함께 고친다([phase2.md §5.3](phase2.md) 「에러 문장」)
-- **무인증 경로의 토큰** — 무인증 경로에 만료·잘못된 토큰을 실으면 401 일 것으로 본다(프레임워크 동작의 코드 읽기). AU-13·M-14 의 테스트가 확인한다. 그대로라면 화면이 인증·재설정·재발송·로그인 요청에 저장된 Access Token 을 실을 때 만료된 토큰을 가진 사용자가 그 요청에서 401 을 받는다 — 싣는지 화면 항목이 확인한다
+- **무인증 경로의 토큰** — 실린 `Bearer` 토큰은 무인증 경로에서도 검증되어 필터가 거부하면 인증 경로와 같은 401 이다 — 2026-12-07 `D-44` 가 [../api-contract.md §8.5](../api-contract.md)에 적었고 AU-13·M-14 의 테스트가 묶는다. 로그인·재발급과 §2.4 의 요청에는 Access Token 을 싣지 않는다([../api-contract.md §2.1](../api-contract.md)·§2.4) — 화면은 로그인과 §2.4 의 요청을 2026-11-13 F-08 과 2026-11-16 F-09 가 그렇게 정했고, 재발급은 그 전부터 싣지 않는다(sp-frontend `CLAUDE.md` 「경계」). 그 밖의 무인증 요청의 토큰은 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 줄이 갖는다. 앞 판은 이렇게 적었다 — 무인증 경로에 만료·잘못된 토큰을 실으면 401 일 것으로 본다(프레임워크 동작의 코드 읽기). AU-13·M-14 의 테스트가 확인한다. 그대로라면 화면이 인증·재설정·재발송·로그인 요청에 저장된 Access Token 을 실을 때 만료된 토큰을 가진 사용자가 그 요청에서 401 을 받는다 — 싣는지 화면 항목이 확인한다
 
 **엔드포인트**
 
@@ -2094,7 +2098,7 @@ logback-spring.xml
 
 이 계획을 쓰며 본 정본의 공백과 결함이다. **이 계획은 정본을 고치지 않는다** — 아래 항목은 지금의 정본대로 하고, 정하거나 고치는 것은 정본 개정이다.
 
-- **auth·member 의 무인증 경로에 잘못된 토큰이 올 때의 응답.** 정본은 board 상세 조회에 대해서만 적는다([../requirements/board.md §9.1](../requirements/board.md)). AU-13·M-14 는 관측한 응답을 테스트로 묶을 뿐 정하지 않는다. claim 계약 위반 토큰(예: 열거 밖 `role`)이 무인증 경로로 올 때도 같다
+- **auth·member 의 무인증 경로에 잘못된 토큰이 올 때의 응답 — 정본이 정했다**(2026-12-07 `D-44`). 오케스트레이터가 그날(사용자가 맡겼다) 동작을 바꾸지 않고 지금 응답을 정본에 적기로 정했다 — 필터가 거부하는 토큰은 무인증 경로에서도 인증 경로와 같은 401 이고 핸들러에 닿지 않으며, `Authorization` 이 없으면 토큰 없이 진행한다. auth·member 의 무인증 경로에 claim 계약 위반 토큰이 올 때의 응답은 약속하지 않는다 — board 의 상세 조회는 약속이다(401 `A002`, [../api-contract.md §8.5](../api-contract.md)). 앞의 약속은 AU-13·M-14 와 [phase2-board.md](phase2-board.md)의 B-16 의 테스트가 대표 경로로 묶어 이 계획에 새 항목이 없다. 앞 판은 이렇게 적었다 — 정본은 board 상세 조회에 대해서만 적는다([../requirements/board.md §9.1](../requirements/board.md)). AU-13·M-14 는 관측한 응답을 테스트로 묶을 뿐 정하지 않는다. claim 계약 위반 토큰(예: 열거 밖 `role`)이 무인증 경로로 올 때도 같다
 - **요청 수 제한 설정의 기동 가드.** [../tech-stack.md §4.6](../tech-stack.md)은 그 값들을 정본 값으로 분류해 가드를 요구하지 않는다. AU-19·M-15 의 가드는 AGENTS.md 불변식 9 를 근거로 이 계획이 정했다
 - **메일 헬스 지표.** 정본이 정하지 않았다. AU-14 의 끄기는 [../nfr.md §2](../nfr.md)를 근거로 이 계획이 정했다
 - **auth·member 가 잡는 UNIQUE 충돌에도 Hibernate 가 중복 값을 실은 ERROR 를 남겼다 — `D-25` 의 규칙 밖이었다**(2026-11-25 I-15 의 기준선, sp-board `ea21555`). **2026-11-24 `D-31` 이 정했고 2026-11-25 AU-25·M-17 이 고쳤다** — 사용자가 2026-11-24 에 세 제약(`uk_account_email`·`uk_member_nickname`·`uk_member_account_id`)을 [../conventions.md §8.1](../conventions.md)의 규칙에 넣기로 정했다 — 409 로 응답하는 충돌도 넣는다. 가입의 잡는 코드를 그 충돌로 좁히는 것은 같은 날 오케스트레이터가 정했다(AU-25). 코드는 2026-11-25 의 sp-auth `c1c53cc`·sp-member `c1d6fd6` 이고, 같은 날 I-15 가 실 MySQL 에서 필터 전후를 쟀다 — 결과는 [../conventions.md §8.1](../conventions.md)의 「무엇이 남나」 다. 2026-11-26 `D-32` 앞의 판은 「코드가 잡는 UNIQUE 충돌이 남기는 Hibernate ERROR — AU-25·M-17 이 받는다」 로 시작해 「재측정은 I-15 다」 를 적었다. `D-31` 앞의 판은 이렇게 적었다 — 2026-11-20 `D-25` 는 board 의 정상 경합 충돌만 정했다([../conventions.md §8.1](../conventions.md)). auth·member 도 `DataIntegrityViolationException` 을 잡아 응답을 정한다(2026-11-20 코드 읽기). 같은 로거를 지나므로 충돌마다 ERROR 와 중복 값(이메일·이메일 키·닉네임 등)을 남길 것으로 보지만 재지 않았다. **둘로 갈린다** — 가입의 `uk_account_email`(409 `AU002`)과 닉네임 변경·프로필 등록의 `uk_member_nickname`(409 `M003`)은 클라이언트 오류로 응답하므로 「정상 결과」 로 볼지부터 정한다. 프로필 등록의 `uk_member_account_id`(되읽어 200 또는 `M006`·`M007`)는 board 와 같은 정상 결과지만 사용자 결정의 범위가 board 였다. 넓히려면 정본 개정이 그 제약을 §8.1 의 목록에 넣고 서비스마다 항목을 세운다. 로그인 실패 카운터의 `uk_login_attempt_email_key` 는 이 줄에서 빠졌다 — 2026-11-20 I-08 에서 UNIQUE 충돌은 없었고 교착이 났으며(아래 줄), 2026-11-23 `D-27` 뒤에는 세는 문장이 그 충돌을 내지 않는다([../conventions.md §8.1](../conventions.md)). 앞 판은 그것을 「다시 한다」 로 이 줄에 적었다
@@ -2110,5 +2114,7 @@ logback-spring.xml
 - **CORS 처리가 거부한 요청의 403 — 정본이 받아들인 예외로 적었고 AU-33·M-24 가 테스트로 고정한다**(2026-12-06 `D-42`). 오케스트레이터가 그날(사용자가 맡겼다) 응답을 바꾸지 않기로 정했다 — 대상·응답·까닭은 [../security.md §1.1](../security.md)이 갖는다. board 는 [phase2-board.md](phase2-board.md)의 B-33 이 받는다 — board 도 같은 응답이라는 것은 D-42 의 MockMvc 측정이고 실서버는 재지 않았다. 앞 판은 이렇게 적었다 — 허용하지 않은 오리진의 403 이 계약 모양이 아니다(2026-11-20 `D-26`, 근거 I-10). 평문 `Invalid CORS request`, `Content-Type` 없음. JSON 으로 바꾸려면 CORS 처리의 거부 응답을 서비스가 쓰게 해야 한다. auth·member 에서 쟀고 board 는 재지 않았다
 - **쿼리 값의 대소문자 — 정본이 정했고 board 는 B-34 가 테스트로 고정한다**(2026-12-07 `D-43`). 오케스트레이터가 그날(사용자가 맡겼다) 동작을 바꾸지 않고 지금 규칙을 정본에 적기로 정했다 — 열거 값은 표의 글자와 대소문자까지 같아야 하고(대소문자만 달라도 400 `C002`), 참·거짓·정수의 다른 꼴과 열거·참거짓·정수의 빈 값·앞뒤 공백은 약속하지 않는다([../api-contract.md §1.1](../api-contract.md)). auth 는 AU-20 의 `AccountListControllerTest` 가 `sort=LATEST`·`role=admin` 의 `C002` 를 이미 본다(sp-auth `3002ad4`). member 에는 열거 쿼리 파라미터가 없다. 그래서 이 계획에는 새 항목이 없다 — board 는 [phase2-board.md](phase2-board.md)의 B-34 다. 앞 판은 이렇게 적었다 — 쿼리 값의 대소문자 규칙이 없다(2026-11-20 `D-26`, 근거 I-10). auth 계정 목록에서 `deleted=TRUE` 는 200, `role=admin`·`sort=LATEST` 는 400 `C002` 였다([../api-contract.md §2.5](../api-contract.md)). board 의 열거 파라미터도 같은 질문을 갖는다. 정하면 변환 쪽 코드가 바뀐다
 - **관리자 계정 목록의 검색에 비ASCII 조각을 고정하는 테스트가 없다**(2026-12-06 `D-42` 가 남긴 관찰, AU-20 의 빈자리). `AccountQueryRepositoryTest`·`AccountListControllerTest` 의 `email` 값이 모두 ASCII 다(sp-auth `dcc5e7a` 읽기). 가입이 ASCII 만 받기 전에 만든 비ASCII 주소의 계정은 남을 수 있고, 검색은 조각의 글자를 거르지 않는다(100자만 — [../requirements/member.md §2.0](../requirements/member.md)). 테스트의 H2 와 운영의 MySQL 이 그 부분 일치를 같게 가르는지 재지 않아, 무엇을 고정할지부터 정해야 한다
-- **auth·member 의 CORS 테스트 javadoc 이 틀린 토큰을 실은 요청을 단순 요청이라 적는다**(2026-12-07 `D-43` 이 남긴 관찰). `Authorization` 을 실은 교차 출처 요청은 CORS-safelisted 헤더만 실은 요청(MDN 의 simple request)이 아니다 — 브라우저는 그 앞에 preflight 를 보낸다([phase1.md](phase1.md)의 D-43). sp-auth `06ecb57` 의 `SecurityConfigTest.java:379`, sp-member `0798039` 의 `SecurityConfigTest.java:536` 이다. 그 파일을 다음에 고치는 항목이 AU-33 의 검증표 둘째 줄의 말(preflight 없이 보낸 실제 요청)로 고친다 — 그것만으로 항목을 세우지 않는다. board 의 같은 문장은 [phase2-board.md](phase2-board.md)의 B-34 가 고친다
+- **auth·member 의 CORS 테스트 javadoc 이 틀린 토큰을 실은 요청을 단순 요청이라 적는다**(2026-12-07 `D-43` 이 남긴 관찰). `Authorization` 을 실은 교차 출처 요청은 CORS-safelisted 헤더만 실은 요청(MDN 의 simple request)이 아니다 — 브라우저는 그 앞에 preflight 를 보낸다([phase1.md](phase1.md)의 D-43). sp-auth `06ecb57` 의 `SecurityConfigTest.java:379`, sp-member `0798039` 의 `SecurityConfigTest.java:536` 이다. 그 파일을 다음에 고치는 항목이 AU-33 의 검증표 둘째 줄의 말(preflight 없이 보낸 실제 요청)로 고친다 — 그것만으로 항목을 세우지 않는다. board 의 같은 문장은 [phase2-board.md](phase2-board.md)의 B-34 가 고친다. 같은 두 파일의 AU-13·M-14 테스트 javadoc 은 무인증 경로의 claim 계약 위반 응답을 「같은 계획 §5.3 이 정본 개정으로 넘겼다」 고 적는다(sp-auth `06ecb57` 의 `SecurityConfigTest.java:172`~`:175`, sp-member `0798039` 의 `SecurityConfigTest.java:410`~`:413`) — 2026-12-07 `D-44` 가 그 응답을 약속하지 않는다고 정했다([../api-contract.md §8.5](../api-contract.md)). 거짓은 아니지만 같은 항목이 그 절을 가리키게 고친다(`D-44` 가 남긴 관찰)
 - **sp-member `CLAUDE.md` 의 「작업 시작」 이 [1차 후] 항목을 빠뜨린다**(2026-12-07 `D-43` 이 남긴 관찰). 「`sp-docs/plan/phase1.md` **§5**」 에서 읽으라고 적는데(sp-member `0798039` 의 `CLAUDE.md:29`) M-12·M-13 은 [phase1.md](phase1.md)의 §6 에 있다. 다음 member 항목이 고친다 — 그것만으로 항목을 세우지 않는다. board 의 같은 자리(`I-01`~`I-05` 의 [integration.md](integration.md)가 빠졌다)는 B-34 가 고친다
+- **401 응답에 `WWW-Authenticate` 가 없다**(2026-12-07 `D-44` 가 남긴 관찰). 세 서비스의 사본에서 필터·인자 해석·핸들러가 낸 401 모두에 그 헤더가 없었다 — 인증 경로와 무인증 경로를 함께 쟀다([phase1.md](phase1.md)의 D-44). 필터의 응답을 쓰는 `SecurityErrorResponder` 를 비롯해 세 서비스의 main 코드가 그 헤더를 정하지 않는다(코드 읽기). RFC 9110 §15.5.2 는 「The server generating a 401 response MUST send a WWW-Authenticate header field」 라고 적고, RFC 6750 §3 은 요청이 자격증명을 싣지 않았거나 접근을 여는 토큰을 싣지 않았을 때 「the resource server MUST include the HTTP "WWW-Authenticate" response header field」 라고 적는다. 정본은 그 헤더를 말하지 않는다. 싣는다면 무엇을 싣는지(RFC 6750 의 `error` 속성 등)와 화면이 그것을 읽는지부터 정한다
+- **`iss` 가 계약값이 아닌 토큰을 auth·board 는 받는다**(2026-12-07 `D-44` 가 남긴 관찰). 서명이 맞고 만료 전인데 `iss` 만 다른 토큰을 member 는 Bearer 필터가 도는 어느 경로에서든(`/internal/**` 체인에는 그 필터가 없다) 401 `A002` 로 거부했고, auth·board 는 인증 경로에서도 유효한 토큰처럼 처리했다 — 세 서비스의 사본에서 쟀다([phase1.md](phase1.md)의 D-44). `iss` 를 보는 것은 member 의 디코더 검사(`ClaimContractValidator`)다 — auth·board 의 검사(디코더의 기본 검증기와 `@CurrentAccount`·`@CurrentMember`·`@OptionalCurrentMember` 의 인자 해석)는 `iss` 를 보지 않는다(코드 읽기). [../api-contract.md §6](../api-contract.md)은 `iss` 의 값을 `auth-service` 로 적지만, 소비자에게 요구하는 검사로 적은 것은 `role` 의 열거다. [../tech-stack.md §2.1](../tech-stack.md)은 스타터가 「`sub`·`role`·`iss` 가 계약대로인지는 보지 않는다」 고 적고 이어 「세 서비스가 서로 다른 층에서 집행한다」 고 적어, 세 서비스가 모두 `iss` 를 집행하는 것으로 읽힌다 — 같은 절의 집행 지점 표는 auth·board 의 행에 `iss` 를 적지 않는다. 그런 토큰은 서명 키를 가진 auth 만 만들 수 있다. 셋을 맞출지부터 정한다

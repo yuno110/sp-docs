@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v96
+version: v97
 updated: 2026-12-07
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -4833,6 +4833,87 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - 판은 올리지 않았다 — 같은 항목이다
 
 **리뷰 2라운드**(2026-12-07) — APPROVED, 지적 0. 리뷰가 덧붙인 선택 하나를 오케스트레이터가 커밋 전에 반영했다 — [../api-contract.md §1.1](../api-contract.md) 블록인용의 「화면은 쿼리 값을 표의 꼴로만 보낸다」 를 열거·참거짓·정수의 쿼리 값으로 좁혔다(`keyword`·`email` 은 자유 입력이다).
+
+### D-44 무인증 경로에 실린 토큰의 응답을 정본에 적는다 — 필터가 거부하면 인증 경로와 같은 401 이다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-auth-member.md §5.3](phase2-auth-member.md)의 「auth·member 의 무인증 경로에 잘못된 토큰이 올 때의 응답」 줄이다. 코드 항목을 세우지 않는다 |
+| 참조 | [../api-contract.md §8.5](../api-contract.md)·§2.1·§2.4·§4.8·§6, [../requirements/board.md §9.1](../requirements/board.md), [../tech-stack.md §2.1](../tech-stack.md), [../security.md §3](../security.md), [../process/review-policy.md §8.1](../process/review-policy.md), D-42·D-43 |
+
+**오케스트레이터가 2026-12-07 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 동작을 바꾸지 않고 지금 응답을 정본에 적는다. 테스트를 새로 만들지 않으므로 코드 항목이 없다. **후보의 범위는 auth·member 의 무인증 경로다.** [../api-contract.md §8.5](../api-contract.md)의 문단은 board 의 무인증 경로도 함께 적는다 — 상세 조회는 [../requirements/board.md §9.1](../requirements/board.md)·[../api-contract.md §4.8](../api-contract.md)이 정한 약속을 그대로 옮겼고, 목록·댓글 목록·첨부 내려받기는 같은 필터의 같은 판정이다.
+
+**무엇이 문제였나.** 무인증 경로에 잘못된 토큰이 올 때의 응답을 정본은 board 의 상세 조회에서만 정했다([../requirements/board.md §9.1](../requirements/board.md)). auth·member 는 AU-13·M-14 가 관측한 응답을 테스트로 묶었을 뿐이고, claim 계약 위반 토큰은 단언하지 않고 정본 개정으로 넘겼다. 계획은 [../api-contract.md §8.5](../api-contract.md)의 표를 경로를 가리지 않는 표로 읽었는데, 무인증 경로에서는 그 표의 「헤더 없음」 줄과 다른 스킴(`Basic …`), 「그 밖의 claim 검증 실패」 줄이 맞지 않았다(아래 「읽은 것과 잰 것」). [../api-contract.md §6](../api-contract.md)의 「아니면 401 `A002`로 거부한다」 도 auth·board 의 무인증 경로에서는 맞지 않았다.
+
+**정한 것** — 규칙과 까닭은 [../api-contract.md §8.5](../api-contract.md)의 「무인증 경로에 실린 토큰」 이 갖는다
+- **필터가 거부하는 토큰은 무인증 경로에서도 인증 경로와 같은 401 이다** — 표의 `b64token` 문법 위반·JWT 가 아닌 값·서명 불일치·`exp` 경과다. 핸들러에 닿지 않고 익명으로 낮추지 않는다. `Authorization` 헤더가 없으면 토큰 없이 진행한다. 표는 인증이 필요한 경로의 응답으로 한정했다
+- **약속하지 않는다** — 값 없는 `Bearer` 와 다른 스킴(프레임워크의 토큰 해석기가 가른다), 그리고 board 의 상세 조회 밖의 claim 계약 위반 토큰(만료와 겹친 것도 — 집행 지점이 가른다, [../tech-stack.md §2.1](../tech-stack.md)). 지금 값은 사실로 적었다. 계약 위반 토큰은 서명 키를 가진 auth 만 만들 수 있다. **board 의 상세 조회는 약속이다** — claim 계약 위반은 401 `A002` 이고 만료와 겹치면 표의 겹침 행이다([../requirements/board.md §9.1](../requirements/board.md)·[../api-contract.md §4.8](../api-contract.md)). [../api-contract.md §6](../api-contract.md)의 소비자 검사 줄에 이 한정을 더했다
+- **로그인·재발급과 §2.4 의 요청에는 Access Token 을 싣지 않는다**([../api-contract.md §2.1](../api-contract.md)·§2.4) — 재발급에 만료된 토큰을 실으면 필터가 401 `A003` 으로 끊어 Refresh Token 의 만료와 같은 코드가 된다. sp-frontend 가 재발급 함수의 주석에 스스로 찾아 적은 것이다(`7f75f29` 의 `src/features/auth/api.ts`)
+- **그 밖의 무인증 요청에 토큰을 싣는지는 정하지 않는다** — 화면의 결정이다. 지금 화면이 싣는 요청은 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 줄에 적었다
+- **테스트를 새로 만들지 않는다**([../AGENTS.md](../AGENTS.md) 불변식 11) — 약속한 꼴은 AU-13·M-14 가 auth·member 의 대표 경로에서 넷 모두를, B-16 이 board 의 상세 조회에서 서명 변조·만료를 묶는다. 상세 조회의 claim 계약 위반 401 `A002` 는 B-16 이 선택적 리졸버에서, B-21 이 상세 조회에서 묶는다(아래 「읽은 것과 잰 것」 의 테스트 줄). 넷은 경로를 가리지 않는 같은 필터의 판정이라 묶이지 않은 경로와 board 의 나머지 둘을 더하지 않는다. 약속하지 않는 꼴 — 값 없는 `Bearer`·다른 스킴, board 의 상세 조회 밖의 claim 계약 위반 — 에는 테스트를 두지 않는다. 위 D-42·D-43 이 정본이 약속한 경계 응답에만 테스트를 둔 것과 같은 판단이다
+- **측정 항목을 세우지 않는다** — 실서버에서는 재지 않았다. 거부는 Spring Security 의 필터가 하고 MockMvc 도 그 필터를 거친다
+
+**넣지 않은 작은 것** — 다음에 그 파일을 고치는 항목의 몫이다. AU-13·M-14 의 테스트 javadoc 이 claim 계약 위반 응답을 「같은 계획 §5.3 이 정본 개정으로 넘겼다」 고 적은 것은 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 남은 관찰(같은 파일의 「단순 요청」 줄)에 덧붙였다. 그 절의 다른 둘(sp-member `CLAUDE.md` 의 「작업 시작」, auth·member CORS 테스트의 「단순 요청」)은 그대로 남는다. sp-board `JwtAuthenticationTest` 의 `유효_토큰으로_글_작성_경로를_통과한다` 는 이름이 단언보다 세다(B-34 의 리뷰가 남긴 관찰) — 표시 이름은 「401 이 아니다」 이고, 위 D-43 이 잰 변이(그 경로의 규칙을 닫았다)에서 녹색이었다. [phase2-board.md §4.3](phase2-board.md)에 그 파일을 다음에 고치는 항목의 몫으로 적었다
+
+**읽은 것과 잰 것**(2026-12-07 — 세 저장소를 클론한 사본과 MockMvc 다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다)
+- **지금 동작**(sp-auth `06ecb57`·sp-member `0798039`·sp-board `8995120`, Spring Boot 3.5.16·Spring Security 6.5.11) — 세 서비스의 외부 인증 체인이 `permitAll` 로 연 경로 전부(업무 경로와 swagger·api-docs·health)에 아래 토큰을 싣고, 같은 토큰을 인증 경로(`GET /api/v1/accounts/me`·`/members/me`·`/posts/me`)에도 실어 견줬다
+  - 값 없는 `Bearer`·`b64token` 문법 위반·JWT 아님·서명 없는 JWT(`alg: none`)·서명 변조·다른 키의 서명·만료·만료와 `role` 열거 밖의 겹침 — 모든 무인증 경로가 401 이었고, 상태와 본문이 같은 토큰의 인증 경로 응답과 바이트로 같았다. 핸들러를 고르지 않았다(`MvcResult.getHandler()` 가 비었다). 겹침은 auth·board 가 `A003`, member 가 `A002` 였다
+  - 헤더 없음·`Basic` — 핸들러가 돌았다
+  - `role` 열거 밖·없음, `sub` 없음·숫자 아님 — member 는 잰 무인증 경로가 모두 필터의 401 `A002` 였다(`/internal/**` 는 아래 줄). auth 는 모든 무인증 경로가 핸들러까지 갔다 — 로그인은 실패를 셌다(같은 이메일로 거듭 보내 다섯째로 센 실패부터 `AU005` 였고, 필터가 끊은 요청은 세지 않았다). board 는 상세 조회가 인자 해석의 401 `A002` 였고(핸들러를 고른 뒤 해석된 예외가 `BusinessException` 이다), 목록·댓글 목록·첨부 내려받기는 핸들러까지 갔다
+  - `iss` 만 다른 토큰 — member 는 401 `A002`, auth·board 는 인증 경로에서도 유효한 토큰처럼 처리했다
+  - 재발급에 만료된 토큰을 실으면 필터의 401 `A003` 이었다 — 핸들러를 고르지 않았다
+  - `WWW-Authenticate` 는 잰 응답 어디에도 없었다(인증 경로의 401 도)
+  - member 의 `/internal/**` 체인(Bearer 필터가 없다)은 맞는 키를 실은 요청이 어느 토큰에도 200 이었다
+- **프레임워크**(`javap`, Spring Security 6.5.11) — `BearerTokenAuthenticationFilter.doFilterInternal` 은 토큰 해석기가 예외를 던지면 진입점을 부르고 끝내고, 토큰이 없으면 체인을 잇고, 인증이 실패하면 실패 처리기를 부르고 끝낸다 — 인가 규칙을 보지 않는다. `DefaultBearerTokenResolver` 는 헤더가 `bearer` 로 시작하는지(대소문자 무시) 본 뒤 `^Bearer (?<token>[a-zA-Z0-9-._~+/]+=*)$` 에 맞춘다 — 값 없는 `Bearer` 는 맞지 않아 예외이고, 다른 스킴은 토큰이 없는 것이다. 무시하려면 `OAuth2ResourceServerConfigurer.bearerTokenResolver(…)` 에 경로를 아는 해석기를 달거나, resource server 를 달지 않은 체인을 `securityMatcher` 로 가른다 — member 의 `/internal/**` 가 뒤의 꼴이다
+- **지키는 테스트**(읽은 것) — AU-13(sp-auth `09b25b7`)의 `SecurityConfigTest` 가 이메일 중복 확인·로그인·인증 확인에 문법 위반·JWT 아님·서명 불일치·만료를 싣고 같은 토큰의 `GET /api/v1/accounts/me` 와 코드를 견준다. M-14(sp-member `7f0b309`)의 `SecurityConfigTest` 가 공개 프로필·닉네임 중복 확인에 같은 넷을 싣는다. B-16(sp-board `709e8c5`)의 `JwtAuthenticationTest` 가 상세 조회의 서명 변조·만료와 필터가 막았는지를, 같은 항목의 `OptionalCurrentMemberArgumentResolverTest` 가 선택적 리졸버의 claim 검사(401 `A002`)를 본다 — 상세 조회의 `role` 열거 밖·`sub` 누락은 B-21(`ee62aae`)의 `PostControllerTest` 가 본다. 세 서비스 모두 토큰 없는 무인증 경로가 401 이 아닌 것을 본다. 화면은 `src/lib/api/client.test.ts` 가 로그인·§2.4 의 요청과 재발급이 토큰을 싣지 않는 것을 본다
+- **화면**(읽은 것, sp-frontend `7f75f29`) — 로그인·재발급과 §2.4 의 요청은 `Authorization: null` 로 뗀다(`src/features/auth/api.ts`. 자동 재발급은 인터셉터가 없는 인스턴스다 — `src/lib/api/client.ts`). 그 밖의 요청은 인터셉터가 메모리의 Access Token 을 싣는다. 401 은 `A003` 만 재발급한 뒤 한 번 다시 보내고, 재발급이 거부되면 토큰을 비우고 원래 401 을 보인다 — 그 뒤 공개 조회는 토큰 없이 다시 묻는다. `A001`·`A002` 는 로그인 링크와 함께 보인다. 그래서 사용자가 계속 막히는 길은 없고, 잘못된 토큰(`A002`)이면 다시 로그인할 때까지 그 토큰을 싣는 요청이 실패한다
+- **RFC**(읽은 것, rfc-editor.org) — RFC 9110 §15.5.2 와 RFC 6750 §3 이 401 에 `WWW-Authenticate` 를 요구한다. 문구는 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 새 줄이 인용한다
+
+**버린 안**
+- **무인증 경로에서 거부되는 토큰을 무시하기** — 제시된 자격증명의 실패를 익명으로 낮춘다([../AGENTS.md](../AGENTS.md) 불변식 9, [../api-contract.md §4.8](../api-contract.md)이 상세 조회에서 거부한 모양). 서비스마다 경로를 아는 해석기나 체인과, `authorizeHttpRequests` 와 맞춰야 하는 둘째 경로 목록이 생기고, `/members/{accountId}`·`/posts/{id}` 의 패턴이 `/me` 도 잡는 순서 함정이 그 목록에도 생긴다. board 의 상세 조회는 검증을 남겨야 해 board 안에서도 갈린다. AU-13·M-14 의 단언이 뒤집히고, 화면의 `CLAUDE.md` 「경계」 가 적은 auth 의 응답이 거짓이 된다. 얻는 것은 만료된 토큰을 실은 공개 요청의 재발급 한 번과, 잘못된 토큰으로도 공개 화면이 남는 것이다
+- **claim 계약 검사를 auth·board 도 디코더로 옮겨 맞추기** — [../api-contract.md §8.5](../api-contract.md)의 겹침 행과 [../tech-stack.md §2.1](../tech-stack.md)의 집행 지점 표가 바뀌고 두 서비스의 코드와 테스트가 든다. 그 토큰은 auth 만 만들 수 있어 얻는 것이 없다
+
+**고친 것**
+- [../api-contract.md](../api-contract.md) — §8.5 의 표의 머리 문장과 「무인증 경로에 실린 토큰」, §2.1·§2.4 의 싣지 않는다는 문단, §6 의 소비자 검사 줄의 한정
+- [../requirements/board.md](../requirements/board.md) — §9.1 의 괄호(앞 판 표기)
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-13·M-14 끝의 블록인용, §5.2 의 토큰 줄, §5.3 의 줄을 닫았다. 남은 관찰의 「단순 요청」 줄에 javadoc 한 문장을, 끝에 새 후보 두 줄(`WWW-Authenticate`, `iss`)을 더했다
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.4 의 토큰 줄, §5 의 화면 동작 줄
+- [phase2-board.md](phase2-board.md) — §4.3 의 두 줄(새 후보 둘이 board 에도 걸린다는 것, `JwtAuthenticationTest` 의 메서드 이름)
+- [../docs/checklist.md](../docs/checklist.md)의 `D-44` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리** — [phase2-board.md](phase2-board.md)의 B-16 이 인용한 「`permitAll` 경로에 잘못된 토큰을 보내는 테스트」 는 [../requirements/board.md §9.1](../requirements/board.md)의 앞 판 표기에 남아 그대로 맞는다. [../tech-stack.md §2.1](../tech-stack.md)의 집행 지점 표와 [../api-contract.md §4.8](../api-contract.md)은 지금 동작과 맞다 — 같은 절의 「세 서비스가 서로 다른 층에서 집행한다」 가 `iss` 까지 덮는 것으로 읽히는 것은 `iss` 의 새 후보 줄에 적었다. [../security.md](../security.md)는 무인증 경로에 실린 토큰을 말하지 않는다 — §5.1 의 표는 판정의 자리만 적는다. sp-frontend 의 `CLAUDE.md` 「경계」 와 `src/features/auth/api.ts` 의 머리 주석이 적은 auth 의 응답은 이 항목의 규칙과 맞는다.
+
+**다루지 않는다** — 그 밖의 무인증 요청에 토큰을 싣는 화면 동작(위 「정한 것」), `WWW-Authenticate`·`iss` 의 두 관찰([phase2-auth-member.md §5.3](phase2-auth-member.md)의 새 후보), 실서버 측정.
+
+**완료 기준**
+- [ ] 무인증 경로에 실린 토큰의 규칙과 까닭은 [../api-contract.md §8.5](../api-contract.md)가 갖고 §2.1·§2.4·§6, [../requirements/board.md §9.1](../requirements/board.md), 계획은 그 절을 가리킨다
+- [ ] 정본·계획에 무인증 경로의 토큰 응답을 정하지 않은 것으로 읽히는 현재형이 없다 — 앞 판의 문장은 표지와 함께 남긴다. 화면이 그 밖의 무인증 요청에 싣는지는 정하지 않은 것으로 남는다
+- [ ] 약속한 꼴은 AU-13·M-14·B-16·B-21 의 테스트가 묶는 꼴과 같은 판정이고 — board 의 상세 조회의 claim 계약 위반 401 `A002` 가 그 안이다 — 약속하지 않는 꼴은 「약속하지 않는다」 로 묶었다
+- [ ] 읽은 것과 잰 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 사본·`javap` 을 그 커밋을 클론한 사본에서 다시 한다 | 같다 |
+| RFC 9110·RFC 6750 의 인용을 원문과 대조한다 | 원문에 있다 |
+| 이 항목과 고친 계획이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「무인증」·「잘못된 토큰」·「정하지 않」·`permitAll` 로 훑는다 | 무인증 경로의 토큰 응답을 정하지 않은 것으로 읽히게 하는 현재형이 없다. 걸린 것은 앞 판의 인용, 위 「고치지 않는 자리」, 화면이 그 밖의 무인증 요청에 싣는지다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-07 이다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-07 — 독립 리뷰 1라운드는 CHANGES_REQUESTED, blocker 1·minor 2·nit 2 다. 잰 사실·화면·RFC·형식은 리뷰가 맞다고 보았다)
+- **board 의 상세 조회는 약속이다**(blocker) — 앞 판은 claim 계약 위반 토큰의 무인증 응답을 모두 「약속하지 않는다」 아래에 두고 상세 조회의 401 `A002` 를 「지금은」 으로 적었다. 그 응답은 [../requirements/board.md §9.1](../requirements/board.md)·[../api-contract.md §4.8](../api-contract.md)·[../tech-stack.md §2.1](../tech-stack.md)이 약속하고 B-16·B-21 이 묶는다. [../api-contract.md §8.5](../api-contract.md)·§6 과 위 「정한 것」·완료 기준에서 상세 조회를 약속으로 옮겼고, 후보의 범위가 auth·member 였다는 것을 머리에 적었다
+- **[phase2-board.md §4.3](phase2-board.md)에 두 줄**(minor) — 새 후보 둘이 board 에도 걸린다는 것과 `JwtAuthenticationTest` 의 메서드 이름
+- **`iss` 후보 줄에 [../tech-stack.md §2.1](../tech-stack.md)의 문장**(minor) — 「세 서비스가 서로 다른 층에서 집행한다」 가 `iss` 까지 덮는 것으로 읽힌다. 위 「고치지 않는 자리」 의 그 절을 집행 지점 표로 좁혔다
+- **nit** — [../api-contract.md §2.4](../api-contract.md)의 「만료되거나 잘못된 토큰」 을 §2.1 처럼 거부되는 토큰으로 바꿨다(claim 계약 위반 토큰은 auth 의 그 경로에서 핸들러까지 간다). 「경로를 가리지 않고」·「어느 경로에서든」 을 좁혔다 — [../api-contract.md §8.5](../api-contract.md)는 그 절의 무인증 경로로, [phase2-auth-member.md](phase2-auth-member.md)의 M-14 블록인용과 `iss` 줄은 Bearer 필터가 도는 경로로. member 의 `/internal/**` 체인에는 그 필터가 없다
+- 판은 올리지 않았다 — 같은 항목이다. [phase2-board.md](phase2-board.md)만 새로 하나 올렸다
+
+**리뷰 2라운드**(2026-12-07) — APPROVED, minor 하나를 오케스트레이터가 커밋 전에 고쳤다 — [phase2-auth-member.md §5.3](phase2-auth-member.md)의 닫은 줄이 claim 계약 위반 토큰의 「약속하지 않는다」 를 범위 없이 적어 board 의 상세 조회까지 덮는 것으로 읽혔다. auth·member 의 무인증 경로로 좁히고 상세 조회는 약속이라고 덧붙였다. 같은 꼴의 AU-13 블록인용도 「auth 의 무인증 경로에서」 로 맞췄다.
 
 ---
 ## 7. 다음 단계

@@ -2,8 +2,8 @@
 title: 게시판 기능 요구사항
 type: requirements
 status: frozen
-version: v7
-updated: 2026-11-20
+version: v8
+updated: 2026-12-07
 read_when: "board-service의 기능을 구현하거나 완료 기준을 확인할 때"
 related: [../api-contract.md, ../domain-model.md, ../security.md, ../adr/0003-writer-snapshot.md]
 ---
@@ -173,7 +173,7 @@ QueryDSL `BooleanExpression`으로 동적 조건을 조합한다.
 | `Authorization` 이 없다 | 그 접속 | `i:` + `HMAC-SHA256(비밀키, remoteAddr)` 의 소문자 hex |
 | 토큰이 있는데 유효하지 않다 | — | **401 그대로다.** 익명으로 낮추지 않는다 |
 
-- **상세 조회는 인증을 선택으로 받는다.** 토큰이 없으면 계정 없이 진행하고, 토큰이 있으면 지금의 검증을 그대로 지난다 — 잘못된 토큰은 필터 체인이 401 로 막고(프레임워크 동작 — 코드 읽기. `permitAll` 경로에 잘못된 토큰을 보내는 테스트는 2026-11-11 에 없었고, 2026-11-12 `D-20` 이 [B-16](../plan/phase2-board.md)의 테스트 대상으로 세웠다), claim 계약 위반(`sub` 누락·`role` 이 열거 밖)은 401 `A002` 다([../tech-stack.md §2.1](../tech-stack.md)의 board 집행 지점). **선택적 인증이 그 검증을 건너뛰는 통로가 되면 안 된다**
+- **상세 조회는 인증을 선택으로 받는다.** 토큰이 없으면 계정 없이 진행하고, 토큰이 있으면 지금의 검증을 그대로 지난다 — 잘못된 토큰은 필터 체인이 401 로 막고([B-16](../plan/phase2-board.md)이 테스트로 묶었다 — sp-board `709e8c5`. 무인증 경로 전체의 규칙은 [../api-contract.md §8.5](../api-contract.md)다. 2026-12-07 `D-44` 앞의 괄호는 「프레임워크 동작 — 코드 읽기. `permitAll` 경로에 잘못된 토큰을 보내는 테스트는 2026-11-11 에 없었고, 2026-11-12 `D-20` 이 B-16의 테스트 대상으로 세웠다」 였다), claim 계약 위반(`sub` 누락·`role` 이 열거 밖)은 401 `A002` 다([../tech-stack.md §2.1](../tech-stack.md)의 board 집행 지점). **선택적 인증이 그 검증을 건너뛰는 통로가 되면 안 된다**
 - **`remoteAddr` 는 TCP 연결의 상대 주소다.** `X-Forwarded-For` 같은 헤더를 믿지 않는다 — 클라이언트가 마음대로 쓰므로 그것을 믿으면 요청마다 새 조회자가 된다. 그래서 서버가 그 헤더로 `remoteAddr` 를 바꾸는 설정을 켜지 않는다([../tech-stack.md §4.5](../tech-stack.md)). 게이트웨이를 들이면 다시 본다([../adr/0014](../adr/0014-view-count-dedup.md))
 - **원 IP 를 저장하지 않는다.** 저장하는 것은 HMAC 이고 비밀키는 환경이 준다. 개인정보 처리는 [../security.md §9](../security.md)가 적는다
 
