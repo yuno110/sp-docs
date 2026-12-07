@@ -2,7 +2,7 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v20
+version: v21
 updated: 2026-12-07
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
@@ -549,6 +549,8 @@ related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../do
 | 제한하지 않는 요청(예: `GET /api/v1/accounts/me`, AU-20 의 `GET /api/v1/accounts`) | 몇 번이든 429 가 아니다 — 규칙은 메서드와 경로로 고른다. `GET /api/v1/accounts` 는 AU-20 이 만든다 — 그 전이면 메서드로 고르는 것을 제한기 단위 테스트로 본다 |
 | 허용 오리진에서 온 요청의 429 | `Access-Control-Allow-Origin` 이 있고 `Retry-After` 가 노출된다 |
 | 규칙 설정이 빠졌다 | 기동 실패 |
+
+> **2026-12-07 `D-45` 가 이 항목의 기동 가드를 정본에 올렸다**([../tech-stack.md §4.6](../tech-stack.md)의 「빠졌거나 0 이하인 제한 설정은 기동을 실패시킨다」). 위 「기동 가드」 기준과 같은 판정이다 — 그 근거가 이 계획([../AGENTS.md](../AGENTS.md) 불변식 9)에서 정본의 요건으로 옮겨 갔고, 정본 값의 분류는 그대로다. **그 기준이 든 까닭 「제한이 조용히 꺼지지 않게 한다」 는 실제와 맞지 않았다** — 가드가 막는 값은 제한을 끄지 않는다. 가드가 없으면 알아보기 어려운 예외로 기동이 멈추거나 그 경로의 응답이 요청마다 429·500 이나 틀린 `Retry-After` 가 된다(코드 읽기). 제한을 사실상 끄는 값 — 밀리초로 읽히는 짧은 단위 없는 창(예: `60`), 아주 큰 한도 — 은 가드를 지난다([phase1.md](phase1.md)의 D-45 가 사본에서 쟀다). **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ---
 
@@ -1666,6 +1668,8 @@ logback-spring.xml
 | 제한하지 않는 경로(예: `GET /api/v1/members/{accountId}`) | 몇 번이든 429 가 아니다 |
 | 규칙 설정이 빠졌다 | 기동 실패 |
 
+> **2026-12-07 `D-45` 가 이 항목의 기동 가드를 정본에 올렸다** — 위 AU-19 의 블록인용과 같다. 위 기준의 「기동 가드가 AU-19 의 것과 같다」 는 이제 [../tech-stack.md §4.6](../tech-stack.md)이 두 서비스에 같게 적는다. 사본에서 잰 입력 가운데 뜨고 멈추는 것이 갈린 것은 1밀리초보다 짧은 양수 창뿐이었고(member 는 멈추고 auth 는 뜬다) 실패 메시지의 문구는 서비스마다 다르다 — 정본은 그 창도 문구도 약속하지 않는다. **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
+
 ---
 
 ### M-16 프로필 일괄 조회 (ADMIN) [기능]
@@ -2099,7 +2103,7 @@ logback-spring.xml
 이 계획을 쓰며 본 정본의 공백과 결함이다. **이 계획은 정본을 고치지 않는다** — 아래 항목은 지금의 정본대로 하고, 정하거나 고치는 것은 정본 개정이다.
 
 - **auth·member 의 무인증 경로에 잘못된 토큰이 올 때의 응답 — 정본이 정했다**(2026-12-07 `D-44`). 오케스트레이터가 그날(사용자가 맡겼다) 동작을 바꾸지 않고 지금 응답을 정본에 적기로 정했다 — 필터가 거부하는 토큰은 무인증 경로에서도 인증 경로와 같은 401 이고 핸들러에 닿지 않으며, `Authorization` 이 없으면 토큰 없이 진행한다. auth·member 의 무인증 경로에 claim 계약 위반 토큰이 올 때의 응답은 약속하지 않는다 — board 의 상세 조회는 약속이다(401 `A002`, [../api-contract.md §8.5](../api-contract.md)). 앞의 약속은 AU-13·M-14 와 [phase2-board.md](phase2-board.md)의 B-16 의 테스트가 대표 경로로 묶어 이 계획에 새 항목이 없다. 앞 판은 이렇게 적었다 — 정본은 board 상세 조회에 대해서만 적는다([../requirements/board.md §9.1](../requirements/board.md)). AU-13·M-14 는 관측한 응답을 테스트로 묶을 뿐 정하지 않는다. claim 계약 위반 토큰(예: 열거 밖 `role`)이 무인증 경로로 올 때도 같다
-- **요청 수 제한 설정의 기동 가드.** [../tech-stack.md §4.6](../tech-stack.md)은 그 값들을 정본 값으로 분류해 가드를 요구하지 않는다. AU-19·M-15 의 가드는 AGENTS.md 불변식 9 를 근거로 이 계획이 정했다
+- **요청 수 제한 설정의 기동 가드 — 정본이 받았다**(2026-12-07 `D-45`). 오케스트레이터가 그날(사용자가 맡겼다) 코드를 바꾸지 않고 AU-19·M-15 의 가드를 [../tech-stack.md §4.6](../tech-stack.md)의 요건으로 올리기로 정했다 — 규칙이 빠졌거나 한도·창·버킷 수가 빠졌거나(빈 값 포함) 0 이하이면 기동이 실패한다. 정본 값 일반의 규칙은 아니다. AU-19·M-15 의 테스트가 빈 값 말고는 그 꼴을 이미 묶어 이 계획에 새 항목이 없다(빈 값은 Spring 의 변환이 빠진 값과 같은 길로 보낸다). 앞 판은 이렇게 적었다 — [../tech-stack.md §4.6](../tech-stack.md)은 그 값들을 정본 값으로 분류해 가드를 요구하지 않는다. AU-19·M-15 의 가드는 AGENTS.md 불변식 9 를 근거로 이 계획이 정했다
 - **메일 헬스 지표.** 정본이 정하지 않았다. AU-14 의 끄기는 [../nfr.md §2](../nfr.md)를 근거로 이 계획이 정했다
 - **auth·member 가 잡는 UNIQUE 충돌에도 Hibernate 가 중복 값을 실은 ERROR 를 남겼다 — `D-25` 의 규칙 밖이었다**(2026-11-25 I-15 의 기준선, sp-board `ea21555`). **2026-11-24 `D-31` 이 정했고 2026-11-25 AU-25·M-17 이 고쳤다** — 사용자가 2026-11-24 에 세 제약(`uk_account_email`·`uk_member_nickname`·`uk_member_account_id`)을 [../conventions.md §8.1](../conventions.md)의 규칙에 넣기로 정했다 — 409 로 응답하는 충돌도 넣는다. 가입의 잡는 코드를 그 충돌로 좁히는 것은 같은 날 오케스트레이터가 정했다(AU-25). 코드는 2026-11-25 의 sp-auth `c1c53cc`·sp-member `c1d6fd6` 이고, 같은 날 I-15 가 실 MySQL 에서 필터 전후를 쟀다 — 결과는 [../conventions.md §8.1](../conventions.md)의 「무엇이 남나」 다. 2026-11-26 `D-32` 앞의 판은 「코드가 잡는 UNIQUE 충돌이 남기는 Hibernate ERROR — AU-25·M-17 이 받는다」 로 시작해 「재측정은 I-15 다」 를 적었다. `D-31` 앞의 판은 이렇게 적었다 — 2026-11-20 `D-25` 는 board 의 정상 경합 충돌만 정했다([../conventions.md §8.1](../conventions.md)). auth·member 도 `DataIntegrityViolationException` 을 잡아 응답을 정한다(2026-11-20 코드 읽기). 같은 로거를 지나므로 충돌마다 ERROR 와 중복 값(이메일·이메일 키·닉네임 등)을 남길 것으로 보지만 재지 않았다. **둘로 갈린다** — 가입의 `uk_account_email`(409 `AU002`)과 닉네임 변경·프로필 등록의 `uk_member_nickname`(409 `M003`)은 클라이언트 오류로 응답하므로 「정상 결과」 로 볼지부터 정한다. 프로필 등록의 `uk_member_account_id`(되읽어 200 또는 `M006`·`M007`)는 board 와 같은 정상 결과지만 사용자 결정의 범위가 board 였다. 넓히려면 정본 개정이 그 제약을 §8.1 의 목록에 넣고 서비스마다 항목을 세운다. 로그인 실패 카운터의 `uk_login_attempt_email_key` 는 이 줄에서 빠졌다 — 2026-11-20 I-08 에서 UNIQUE 충돌은 없었고 교착이 났으며(아래 줄), 2026-11-23 `D-27` 뒤에는 세는 문장이 그 충돌을 내지 않는다([../conventions.md §8.1](../conventions.md)). 앞 판은 그것을 「다시 한다」 로 이 줄에 적었다
 

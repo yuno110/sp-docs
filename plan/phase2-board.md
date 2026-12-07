@@ -2,7 +2,7 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v18
+version: v19
 updated: 2026-12-07
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
@@ -1187,3 +1187,4 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 - **표의 콜레이션이 게시글 `keyword` 검색에도 걸린다 — B-32 가 받는다**(2026-11-20 `D-26`, 근거 I-08. 2026-12-06 `D-41`). 오케스트레이터가 2026-12-06 에(사용자가 맡겼다) 지금의 값을 바꾸지 않고 마이그레이션에 적기로 정했다([../tech-stack.md §4.1](../tech-stack.md)) — 검색의 비교는 그대로이고, 검색에 미치는 영향은 여전히 재지 않았다. 앞 판은 이렇게 적었다 — 표가 서버의 기본 콜레이션 `utf8mb4_0900_ai_ci` 를 받아 대소문자뿐 아니라 악센트 등도 같게 본다([../tech-stack.md §4.1](../tech-stack.md)). 검색에 미치는 영향은 재지 않았다. 후보는 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 콜레이션 줄이 갖는다
 - **auth·member 계획의 새 후보 둘이 board 에도 걸린다**(2026-12-07 `D-44` 가 남긴 관찰). [phase2-auth-member.md §5.3](phase2-auth-member.md)의 「401 응답에 `WWW-Authenticate` 가 없다」 와 「`iss` 가 계약값이 아닌 토큰을 auth·board 는 받는다」 줄이다 — board 의 401 에도 그 헤더가 없었고, board 도 `iss` 만 다른 토큰을 인증 경로에서 유효한 토큰처럼 처리했다(sp-board `8995120` 의 사본, [phase1.md](phase1.md)의 D-44). 후보는 그 두 줄이 갖는다
 - **sp-board `JwtAuthenticationTest` 의 메서드 이름이 단언보다 세다**(2026-12-07 B-34 의 리뷰가 남긴 관찰). `8995120` 의 `JwtAuthenticationTest.java:104` 의 `유효_토큰으로_글_작성_경로를_통과한다` 는 표시 이름이 「401 이 아니다」 이고 단언도 그것뿐이라, 그 경로의 규칙을 닫아도 녹색이다([phase1.md](phase1.md)의 D-43 이 잰 변이). 다음에 그 파일을 고치는 항목의 몫이다 — 그것만으로 항목을 세우지 않는다
+- **업로드 한도의 정본 값을 지키는 테스트가 없다**(2026-12-07 `D-45` 가 남긴 관찰). [../tech-stack.md §4.5](../tech-stack.md)의 `spring.servlet.multipart.max-file-size`·`max-request-size` 와 `server.tomcat.max-swallow-size` 는 정본 값이고 `application.yml` 에 있다. sp-board `8995120` 의 테스트에는 그 값을 읽어 정본과 견주는 것이 없다 — 테스트 트리를 세 키의 이름과 값, Boot 가 그 값을 담는 설정 객체(`MultipartProperties`·`ServerProperties`)와 `DataSize` 로 훑었다(코드 읽기). B-15 의 완료 기준은 그 설정이 §4.5 의 값이기를 요구하지만 검증표에 그 값을 보는 줄이 없다. 그래서 값이 바뀌거나 빠져도 빨개지는 테스트가 없다 — 빠지면 Boot 의 기본값으로 뜬다(개당 한도는 1MB, 같은 표). 같은 표의 `server.forward-headers-strategy` 는 `ForwardHeadersStrategyTest` 가 보고, auth·member 의 요청 수 제한 값은 서비스마다 `RateLimitConfigTest` 가 `application.yml` 에서 읽어 본다([../tech-stack.md §4.6](../tech-stack.md)). 기동 가드는 정본이 요구하지 않는다 — 그 절의 요청 수 제한 가드는 정본 값 일반의 규칙이 아니다. 견줄 테스트를 둘지는 정하지 않았다

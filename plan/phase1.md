@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v97
+version: v98
 updated: 2026-12-07
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -4914,6 +4914,75 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - 판은 올리지 않았다 — 같은 항목이다. [phase2-board.md](phase2-board.md)만 새로 하나 올렸다
 
 **리뷰 2라운드**(2026-12-07) — APPROVED, minor 하나를 오케스트레이터가 커밋 전에 고쳤다 — [phase2-auth-member.md §5.3](phase2-auth-member.md)의 닫은 줄이 claim 계약 위반 토큰의 「약속하지 않는다」 를 범위 없이 적어 board 의 상세 조회까지 덮는 것으로 읽혔다. auth·member 의 무인증 경로로 좁히고 상세 조회는 약속이라고 덧붙였다. 같은 꼴의 AU-13 블록인용도 「auth 의 무인증 경로에서」 로 맞췄다.
+
+### D-45 요청 수 제한 설정의 기동 가드를 정본에 적는다 — 빠졌거나 0 이하이면 기동이 실패한다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-auth-member.md §5.3](phase2-auth-member.md)의 「요청 수 제한 설정의 기동 가드」 줄이다. 코드 항목을 세우지 않는다 |
+| 참조 | [../tech-stack.md §4.6](../tech-stack.md)·§4.3·§4.5·§4.7, [../security.md §10](../security.md), [../conventions.md §7.2](../conventions.md), [../process/review-policy.md §8.1](../process/review-policy.md), D-33·D-44 |
+
+**오케스트레이터가 2026-12-07 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 코드를 바꾸지 않고 AU-19·M-15 가 둔 기동 가드를 [../tech-stack.md §4.6](../tech-stack.md)의 요건으로 올린다. 테스트를 새로 만들지 않으므로 코드 항목이 없다.
+
+**무엇이 문제였나.** 요청 수 제한의 규칙이 빠졌거나 한도·창·버킷 수가 빠졌거나 0 이하이면 auth·member 는 뜨지 않는다. 그 가드는 `D-20` 이 AU-19·M-15 의 완료 기준에 [../AGENTS.md](../AGENTS.md) 불변식 9 를 근거로 넣었고, [../tech-stack.md §4.6](../tech-stack.md)은 그 값들을 정본 값으로 분류할 뿐 가드를 말하지 않았다 — 서비스가 뜨지 않는 조건이 정본 밖에 있었다. 계획이 든 까닭 「제한이 조용히 꺼지지 않게 한다」 도 실제와 맞지 않았다(아래 「읽은 것과 잰 것」).
+
+**정한 것** — 규칙과 까닭은 [../tech-stack.md §4.6](../tech-stack.md)의 표 아래 두 문단이 갖는다
+- **규칙이 빠졌거나 한도·창·버킷 수가 빠졌거나(빈 값 포함) 0 이하이면 기동이 실패하고, 실패 메시지가 그 규칙이나 키를 말한다** — 두 서비스가 같다. 표의 두 행(규칙의 한도·창, `rate-limit.buckets-per-rule`)의 요건 칸이 그 문단을 가리킨다. 「정본 값」 분류는 그대로이고 정책값의 「기본값 없음」 이 아니다. 정본 값에 단 가드의 선례는 §4.7 의 `mail.debug`(`D-33`)다 — 그것과 달리 프로파일을 가리지 않는다
+- **까닭은 실제대로 적었다** — 그런 값은 제한을 끄지 않는다. 가드가 없으면 알아보기 어려운 예외로 기동이 멈추거나 그 경로의 응답이 요청마다 429·500 `C005` 나 틀린 `Retry-After` 가 된다(코드 읽기). 그래서 기동에서 그 키와 함께 드러낸다
+- **정본 값 일반의 규칙이 아니다** — 다른 정본 값(예: JWT 수명·SMTP 타임아웃·업로드 한도)에 같은 가드를 요구하지 않는다
+- **약속하지 않는다** — 상한, 1밀리초보다 짧은 양수 창(두 서비스가 갈린다), 모르는 규칙 키. 정본과 다른 값은 가드가 아니라 `application.yml` 을 읽는 테스트(`RateLimitConfigTest`)가 지킨다. 읽히지 않는 값은 바인딩이 막는다는 것과 단위 없는 창은 밀리초로 읽힌다는 것은 사실로 적었다
+- **규칙의 키 이름을 적지 않았다** — §4.6 의 「키 이름은 예이고 구현이 정한다」
+- **테스트를 새로 만들지 않는다**([../AGENTS.md](../AGENTS.md) 불변식 11) — 약속한 꼴은 AU-19·M-15 의 테스트가 묶는다(아래 「지키는 테스트」). 빈 값은 빠진 값과 같은 길로 바인드되고 그 변환은 Spring 의 것이라 더하지 않는다. 약속하지 않는 꼴에는 테스트를 두지 않는다
+- **측정 항목을 세우지 않는다** — 가드는 빈을 만들 때 돌아 컨텍스트만 올려 잴 수 있다. 서비스를 띄워 재지 않았다
+
+**읽은 것과 잰 것**(2026-12-07 — sp-auth `06ecb57`·sp-member `0798039` 를 클론한 사본이다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다)
+- **가드의 자리**(읽은 것) — auth 는 `RateLimiter` 의 생성자 하나가 auth 의 규칙 모두를 보고, member 는 빠짐을 `RateLimitProperties.limiter` 가, 값을 `FixedWindowRateLimiter` 의 생성자가 본다. 둘 다 빈을 만들다 `IllegalStateException` 을 던져 컨텍스트의 기동이 실패한다. 두 제한기는 복제가 아니다 — [../conventions.md §7.2](../conventions.md)가 「복제하지 않는 것」 에 두고, `tools/check_copies.py` 는 §7.1 의 표만 읽는다. 두 서비스의 제한기 main 코드는 AU-19(sp-auth `8b21a6c`)·M-15(sp-member `3ab61ed`) 뒤로 바뀌지 않았다
+- **잰 것**(사본에 제한 설정 클래스와 시계 설정만 올린 `ApplicationContextRunner`, Spring Boot 3.5.16) — 버킷 수·한도·창의 빈 값, 빠진 규칙, 0 인 한도·버킷 수, 음수 창은 두 서비스 모두 기동이 실패했고 메시지가 그 규칙이나 키를 말했다. 숫자가 아닌 값·`int` 를 넘는 수·해석되지 않은 `${…}` 는 바인딩이 실패했다(가드의 메시지가 아니다). 단위 없는 창 `60` 은 60ms 로 바인드되어 떴고, 한도 `2147483647`·창 `P3650D`·모르는 규칙 키도 떴다(모르는 키는 제한기가 읽지 않는다 — 코드 읽기). 갈린 것은 1밀리초보다 짧은 양수 창이다 — `PT0.0005S` 에서 auth 는 뜨고 member 는 멈췄다(member 는 창을 밀리초로 센다). 실패 메시지의 문구는 서비스마다 다르다
+- **가드가 없을 때**(코드 읽기 — 가드를 지워 재지 않았다) — 빠진 값은 언박싱이나 null 참조의 예외로 기동이 멈추고(auth 의 창만 요청 때 그 예외로 500 이다), 음수 버킷 수는 배열 크기의 예외로 기동이 멈춘다. 0 이하의 한도는 그 경로의 모든 요청을 429 로 만들고, 0 인 창·버킷 수는 0 나눗셈으로 요청마다 500 `C005` 를, 음수 창은 틀린 `Retry-After`(auth 는 음수, member 는 늘 1)를 낸다. 그래서 「제한이 조용히 꺼지지 않게 한다」 는 가드가 막는 값을 말하지 않았다 — 가드가 막는 값은 제한을 끄지 않고, 제한을 사실상 끄는 값(`60` 같은 짧은 단위 없는 창, 아주 큰 한도)은 가드를 지난다(위 줄). member 의 코드 주석이 든 까닭(`RateLimitProperties` 의 「요청마다 429·500 이나 틀린 Retry-After 로 드러나지 않게」)이 이쪽에 맞다
+- **지키는 테스트**(읽은 것) — auth 의 `RateLimiterTest` 가 규칙마다의 빠짐과 규칙 맵 없음, 버킷 수·한도·창의 null·0·음수를 메시지의 키와 함께 보고, `RateLimitConfigTest` 가 컨텍스트에서 규칙 하나의 빠짐을 본다. member 의 `RateLimitConfigTest` 가 컨텍스트에서 빠짐과 0 을, `FixedWindowRateLimiterTest` 가 0·음수와 1밀리초보다 짧은 창을 본다. 정본 값은 두 서비스의 `RateLimitConfigTest` 가 `application.yml` 에서 읽어 본다. 빈 값, auth 가 1밀리초보다 짧은 창을 받는 것, member 에서 음수 값(한도·창·버킷 수)의 실패 메시지가 키를 말하는 것에는 테스트가 없다 — 마지막은 0 과 같은 분기라 0 의 컨텍스트 테스트가 간접으로 묶는다(리뷰가 쟀다 — 지금 코드는 키를 말한다)
+- **다른 정본 값**(읽은 것) — auth 의 JWT 수명은 `@Value` 로 읽어(`JwtTokenProvider`) 빠지면 기동이 실패하지만 0 이하는 막지 않는다. SMTP 타임아웃은 `MailContextTest` 가 값을 본다. board 의 업로드 한도는 가드도 값을 보는 테스트도 없다(sp-board `8995120` — [phase2-board.md §4.3](phase2-board.md)에 관찰로 적었다). 이 가드를 정본 값 일반의 규칙으로 적으면 그 값들에도 같은 요구가 생긴다 — 그렇게 적지 않은 까닭이다
+- **board** — 제한기가 없다. 제한 설정이 없고, `ErrorCode` 가 `C009` 를 두지 않으며 `ErrorCodeTest` 가 그 부재를 본다(sp-board `8995120`)
+
+**고치지 않는 자리**
+- **코드 주석이 가드의 근거로 계획을 가리키는 자리** — sp-member `0798039` 의 `RateLimitProperties.java:12`~`:15`·`FixedWindowRateLimiter.java:53`~`:56`, sp-auth `06ecb57` 의 `RateLimiter.java:27`~`:29`, 두 서비스의 가드 테스트의 javadoc·주석(auth 의 `RateLimiterTest`·`RateLimitConfigTest`, member 의 `RateLimitConfigTest`·`FixedWindowRateLimiterTest`)이다. 거짓이 아니어서 그대로 둔다 — 다음에 그 파일을 고치는 항목의 몫이다. 두 서비스의 `application.yml` 주석은 가드를 코드로 가리켜 지금 정본과 어긋나지 않는다
+- [../security.md §10](../security.md) — 「설정 키와 값의 분류는」 문장과 카운터 행이 §4.6 을 가리킨다. 가드를 따로 말하는 곳이 없다
+- [../conventions.md §7.2](../conventions.md)의 제한기 줄 — 「같아야 하는 것은 동작이다」 를 security §10 으로 묶는다. 가드는 §4.6 이 두 서비스에 같게 적는다
+- AU-19·M-15 의 완료 기준과 검증표 — 블록인용만 더했다. 판정을 뒤집지 않는다
+
+**다루지 않는다** — 상한·단위·운영에서 정본 값과 같은지를 보는 가드(아래 「버린 안」), 다른 정본 값의 가드, board 업로드 한도의 값 테스트를 둘지(관찰만 적었다), [phase2-auth-member.md §5.3](phase2-auth-member.md)의 남은 관찰 줄, 실서버 측정.
+
+**버린 안**
+- **계획의 방어로 둔다** — 서비스가 뜨지 않는 조건이 정본 밖에 남고, 두 서비스가 같다는 것이 계획에만 묶인다. 정본을 고치는 다음 개정(예: 게이트웨이를 들이는 것 — [../adr/0015](../adr/0015-rate-limit-without-gateway.md)의 재검토 조건)이 가드를 보지 못한다
+- **가드를 걷어 낸다** — 두 서비스의 코드 항목과 가드 테스트의 삭제가 들고, 잘못된 값이 알아보기 어려운 예외로 기동을 멈추거나 기동 뒤 요청마다 429·500·틀린 `Retry-After` 로 드러난다([../AGENTS.md](../AGENTS.md) 불변식 9). 얻는 것은 코드 몇십 줄이다
+- **가드를 넓힌다**(상한·단위 없는 창·운영에서 정본 값과 같은지) — 새 동작이라 두 서비스의 코드 항목이 든다. 상한은 로컬 템플릿의 큰 한도(§4.6 의 「로컬 템플릿은 한도를 크게 둔다」)와 부딪치고, `application.yml` 의 정본 값은 테스트가 이미 지킨다
+
+**고친 것**
+- [../tech-stack.md](../tech-stack.md) — §4.6 의 표 두 행의 요건 칸과 표 아래 두 문단
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-19·M-15 끝의 블록인용, §5.3 의 줄을 닫았다
+- [phase2-board.md](phase2-board.md) — §4.3 에 업로드 한도의 값을 지키는 테스트가 없다는 관찰 한 줄
+- [../docs/checklist.md](../docs/checklist.md)의 `D-45` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] 요청 수 제한 설정의 기동 가드와 그 까닭은 [../tech-stack.md §4.6](../tech-stack.md)이 갖고, 계획(AU-19·M-15·§5.3)은 그 절을 가리킨다
+- [ ] 약속한 꼴(규칙·한도·창·버킷 수의 빠짐과 빈 값, 0 이하)은 AU-19·M-15 의 테스트가 묶는 꼴과 같은 판정이고, 약속하지 않는 꼴은 「약속하지 않는다」 로 묶었다. 정본 값 일반의 규칙으로 읽히지 않는다
+- [ ] 정본이 계획의 까닭 「제한이 조용히 꺼지지 않게 한다」 를 옮기지 않았다 — 가드가 막는 값과 지나는 값을 실제대로 적었다
+- [ ] 읽은 것과 잰 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 측정을 그 커밋을 클론한 사본에서 다시 한다 | 같다 |
+| 이 항목과 고친 계획이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「기동 가드」·「기동이 실패」·`rate-limit` 로 훑는다 | 요청 수 제한의 가드를 정본에 없는 것으로 읽히게 하는 현재형이 없다. 걸린 것은 앞 판의 인용과 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-07 이다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 1·nit 1 과 관찰 둘을 오케스트레이터가 커밋 전에 고쳤다. [phase2-auth-member.md §5.3](phase2-auth-member.md)의 닫은 줄이 테스트가 묶는 꼴에 빈 값까지 넣었던 것을 좁혔고, 위 「지키는 테스트」 의 빈칸에 member 의 음수 값 메시지를 더했다. [../tech-stack.md §4.6](../tech-stack.md)의 「빈 값은 … 빠진 것과 같다」 를 한도·창·버킷 수로 좁혔다 — 규칙 자체를 빈 값으로 주면 바인딩이 멈춘다(리뷰가 쟀다). 「제한을 사실상 끄는 값」 의 단위 없는 창은 `60` 같은 짧은 수로 좁혔다(`3600000` 은 1시간이다).
 
 ---
 ## 7. 다음 단계
