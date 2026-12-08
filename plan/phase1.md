@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v103
+version: v104
 updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5377,6 +5377,77 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **[minor] 「`P001` 이 아닌 까닭」 의 두 근거가 원문보다 셌다** — `D-49` 의 `CM001` 은 글 삭제의 연쇄로 지워진 댓글의 코드이고, `D-49` 는 글은 지워졌고 댓글은 활성인 경우를 정하지 않았다(리뷰가 SQL 로 글만 지운 뒤 그 댓글을 고치자 예외 없이 내용이 바뀌었다, 3/3 — 정상 경로로는 생기지 않는 상태다). [../api-contract.md §8.3](../api-contract.md)은 「판정 대상이 글이기 때문이다」 만 적고 경로를 말하지 않는다. [../requirements/board.md §11](../requirements/board.md)과 위 「정한 것」 이 같은 첨부의 내려받기와 [../api-contract.md §4.4](../api-contract.md)의 블록인용을 중심에 두게 고쳤다. 경로 기준은 이 항목의 판단으로 적고 §8.3 은 판정 대상에만 인용했다. `D-49` 는 §11 에서 뺐고, 위 「정한 것」 에는 선례가 아닌 까닭을 적었다
 - **[minor] B-38 의 ④ 가 부분질의의 글 `id` 조건을 못박지 않았다** — 글 `id` 조건이 없는 부분질의(`post_id in (select id from post where deleted = false)`)가 ①~⑤ 를 모두 지났다(리뷰가 쟀다. `D-50` 이 다시 쟀고 ⑥ 도 지났다). 정본 문장과 다르고, 17.7.3 의 문장대로라면 부분질의가 읽는 글 행마다 공유 락이 걸려 새 락 순서가 없을 것이라는 추론의 전제(글 행 하나)가 깨진다. ④ 의 기대에 부분질의의 `where` 가 그 글의 `id` 와 `deleted = false` 라는 것을 적고 변이표에 그 줄을 더했다. [../domain-model.md §6.2](../domain-model.md)의 MySQL 줄에도 그 전제를 적었다
 - 관찰 둘을 받았다 — B-37 의 리뷰가 남긴 답글 수정의 성공 응답은 [phase2-board.md §4.3](phase2-board.md)의 새 줄로 적었다. §1.2 의 겹침 칸 비대칭(B-25·B-35 가 고친 `AttachmentService` 가 몇 칸에 없었다)은 첨부 네 파일(`AttachmentService`·`AttachmentRepository`·`AttachmentServiceTest`·`AttachmentControllerTest`)의 겹침을 sp-board 의 `git log --follow` 대로 B-14·B-23·B-24·B-25·B-33·B-35 의 칸에서 맞췄고, 관찰 줄은 두지 않았다 — B-14 와 B-24 의 `AttachmentRepository` 겹침도 빠져 있었다. 다른 파일의 칸은 대조하지 않았다
+
+### D-51 계정 생성과 두 중복 확인에도 Access Token 을 싣지 않는다 — 그 밖의 무인증 요청은 화면이 정한다, F-17 을 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 「무인증 요청에 Access Token 을 싣는 화면 동작」 줄이다(`D-20` 이 적었고 `D-44` 가 서버 쪽을 정했다). 코드는 F-17 이 고친다 |
+| 참조 | [../api-contract.md §2.2](../api-contract.md)·§2.1·§2.3·§2.4·§4.8·§8.5, [../domain-model.md §2.2](../domain-model.md), [../security.md §8](../security.md), [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-08·F-09·F-15·F-16·F-17·§1.4·§5, [../process/review-policy.md §8.1](../process/review-policy.md), D-44 |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 계정 생성과 두 중복 확인(이메일·닉네임)에도 Access Token 을 싣지 않는다 — `D-44` 가 로그인·재발급과 §2.4 에 둔 규칙을 넓힌다. 그 밖의 무인증 요청(sp-frontend `7f75f29` 에서는 글 목록·상세·댓글 목록·공개 프로필)에는 화면이 지금처럼 싣고, 그쪽은 화면의 결정이라 정본이 약속하지 않는다. 코드는 F-17([phase2-frontend-integration.md](phase2-frontend-integration.md))이 고친다. 서버의 동작은 그대로이고 측정 항목은 세우지 않는다.
+
+**무엇이 문제였나.** `D-44` 는 무인증 경로에 실린 토큰도 필터가 검증한다는 것을 정본에 적고 로그인·재발급과 §2.4 의 요청에는 싣지 않는다고 정했다. 그 밖의 무인증 요청에 싣는지는 화면의 결정으로 남겼다. sp-frontend `7f75f29` 는 계정 생성과 두 중복 확인에도 메모리의 Access Token 을 싣는다 — 그 `CLAUDE.md` 「경계」 가 「계정 생성과 중복 확인은 아직 정하지 않아 인터셉터가 싣는다」 고 적는다. 서버는 그 세 요청에서 토큰을 쓰지 않는데, 실린 토큰이 거부되면 핸들러에 닿기 전에 401 이다. 그래서 로그인한 채 계정을 만드는 탭은 토큰이 만료됐고 재발급이 거부됐거나 토큰이 잘못됐으면 계정을 만들지 못하고 「다시 로그인해 주세요」 를 받았다(아래 「읽은 것과 잰 것」).
+
+**정한 것** — 규칙과 까닭은 [../api-contract.md §2.2](../api-contract.md)·§2.3·§8.5 가 갖는다
+- **계정 생성과 두 중복 확인에는 `Authorization` 을 싣지 않는다** — 로그인한 세션과 상관없는 요청이고 무인증 경로에서도 실린 토큰을 검증한다. `D-44` 가 §2.4 에 쓴 까닭과 같다. §8.5 의 싣지 않는 요청의 문장에 둘을 더했다
+- **로그아웃 상태만의 흐름이어서가 아니다** — 로그인한 채 계정을 만드는 길이 설계돼 있다(아래 「화면」 줄). 까닭은 그 요청이 세션을 쓰지 않는다는 것이다
+- **닉네임 중복 확인은 얻는 것이 작다** — 보호된 프로필 등록 화면에서만 부르므로 늘 로그인한 채이고, 떼어도 재발급의 자리가 다음의 프로필 등록으로 옮겨 갈 뿐 끝 상태가 같았다(잰 것). 넣는 까닭은 §2.3 의 짝인 이메일 중복 확인과 같은 꼴로 두는 것이다
+- **그 밖의 무인증 요청에는 싣는다 — 정본은 약속하지 않는다** — 상세 조회는 실린 토큰을 쓴다([../api-contract.md §4.8](../api-contract.md)). 글 목록·댓글 목록·공개 프로필은 서버가 쓰지 않지만, 실으면 세션이 끝난 것을 공개 화면에서 드러낸다 — 떼면 세션이 끝난 탭이 쓰기 화면에서야 그것을 알고 입력을 잃었다(잰 것). 화면의 결정이라 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-17 이 갖고, 사용자가 승인하면 sp-frontend `CLAUDE.md` 「경계」 도 갖는다. [../api-contract.md §8.5](../api-contract.md)는 정하지 않는다고 적는다
+- **코드는 F-17 이 고친다** — 세 요청 함수에 F-08 의 수단(`{ headers: { Authorization: null } }`)을 쓰고 `src/lib/api/client.test.ts` 의 it.each 에 세 줄을 더한다. sp-frontend `CLAUDE.md` 「경계」 의 끝 문장을 바꾸는 것은 사용자 승인이 필요하다 — 승인이 없으면 그 줄은 남은 관찰로 남긴다
+- **측정 항목을 세우지 않는다** — 서버의 동작이 그대로이고, 화면의 동작은 화면 테스트가 본다
+
+**읽은 것과 잰 것**(2026-12-08 — sp-frontend `7f75f29` 를 클론한 사본이다. 서비스·DB·브라우저를 쓰지 않았다. 서버는 sp-auth `06ecb57`·sp-member `0798039`·sp-board `e068309` 를 읽었다)
+- **서버**(읽은 것) — 핸들러가 토큰을 쓰는 것은 `@CurrentAccount`·`@CurrentMember`·`@OptionalCurrentMember` 인자를 받을 때뿐이다 — 세 서비스에서 보안 문맥(`SecurityContextHolder`)을 읽는 자리가 그 인자 리졸버뿐이다. 무인증 경로에서 그것을 받는 것은 board 의 상세 조회(`@OptionalCurrentMember`) 하나다 — 계정 생성·이메일 중복 확인(auth `AccountController`), 닉네임 중복 확인·공개 프로필(member `MemberController`), 글 목록(board `PostController`)·댓글 목록(`CommentController`)·첨부 내려받기(`AttachmentController`)는 받지 않는다. 요청 수 제한의 IP 키는 MVC 인터셉터가 센다(auth·member 의 `RateLimitInterceptor`) — 필터가 끊은 401 은 세지 않으므로 싣든 떼든 한 요청을 두 번 세지 않는다
+- **화면**(읽은 것) — 요청 인터셉터(`src/lib/api/client.ts`)가 `Authorization` 을 정하지 않은 요청에 메모리의 Access Token 을 싣고, 401 은 `A003` 만 재발급한 뒤 한 번 다시 보낸다. 로그인·§2.4 의 함수는 `Authorization: null` 로 떼고 자동 재발급은 인터셉터가 없는 인스턴스다. 계정 생성·두 중복 확인·글 목록·상세·댓글 목록·공개 프로필은 정하지 않아 실린다. 가입 경로(`/signup`)에 가드가 없고, 로그인 화면의 「가입」 링크와 `M007`·탈퇴 프로필의 복구 링크(「새 계정 만들기」)가 로그인한 사용자를 그리로 보내며, `src/pages/signupWithdrawal.test.tsx` 가 로그인한 채 계정을 만드는 길을 본다. 닉네임 중복 확인은 보호된 `/signup/profile` 에서만 부른다. `src/lib/api/client.test.ts` 의 양성 대조는 글 목록이다
+- **탐침**(잰 것) — 사본에 더한 테스트가 앱을 프로덕션 모드·StrictMode 로 그리고 axios 의 어댑터를 서버 흉내로 바꿨다. 흉내는 [../api-contract.md §8.5](../api-contract.md)대로 어느 경로든 그 탭의 토큰을 401 로 끊는다. 로그인해 화면을 띄운 뒤 토큰을 만료시키거나 잘못된 것으로 두고 조작했다. 흐름 8(가입 화면의 이메일 확인과 계정 만들기, 프로필 등록의 닉네임 확인과 그 뒤의 등록, 글 목록의 탭, 공개 프로필, 글 상세, 탭을 바꾼 뒤 새 글을 써서 내기) × 토큰 상태 4(만료·재발급 성공, 만료·재발급 거부, 만료·재발급 응답 없음, 잘못된 토큰)를 지금 코드와 두 시험판에서 돌렸다
+  - 지금 코드 — 만료·재발급 성공이면 실은 요청마다 401 → 재발급 → 재시도였다. 재발급이 거부되면 가입 화면의 계정 만들기·이메일 확인은 결과 대신 `A003` 의 「로그인이 만료되었습니다. 다시 로그인해 주세요.」 와 「로그인하기」 를 보였고, 머리글 아래 「로그인 상태를 이어가지 못했습니다.」, 머리글은 로그아웃 상태였다 — 계정은 만들어지지 않았다. 닉네임 확인은 로그인 화면으로 갔다. 글 목록·공개 프로필·상세는 토큰 없이 다시 받아 그려졌고 같은 안내가 보였다 — 목록의 「새 글」 이 「글을 쓰려면 로그인」 으로 바뀌었다. 재발급이 응답하지 않으면 어느 화면이든 결과·내용 대신 `A003` 상자였다. 잘못된 토큰이면 재발급 없이 어느 화면이든 `A002` 상자였고(「로그인 정보가 올바르지 않습니다. 다시 로그인해 주세요.」) 세션이 그대로였다
+  - 세 요청에서 뗀 시험판 — 세 요청이 네 토큰 상태 모두 재발급 없이 한 번에 성공했다 — 로그인한 채 계정 만들기가 「메일을 확인하세요」 까지 갔다. 닉네임 확인 뒤 프로필 등록까지 밟으면 재발급의 자리가 등록으로 옮겨 갔고 끝 상태가 지금 코드와 같았다 — 거부면 로그인 화면, 잘못된 토큰이면 등록의 `A002` 였다. 나머지 흐름은 지금 코드와 같았다. 사본의 전체 스위트(vitest — 지금 코드에서 901 건이 통과한다)가 그대로 녹색이었다
+  - 글 목록·댓글 목록·공개 프로필까지 뗀 시험판 — 목록·공개 프로필은 네 토큰 상태 모두 내용이 보였고, 상세 화면은 상세가 토큰을 실어 보이는 것이 지금 코드와 같았다. 세션이 끝났을 때 목록이 그것을 드러내지 않았다 — 탭을 바꾸고 새 글을 써서 내는 흐름에서 지금 코드는 탭에서 안내와 「글을 쓰려면 로그인」 을 보여 폼을 열지 않았고, 이 시험판은 폼을 열어 쓰고 낸 순간 로그인 화면으로 가며 쓴 제목이 사라졌다. 사본의 전체 스위트에서 넷이 빨갰다 — `client.test.ts` 의 양성 대조와 `src/stores/authStore.test.tsx` 「세션과 쿼리 캐시」 의 셋이다. 그 셋은 공개 화면이 다시 물을 때 토큰을 싣는 것을 본다
+  - F-17 의 테스트 시안 — `client.test.ts` 의 it.each 에 세 줄을 넣고 세 자리를 고친 사본에서 그 파일이 녹색이었다. 세 자리를 모두 되돌리면 세 줄이, 하나씩 되돌리면 그 줄만 빨갰다 — 헤더가 `Bearer …` 인 단언의 실패다
+- **실제 서비스 e2e**(읽은 것) — 흐름은 로그아웃 상태로 계정을 만들고 중복 확인을 누르지 않는다. 계정 생성의 preflight 는 JSON 본문 때문에 떼어도 남아 preflight 검사(`expectPreflights`)가 그대로다. 화면 밖에서 댓글을 다는 도우미(`commentOutside`)는 글 목록 요청에서 Access Token 을 꺼낸다 — 목록에서도 떼는 안이면 깨진다. 돌리지 않았다
+- **preflight**(읽은 것과 추론) — axios 1.14 는 본문 없는 요청에서 `Content-Type` 을 지운다. 그래서 토큰을 뗀 두 중복 확인은 단순 요청이 되어 preflight 가 없을 것이다(추론 — 브라우저에서 재지 않았다). 2026-11-20 I-10 은 토큰을 실은 닉네임 중복 확인 앞에 preflight 가 서는 것을 보았다(`D-26`)
+
+**버린 안**
+- **서버가 쓰지 않는 무인증 요청에서 모두 뗀다(글 목록·댓글 목록·공개 프로필까지)** — 얻는 것은 auth 가 응답하지 않거나 토큰이 잘못됐을 때도 목록·공개 프로필이 보이는 것이고, 상세는 그래도 막힌다. 잃는 것은 세션이 끝난 것을 공개 화면이 드러내지 않아 쓰기 화면에서 입력을 잃는 것이다(위의 잰 것) — 세션은 같은 계정의 다른 로그인만으로도 끝난다([../domain-model.md §2.2](../domain-model.md)의 「계정당 1행」). 화면 테스트 넷과 실제 서비스 e2e 의 토큰 꺼내기를 고쳐야 한다
+- **지금대로 두고 적는다** — 로그인한 채 계정을 만드는 탭이 토큰이 만료됐고 재발급이 거부됐거나 토큰이 잘못됐으면 계정 생성 폼에서 「다시 로그인해 주세요」 를 받는다(위의 잰 것)
+- **댓글 목록만 더 뗀다** — 상세와 늘 함께 불리고 상세가 토큰을 싣는다. 뗀 시험판에서 상세 화면의 보이는 것이 지금 코드와 같았다(잰 것)
+- **싣는 쪽도 정본에 약속한다** — 목록 등에 싣는 까닭은 화면의 동작(세션이 끝난 것을 드러내는 것)이라 다른 클라이언트에 약속할 것이 아니다. 실린 토큰이 거부되면 401 이라는 것은 [../api-contract.md §8.5](../api-contract.md)가 적는다
+
+**고친 것**
+- [../api-contract.md](../api-contract.md) — §2.2 와 §2.3 의 새 문단, §8.5 「무인증 경로에 실린 토큰」 의 싣지 않는 요청의 문장(앞 판을 적었다)과 블록인용의 화면 문장. 그 블록인용의 「앞 판은 이 절에 경로를 적지 않았고」 를 `D-44` 앞의 판으로 밝혔다 — 같은 절에 앞 판이 둘이 됐다
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — F-17, §1.1 의 표와 그림, §1.2 의 표, §1.4 의 토큰 줄(앞 판을 적었다 — 그 줄의 「앞 판은 근거를」 을 `D-44` 앞의 판으로 밝혔다), §5 의 줄을 닫았다(앞 판을 적었다)
+- [../docs/checklist.md](../docs/checklist.md)의 `D-51` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. sp-frontend 의 `docs/checklist.md` 의 F-17 줄도 오케스트레이터가 더한다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리**
+- 이 문서의 D-44 절의 「그 밖의 무인증 요청에 토큰을 싣는지는 정하지 않는다」 — 그날의 기록이다
+- [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-08·F-09 의 완료 기준 — 그날의 항목 정의다
+- [phase2-auth-member.md §5.2](phase2-auth-member.md)의 「무인증 경로의 토큰」 줄 — 로그인·재발급과 §2.4 를 들고 그 밖의 무인증 요청은 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 줄을 가리킨다. 그 줄이 이 결정을 적으므로 그대로 둔다
+- [../requirements/board.md §9.1](../requirements/board.md)과 [../api-contract.md §4.8](../api-contract.md) — 상세 조회의 선택적 인증이고 그대로 참이다
+- `src/features/auth/api.ts` 의 머리 주석 — F-17 이 고친다. sp-frontend 의 `CLAUDE.md` 「경계」 의 끝 문장은 사용자가 승인하면 F-17 이 고치고, 승인이 없으면 오케스트레이터가 F-17 커밋 때 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 낡은 문장을 남은 관찰로 적는다
+
+**다루지 않는다** — [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 업로드 크기 안내 줄(F-15 의 몫이다), 첨부 내려받기(sp-frontend `7f75f29` 에는 그리는 화면이 없고, 갤러리는 `<img>` 로 그려 헤더를 싣지 않는다 — [../security.md §8](../security.md), F-15), 실서버·브라우저 측정.
+
+**완료 기준**
+- [ ] [../api-contract.md §2.2](../api-contract.md)·§2.3 이 계정 생성과 두 중복 확인에 `Authorization` 을 싣지 않는다고 까닭과 함께 적고, §8.5 가 싣지 않는 요청에 둘을 더하며 그 밖의 무인증 요청은 정하지 않는다고 적는다. 바뀐 문장의 앞 판을 적는다. 블록인용의 화면 문장이 `7f75f29` 의 사실과 F-17 을 적는다
+- [ ] F-17 이 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고, 그 문서의 §1·§1.4·§5 가 그것을 싣는다. sp-frontend `CLAUDE.md` 「경계」 의 끝 문장이 F-17 의 산출물이고 사용자 승인이 필요하다는 것을 적는다
+- [ ] 잰 것·코드 읽기·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 탐침과 테스트 시안을 sp-frontend `7f75f29` 를 클론한 사본에서 다시 한다 | 같다 |
+| 이 항목과 F-17 이 든 코드 저장소의 문장과 이름을 그 커밋의 `git show` 와 대조한다 | 그 문장·이름이 그 커밋에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조·안인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「싣지 않」·「싣는지」·「인터셉터가 싣」·「무인증 요청」 으로 훑는다 | 계정 생성과 두 중복 확인에 토큰을 싣는 것으로, 또는 그것을 정하지 않은 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록(이 문서의 D-44 절, F-08·F-09), 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`plan/phase1.md`·`plan/phase2-frontend-integration.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다. CR 이 없다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 2·nit 1 을 오케스트레이터가 커밋 전에 고쳤다. sp-frontend `CLAUDE.md` 를 F-17 이 고친다는 문장들을 사용자 승인을 조건으로 바꾸고, 승인이 없을 때 낡은 문장을 남길 자리(이 계획의 §5, 오케스트레이터가 F-17 커밋 때)를 적었다. [phase2-auth-member.md §5.2](phase2-auth-member.md)의 「무인증 경로의 토큰」 줄이 이 항목 뒤로 부분 열거가 되어 [../api-contract.md §8.5](../api-contract.md)를 가리키게 고쳤다(그 파일의 판이 올랐다). F-16 의 「마지막이다」 를 「F-08~F-15 뒤의 마지막」 으로 좁혔다. 리뷰가 화면 사본에서 F-17 의 세 줄(고치기 전 빨강, 고친 뒤 904/904, 변이마다 그 줄만)과 탐침을 재현했다.
 
 ---
 ## 7. 다음 단계

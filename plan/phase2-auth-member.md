@@ -2,7 +2,7 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v22
+version: v23
 updated: 2026-12-08
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
@@ -2080,7 +2080,7 @@ logback-spring.xml
 | `C009` + `Retry-After` | 중복 확인·가입·재설정·재발송·로그인 — 헤더의 초를 읽어 안내한다 | AU-19, M-15 |
 
 - **코드 사전** — 이 계획의 코드에 문장이 있어야 한다. 코드 사전 테스트는 정본의 변경을 스스로 잡지 못하므로 옮긴 목록과 사전을 함께 고친다([phase2.md §5.3](phase2.md) 「에러 문장」)
-- **무인증 경로의 토큰** — 실린 `Bearer` 토큰은 무인증 경로에서도 검증되어 필터가 거부하면 인증 경로와 같은 401 이다 — 2026-12-07 `D-44` 가 [../api-contract.md §8.5](../api-contract.md)에 적었고 AU-13·M-14 의 테스트가 묶는다. 로그인·재발급과 §2.4 의 요청에는 Access Token 을 싣지 않는다([../api-contract.md §2.1](../api-contract.md)·§2.4) — 화면은 로그인과 §2.4 의 요청을 2026-11-13 F-08 과 2026-11-16 F-09 가 그렇게 정했고, 재발급은 그 전부터 싣지 않는다(sp-frontend `CLAUDE.md` 「경계」). 그 밖의 무인증 요청의 토큰은 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 줄이 갖는다. 앞 판은 이렇게 적었다 — 무인증 경로에 만료·잘못된 토큰을 실으면 401 일 것으로 본다(프레임워크 동작의 코드 읽기). AU-13·M-14 의 테스트가 확인한다. 그대로라면 화면이 인증·재설정·재발송·로그인 요청에 저장된 Access Token 을 실을 때 만료된 토큰을 가진 사용자가 그 요청에서 401 을 받는다 — 싣는지 화면 항목이 확인한다
+- **무인증 경로의 토큰** — 실린 `Bearer` 토큰은 무인증 경로에서도 검증되어 필터가 거부하면 인증 경로와 같은 401 이다 — 2026-12-07 `D-44` 가 [../api-contract.md §8.5](../api-contract.md)에 적었고 AU-13·M-14 의 테스트가 묶는다. Access Token 을 싣지 않는 요청은 [../api-contract.md §8.5](../api-contract.md)의 「무인증 경로에 실린 토큰」 이 든다(2026-12-08 `D-51` 이 계정 생성과 두 중복 확인을 더했다) — 화면은 로그인과 §2.4 의 요청을 2026-11-13 F-08 과 2026-11-16 F-09 가 그렇게 정했고, 재발급은 그 전부터 싣지 않으며, 계정 생성과 두 중복 확인은 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-17 이 고친다. 그 밖의 무인증 요청의 토큰은 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 줄이 갖는다. `D-51` 앞의 판은 싣지 않는 요청을 「로그인·재발급과 §2.4 의 요청」 으로 들었다. 앞 판은 이렇게 적었다 — 무인증 경로에 만료·잘못된 토큰을 실으면 401 일 것으로 본다(프레임워크 동작의 코드 읽기). AU-13·M-14 의 테스트가 확인한다. 그대로라면 화면이 인증·재설정·재발송·로그인 요청에 저장된 Access Token 을 실을 때 만료된 토큰을 가진 사용자가 그 요청에서 401 을 받는다 — 싣는지 화면 항목이 확인한다
 
 **엔드포인트**
 
