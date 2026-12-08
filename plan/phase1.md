@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v99
+version: v100
 updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5054,6 +5054,77 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다 |
 
 **리뷰 1라운드**(2026-12-08) — APPROVED, minor 1·nit 2 와 관찰 하나를 오케스트레이터가 커밋 전에 고쳤다. health 테스트(`:253`~`:259`)에는 javadoc 이 없다 — 「이름·javadoc 이 메일 지표를 말하지 않는다」 를 「javadoc 이 없고 이름·`@DisplayName` 은 인가만 말한다」 로 바로잡았다. [../tech-stack.md §4.7](../tech-stack.md)의 근거에 spring-context-support 6.2.19(`JavaMailSenderImpl.testConnection`)를 더했다. 버린 안의 WARN 은 확인이 실패한 health 에만 남는다(리뷰가 응답하는 루프백 SMTP 로 200 `UP`·WARN 0 을 쟀다). 리뷰는 `application-prod.yml` 이 켜도 잡는 테스트가 없다는 것과 그 테스트를 「401 이 아님」 으로 바꾸면 묶음이 사라진다는 것을 변이로 확인했다.
+
+### D-47 집계의 어긋난 상태를 세 삭제 경로가 같게 드러낸다 — 댓글 삭제도 WARN 을 남기고 B-35 가 맞춘다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-board.md §4.3](phase2-board.md)의 첫 줄이다. 코드는 B-35 가 고친다 |
+| 참조 | [../domain-model.md §6](../domain-model.md)·§5·§6.1·§6.2, [../requirements/board.md §5](../requirements/board.md)·§12, [../conventions.md §6.1](../conventions.md)·§8, [../nfr.md §1](../nfr.md), [phase2.md §5.4](phase2.md), [phase2-board.md](phase2-board.md)의 B-17·B-18·B-24·B-35, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-07, [../process/review-policy.md §8.1](../process/review-policy.md), D-23 |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 집계가 근거 행과 어긋난 상태를 WARN 으로 드러내는 규칙을 [../domain-model.md §6](../domain-model.md)의 표로 올려 댓글 삭제에도 적용한다. 코드는 B-35([phase2-board.md](phase2-board.md))가 맞춘다.
+
+**무엇이 문제였나.** [../domain-model.md §6.2](../domain-model.md)는 근거 행은 있는데 집계가 0 인 상태를 「두 경로 모두 WARN 로그로 드러낸다 — 조용히 흡수하면 집계 결함이 묻힌다」 로 적었고(2026-11-11 `D-18`), 두 경로는 좋아요 취소와 첨부 삭제였다. 댓글 삭제는 B-17 이 2026-11-13 에 `post` 먼저·조건부 전환으로 고치면서 WARN 을 더하지 않았다 — 정본이 댓글 경로에 정하지 않았다고 [phase2-board.md §4.3](phase2-board.md)으로 넘겼다. 그래서 세 삭제 경로 가운데 댓글만 같은 상태를 로그 없이 지나갔다.
+
+**정한 것** — 규칙과 까닭은 [../domain-model.md §6](../domain-model.md)의 표와 그 아래 `D-47` 블록인용이 갖는다
+- **규칙을 §6 의 표로 올린다** — 「감소가 0행인데 같은 트랜잭션의 근거 행 전환이 1행이면 근거 행과 어긋난 상태다 — 집계는 0 에 두고 WARN 로그로 드러낸다」. 전환이 0행이라 되돌아가는 요청은 남기지 않는다. 따르는 경로는 댓글 삭제·좋아요 취소·첨부 삭제다. 조건은 `D-23` 이 §6.2 에 적은 「1) 이 0행이고 2) 가 1행」 과 같은 말이다. §6.2 의 두 문단은 그 줄을 가리키고, §5 에 댓글의 한 문장을 더했다
+- **까닭** — 정본이 이미 든 「조용히 흡수하면 집계 결함이 묻힌다」([../AGENTS.md](../AGENTS.md) 불변식 9). `comment_count` 는 집계를 근거 행과 어긋나게 만든 결함이 실제로 있었던 집계다 — 1차의 소실 갱신(실 MySQL, [../nfr.md §1](../nfr.md)), B-17 전 동시 삭제의 이중 감소(sp-board `a0f0ee6` 의 커밋 메시지 — 고치기 전 코드에서 같은 댓글의 동시 삭제 3건이 집계를 3 줄였다), B-18 전 글 수정·삭제의 낡은 집계 덮어쓰기(sp-board `9b11584` 의 커밋 메시지 — 고치기 전 코드에서 끼워넣기 테스트가 모두 빨갰다). 지금 코드의 정상 경로로는 그 상태가 생기지 않는다(아래 「읽은 것과 잰 것」) — 그래서 이 WARN 은 바깥 원인과 회귀의 신호다
+- **코드는 B-35 가 맞춘다**([phase2-board.md](phase2-board.md)) — 댓글 삭제에 WARN 을 더하고, 일관된 삭제의 「WARN 없음」 이 빠진 첨부의 테스트를 채우고, 낡은 주석 셋을 고친다. 문구는 첨부의 줄을 따르고 `accountId` 를 싣지 않는다
+- **약속하지 않는다** — 아래 「다루지 않는다」 의 앞 셋이다. [../domain-model.md §6](../domain-model.md)의 `D-47` 블록인용에도 적었다
+- **측정 항목을 세우지 않는다** — WARN 의 조건은 전환의 영향 행 수로 앱이 가른다. 같은 댓글을 동시에 지울 때 전환이 1행인 요청이 하나라는 것은 I-07 이 실 MySQL 에서 쟀다([phase2-board.md §4.1](phase2-board.md)의 첫 문단에 적었다)
+
+**읽은 것과 잰 것**(2026-12-08 — sp-board `8995120` 을 클론한 사본이다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다. 사본에 프로브 테스트 하나를 더해 H2 에서 MockMvc 와 서비스로 불렀다)
+- **지금 코드**(읽은 것) — 세 삭제 경로가 같은 순서다: 집계의 좁은 감소(`… > 0`) 다음에 근거 행의 조건부 전환이다. 감소가 0행이면 그대로 가고 전환이 0행이면 되돌린다. 좋아요 취소(`LikeService.unlike`)와 첨부 삭제(`AttachmentService.delete`)는 감소 0행·전환 1행에서 WARN 한 줄을 남기고(`postId` 와 `accountId` 또는 `attachmentId`), 댓글 삭제(`CommentService.delete`)는 감소의 결과를 버린다. 그 클래스에는 로거가 없다
+- **잰 것**(MockMvc, 루트 로거의 INFO 이상) — 집계 0 에 근거 행 둘을 둔 글에서 하나를 지우자 댓글은 204 에 로그가 없었고, 좋아요는 200 `liked: false`·`likeCount` 0 에 WARN 한 줄, 첨부는 204 에 WARN 한 줄이었다. 셋 다 집계 0 에 근거 행 하나가 남았다 — 지운 뒤에도 어긋남은 남는다. 두 WARN 줄은 예외와 MDC 가 없었다. 반대 방향(댓글·첨부는 집계 3 에 활성 근거 행 하나, 좋아요는 집계 2 에 행 없음)은 세 경로 모두 로그가 없었고, 댓글·첨부는 집계가 하나 줄었으며 좋아요는 되돌아가 2 그대로였다. 집계와 근거 행이 같은 글에서는 셋 다 로그가 없었다
+- **WARN 의 자리**(서비스로 부른 것, 댓글에 시험판) — 첨부처럼 전환 뒤에 WARN 을 둔 시험판에서, 집계 0 인 글의 같은 댓글을 세 스레드가 첫 update 직전에 모인 뒤 지우게 하자 성공 1·`CM001` 2 이고 WARN 은 하나였다. 감소 바로 뒤에 둔 시험판은 셋이었다 — `D-23` 이 첨부에서 찾은 거짓 경보가 댓글에서도 같다. 지금 코드는 0 이었다. 전환 뒤의 시험판에서 전체 스위트가 녹색이었다(프로브 포함)
+- **정상 경로로는 생기지 않는다**(코드 읽기와 잰 것) — 댓글의 작성은 증가와 INSERT 가, 삭제는 감소와 전환이 한 트랜잭션이고 전환이 0행이면 되돌아간다. 글 삭제는 집계를 그대로 두고 댓글을 지운다 — 지운 글에 반대 방향만 남긴다([../domain-model.md §5](../domain-model.md)의 표). `comment_count` 를 채우는 마이그레이션은 없다 — `V1` 이 기본값 0 으로 만들었고 뒤의 판은 그 컬럼에 손대지 않는다. 사본의 H2 에서 어긋나지 않은 글 넷에 작성·답글·삭제·글 삭제를 여덟 스레드로 무작위로 섞어 두 번(스레드마다 80회·250회) 돌렸다 — 지워지지 않은 글은 모두 `comment_count` 가 활성 댓글 수와 같았고, 지운 글은 집계가 활성 댓글보다 작지 않았으며, 시험판의 WARN 은 0 이었다. 실 MySQL 은 2026-11-19 I-07 이 같은 댓글의 동시 삭제(204 하나, 집계는 한 번만 줄었다)와 같은 부모의 동시 답글·답글 작성과 부모 삭제의 겹침(집계가 활성 댓글 수와 같았다)을 쟀다(sp-board `7dab3bd` 의 커밋 메시지)
+- **지키는 테스트**(잰 것) — 좋아요는 `LikeServiceTest` 가 어긋남의 WARN 하나, 집계 0·행 없음의 WARN 없음, 일관된 취소의 WARN 없음을 본다 — 조건을 늘 참으로 바꾼 변이에서 마지막 것이 빨갰다. 첨부는 `AttachmentControllerTest` 가 어긋남의 WARN 하나를, `AttachmentServiceTest` 가 집계 0 의 동시 지우기에서 WARN 정확히 하나를 보고, 일관된 삭제의 WARN 없음은 보지 않는다 — 같은 변이가 첨부 테스트를 모두 지났다. 댓글은 `CommentServiceTest` 의 `집계는_음수가_되지_않는다` 가 어긋난 픽스처로 지우지만 로그를 보지 않는다
+- **정본**(읽은 것) — WARN 의 기준은 [../conventions.md §6.1](../conventions.md)의 로그 수준 규칙(클라이언트 오류는 warn, 마지막 그물만 error)뿐이고 이 로그를 따로 정하지 않는다. [../requirements/board.md §5](../requirements/board.md)의 규칙 4 와 §12 의 `comment_count` 줄은 WARN 을 말하지 않는다 — 좋아요(§10)·첨부(§11)의 줄도 그렇다. [phase2.md §5.4](phase2.md)는 집계가 근거 행과 어긋나는 것을 결함으로 적는다
+
+**고치지 않는 자리**
+- [../requirements/board.md](../requirements/board.md) — §5 의 규칙 4 와 §12 의 `comment_count` 줄은 음수 금지와 증감만 적는다. WARN 은 구현 요건이라 [../domain-model.md §6](../domain-model.md)이 갖는다 — 좋아요(§10)·첨부(§11)도 그렇게 둔다
+- [../domain-model.md §6.1](../domain-model.md)의 `DELETE` 흐름의 괄호 — 같은 조건을 1) 의 자리에 적은 것이라 그대로 참이다
+- [../domain-model.md §6](../domain-model.md)의 댓글 삭제 블록인용(`D-42`) — 전환 규칙과 I-07 을 적고 WARN 을 말하지 않는다
+- [phase2-board.md](phase2-board.md)의 B-17 「1)이 0행인 경우」 문단과 B-20·B-24 의 WARN 줄 — 그날의 기록이다
+- sp-board `8995120` 의 `AttachmentService`·`LikeService` 와 그 테스트의 javadoc 이 §6.2·§6.1 의 조건을 가리키는 자리 — §6.2·§6.1 이 그 조건을 그대로 갖는다
+- sp-board `JwtAuthenticationTest.java:104` 의 이름 — B-35 는 그 파일을 고치지 않는다. [phase2-board.md §4.3](phase2-board.md)의 그 줄대로 다음에 그 파일을 고치는 항목의 몫이다
+
+**다루지 않는다** — 반대 방향(집계가 근거 행보다 크다)의 감지, 어긋남을 감지했을 때 근거 행을 다시 세어 집계를 고치는 것, 이미 깔린 DB 의 일괄 보정(사용자 데이터를 바꾸는 일이라 따로 정한다), 지금 깔린 DB 에 어긋난 글이 남았는지(재지 않았다), 실 MySQL 측정.
+
+**버린 안**
+- **댓글 삭제는 WARN 을 두지 않는다고 정본에 적는다** — 댓글만 빼는 까닭이 서지 않는다. 「지금 코드의 정상 경로로는 생기지 않는다」 는 첨부에도 맞는데(코드 읽기) 첨부는 WARN 을 남긴다. 결함 이력은 오히려 드러낼 까닭이다. 코드도 한 줄은 고쳐야 했다 — `CommentService.delete` 의 javadoc 이 「§4.3 이 정본 개정으로 넘겼다」 고 적는다
+- **§6.2 의 「두 경로」 를 세 경로로만 고친다** — 규칙이 경로의 절마다 흩어져, 다음에 감소가 생기는 집계가 같은 공백을 되풀이한다. §6 의 표는 `post` 의 집계 모두에 걸린다
+- **감지할 때 근거 행을 다시 세어 고친다** — [../domain-model.md §6](../domain-model.md)의 표의 첫 줄(집계는 좁은 UPDATE 로만 바꾼다)과 맞물리고, 다시 세는 동안의 동시 쓰기를 새로 따져야 하며, 좋아요·첨부까지 함께 바꿔야 한다. WARN 이 먼저 있어야 그만한 일인지 안다
+- **어긋나면 삭제를 거부한다** — 사용자가 자기 댓글을 지우지 못한다. 좋아요·첨부의 「집계는 0 에 둔다」 와 반대다
+
+**고친 것**
+- [../domain-model.md](../domain-model.md) — §6 의 표에 한 줄과 그 아래 블록인용, §6.2 의 두 문단(「두 경로」 문장과 `D-23` 의 조건 문단), §5 의 한 문장
+- [phase2-board.md](phase2-board.md) — B-35, §1.1 의 표와 그림, §1.2 의 표(B-35 의 줄과, 겹치는 항목들의 칸 — 겹침은 sp-board 의 `git log --follow` 로 맞췄다), §4.1 의 첫 문단, §4.3 의 첫 줄
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md)의 `D-47` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] 어긋난 상태의 규칙이 [../domain-model.md §6](../domain-model.md)의 표에 있고, 따르는 세 경로와 되돌아가는 요청은 남기지 않는다는 조건을 적는다. §6.2 의 문단들은 그 줄을 가리키고 앞 판을 적는다
+- [ ] 까닭과 사실(정상 경로로는 생기지 않는다, `comment_count` 의 결함 이력)이 잰 것과 코드 읽기로 갈리고, 약속하지 않는 것을 적는다
+- [ ] B-35 가 [phase2-board.md](phase2-board.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고, 그 문서의 §1·§4.1·§4.3 과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 이 그것을 싣는다
+- [ ] 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 측정을 그 커밋을 클론한 사본에서 다시 한다 | 같다 — 무작위 동시 쓰기의 횟수는 실행마다 다르고 등식은 같다 |
+| 이 항목과 B-35 가 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| [phase2-board.md §1.2](phase2-board.md)의 B-35 줄을 sp-board 의 `git log --follow` 와 대조한다 | B-35 가 고치는 네 파일을 고친 2차 항목이 그 줄에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「두 경로」·「어긋난 상태」·`WARN`·「집계가 이미 0」 으로 훑는다 | 댓글 삭제가 WARN 을 남기지 않는 것으로, 또는 그 WARN 이 두 경로뿐인 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록(B-17·B-20·B-24 의 정의, D-23 의 절)이다 |
+| sp-docs 의 `git diff --cached --name-only` | `domain-model.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 3·nit 1 을 오케스트레이터가 커밋 전에 고쳤다. [../domain-model.md §6](../domain-model.md)의 새 줄의 열거를 「집계를 줄이는 경로는 모두 — 지금은 …」 으로 바꿨다(닫힌 열거는 이번 공백을 만든 「두 경로」 와 같은 모양이다). 같은 절의 첫 블록인용(B-18 의 근거)이 `@DynamicUpdate` 뒤로 낡아 새 블록인용과 부딪쳤으므로 과거형으로 고치고 앞 판을 달았다. [phase2-board.md](phase2-board.md)의 B-17 문단에 D-47 이 정했다는 줄을 달았다(괄호가 지금의 §6.2 를 말하는 것으로 읽혔다). 위 무작위 섞기의 「컸으며」 를 「작지 않았으며」 로 좁혔다(댓글 없이 지운 글은 0·0 이다). 리뷰가 B-35 의 검증표 ①~④ 와 변이표를 사본에서 테스트로 돌려 모두 확인했고, 변이표의 「코드 읽기」 를 「쟀다」 로 올렸다.
 
 ---
 ## 7. 다음 단계

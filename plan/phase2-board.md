@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v19
-updated: 2026-12-07
+version: v20
+updated: 2026-12-08
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -22,7 +22,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 단계 | 항목 | 성격 |
 | --- | --- | --- |
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
-| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다 |
+| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32, B-35 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다. B-35 는 2026-12-08 `D-47` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) [../domain-model.md §6](../domain-model.md)의 표로 올린, 집계가 근거 행과 어긋난 상태를 WARN 으로 드러내는 규칙에 세 삭제 경로를 맞추는 일이다. 댓글 삭제(B-17 의 산출물)에 WARN 을 더하고 첨부(B-24)의 빠진 단언을 채운다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 이 집계가 없다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
 | **테스트 강화** | B-28, B-30, B-33, B-34 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-33 은 CORS 처리가 거부한 요청의 응답(정본이 받아들인 예외)과 그 처리의 자리를 테스트로 고정하고 낡은 문장을 고친다 — main 소스에서는 주석만 고친다. 2026-12-06 `D-42` 가 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획의 같은 항목을 기다리지 않는다. B-34 는 목록 쿼리의 enum 값이 대소문자만 달라도 400 `C002` 라는 정본의 약속을 테스트로 고정하고 낡은 문장을 고친다 — main 코드는 그대로다. 2026-12-07 `D-43` 이 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획에는 같은 항목이 없다 — auth 는 그 테스트가 이미 있고, member 에는 열거 쿼리 파라미터가 없다 |
 
@@ -38,6 +38,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-29 기동 가드의 범위 (B-27 뒤, auth·member 의 같은 항목 뒤 — D-37 이 세웠다)
            B-31 jar 의 로컬 설정 (B-30 뒤, auth·member 의 같은 항목 뒤 — D-39 가 세웠다)
            B-32 표의 콜레이션 (의존 없음 — D-41 이 세웠다)
+           B-35 집계 어긋남의 WARN (의존 없음 — D-47 이 세웠다)
 기능
   글       B-18 -> B-19 카테고리 -> B-21 상세·조회수 -> B-24 내려받기·지우기·첨부 목록
   좋아요   B-20 (B-14·B-16 뒤)
@@ -56,27 +57,28 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 
 | 항목 | 의존 | 같은 파일을 고치는 항목 — 같이 돌리지 않는다 |
 | --- | --- | --- |
-| B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`) |
+| B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`), B-35 (`PostRepository`) |
 | B-15 | 없음 | B-16 (`application.yml`), B-31 (`GlobalExceptionHandler`) |
 | B-16 | B-15 | B-15, B-27·B-29·B-31·B-33 (`README.md`), B-31 (`ForwardHeadersStrategyTest`), B-33·B-34 (`JwtAuthenticationTest`) |
-| B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`) |
-| B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`) |
+| B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`·`PostRepository`) |
+| B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`), B-35 (`CommentService`·`PostRepository`) |
 | B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`), B-34 (`PostControllerTest`) |
-| B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`), B-33 (`LikeServiceTest`) |
-| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31·B-34 (`PostControllerTest`), B-33 (`LikeServiceTest`) |
-| B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`) |
-| B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`), B-31 (`AttachmentController`), B-33 (`AttachmentService`·`AttachmentServiceTest`) |
-| B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23, B-31 (`AttachmentController`·`PostControllerTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-34 (`PostControllerTest`) |
-| B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`) |
+| B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`), B-33 (`LikeServiceTest`), B-35 (`PostRepository`) |
+| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31·B-34 (`PostControllerTest`), B-33 (`LikeServiceTest`), B-35 (`CommentServiceTest`·`PostRepository`) |
+| B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`) |
+| B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`), B-31 (`AttachmentController`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-35 (`AttachmentServiceTest`) |
+| B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23, B-31 (`AttachmentController`·`PostControllerTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-34 (`PostControllerTest`), B-35 (`AttachmentServiceTest`) |
+| B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-35 (`AttachmentServiceTest`) |
 | B-26 | B-20, B-25, `D-25` | B-20·B-31 (`LikeService`·`LikeServiceTest`), B-21·B-25 (`ViewCountJudge`·`ViewCountJudgeTest`), B-27 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`·`ExpectedUniqueConflictLogFilter`·그 테스트) |
 | B-27 | B-26, auth·member 계획의 운영 문턱 항목 둘, `D-33` | B-26 (`logback-spring.xml`·`LogbackSpringConfigTest`·`ProdProfileTest`), B-28·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-29 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31·B-33 (`README.md`) |
 | B-28 | B-27, auth·member 계획의 설정 단언 강화 항목 둘, `D-35` | B-26·B-27·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
 | B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31·B-33 (`README.md`) |
 | B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트), B-31 (`build.gradle`) |
-| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`) |
+| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`), B-35 (`CommentService`) |
 | B-32 | `D-41` | 없음 — 새 마이그레이션과 버전 단언 한 줄이다 |
-| B-33 | `D-42` | B-16·B-34 (`JwtAuthenticationTest`), B-16·B-27·B-29·B-31 (`README.md`), B-23·B-24·B-25 (`AttachmentService`·`AttachmentServiceTest`), B-20·B-21·B-31 (`LikeServiceTest`) |
+| B-33 | `D-42` | B-16·B-34 (`JwtAuthenticationTest`), B-16·B-27·B-29·B-31 (`README.md`), B-23·B-24·B-25 (`AttachmentService`·`AttachmentServiceTest`), B-20·B-21·B-31 (`LikeServiceTest`), B-35 (`AttachmentServiceTest`) |
 | B-34 | `D-43` | B-19·B-21·B-24·B-31 (`PostControllerTest`), B-16·B-33 (`JwtAuthenticationTest`) |
+| B-35 | `D-47` | B-17·B-18·B-22·B-31 (`CommentService`), B-17·B-21·B-22 (`CommentServiceTest`), B-23·B-24·B-25·B-33 (`AttachmentServiceTest`), B-14·B-17·B-18·B-20·B-21 (`PostRepository`) |
 
 **auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 콜레이션 항목은 서로 기다리지 않는다(`D-41`) — 코드를 옮기지 않고 저마다 자기 표를 적는다. CORS 거부를 고정하는 항목도 서로 기다리지 않는다(`D-42`) — 저마다 자기 테스트를 쓴다. 오케스트레이터는 auth 의 것 → member 의 것 → B-33 의 순서로 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
@@ -324,7 +326,7 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
        0행이면 이미 지워진 것 -> 트랜잭션을 되돌린다(1)의 감소도 되돌아간다) 404 CM001
 ```
 
-**순서가 `post` 먼저인 이유**는 그 블록인용이 적는다 — 지금 순서는 답글 작성(`post` → 부모 행의 FK 공유 락)과 반대라 교착할 것으로 본다. 1차 작성 경로는 `increaseCommentCount` 를 INSERT 보다 먼저 부른다(2026-11-12 코드 읽기). 1)이 0행인 경우(집계가 이미 0 — 활성 댓글이 있는데 집계가 0 인 어긋난 상태일 수도, 같은 댓글의 동시 삭제에서 진 요청일 수도 있다. 2026-11-19 `D-23` 이 고쳤다 — 앞 판은 「활성 댓글이 있는데 집계가 이미 0」 이었다)는 1차처럼 2)를 그대로 하고 집계를 0 에 둔다 — **어긋난 상태를 WARN 으로 드러낼지는 정본이 댓글 경로에 정하지 않았다**([../domain-model.md §6.2](../domain-model.md)의 WARN 문장은 좋아요·첨부의 두 경로를 말한다). 이 항목은 바꾸지 않는다. 바꾸려면 정본 개정이 먼저다.
+**순서가 `post` 먼저인 이유**는 그 블록인용이 적는다 — 지금 순서는 답글 작성(`post` → 부모 행의 FK 공유 락)과 반대라 교착할 것으로 본다. 1차 작성 경로는 `increaseCommentCount` 를 INSERT 보다 먼저 부른다(2026-11-12 코드 읽기). 1)이 0행인 경우(집계가 이미 0 — 활성 댓글이 있는데 집계가 0 인 어긋난 상태일 수도, 같은 댓글의 동시 삭제에서 진 요청일 수도 있다. 2026-11-19 `D-23` 이 고쳤다 — 앞 판은 「활성 댓글이 있는데 집계가 이미 0」 이었다)는 1차처럼 2)를 그대로 하고 집계를 0 에 둔다 — **어긋난 상태를 WARN 으로 드러낼지는 정본이 댓글 경로에 정하지 않았다**([../domain-model.md §6.2](../domain-model.md)의 WARN 문장은 좋아요·첨부의 두 경로를 말한다). 이 항목은 바꾸지 않는다. 바꾸려면 정본 개정이 먼저다. **2026-12-08 `D-47` 이 정했다** — [../domain-model.md §6](../domain-model.md)의 표의 어긋난 상태의 줄이 댓글 삭제에도 WARN 을 요구하고 B-35 가 코드를 맞춘다. 위 괄호는 그날의 §6.2 를 말한다
 
 **`Comment.softDelete()` 를 지우지 않는다.** B-03 이 도메인 메서드 표와 완료 기준으로 그 존재를 요구한다. 삭제 경로가 그 메서드를 더 쓰지 않게 되면 B-10 처럼 주석으로 막는다 — 「댓글 삭제 경로는 이 메서드를 쓰지 않는다 / 전환은 `CommentRepository` 의 조건부 UPDATE 가 한다 / 이 메서드로 되돌리면 결함이 돌아온다」.
 
@@ -1132,11 +1134,78 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 | --- | --- | --- |
 | MVC 의 변환에 Boot 의 관대한 enum 변환기를 단다 — `WebConfig` 에 `addFormatters` 를 두고 `ApplicationConversionService.addApplicationConverters(registry)` 를 부른다 | 녹색(쟀다 — 전체 스위트) | 셋 다 빨갛다 — 그 변이에서 세 요청이 200 이었다(쟀다) |
 
+### B-35 세 집계 경로의 어긋남 WARN 을 맞춘다 — 댓글 삭제의 WARN 과 첨부의 빈 단언 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | `D-47`(정본 개정 — [phase1.md](phase1.md)) |
+| 병렬 | §1.2 |
+| 공유 파일 | `CommentService`(B-17·B-18·B-22·B-31), `CommentServiceTest`(B-17·B-21·B-22), `AttachmentServiceTest`(B-23·B-24·B-25·B-33), `PostRepository` 의 javadoc(B-14·B-17·B-18·B-20·B-21) |
+| 마이그레이션 | 없음 |
+| 참조 | [../domain-model.md §6](../domain-model.md)·§5·§6.1·§6.2, [../conventions.md §6.1](../conventions.md)·§8, [../process/review-policy.md §4.1](../process/review-policy.md), [phase1.md](phase1.md) D-47·D-23, 이 문서의 B-17·B-24 |
+
+**2026-12-08 `D-47` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) 집계가 근거 행과 어긋난 상태 — 감소가 0행인데 같은 트랜잭션의 근거 행 전환이 1행 — 를 WARN 으로 드러내는 규칙을 [../domain-model.md §6](../domain-model.md)의 표로 올렸다. 댓글 삭제·좋아요 취소·첨부 삭제가 따른다 — 앞 판은 §6.2 에 좋아요·첨부의 두 경로만 적었다. 잰 것은 D-47 이 갖는다. **응답과 집계는 바뀌지 않는다** — 로그와 테스트, 주석만 바뀐다. B-17·B-24 의 완료 기준을 깨지 않는다 — B-17 은 WARN 을 요구하지도 금하지도 않았다(위 B-17 의 「1)이 0행인 경우」 문단).
+
+**무엇이 틀렸나**(sp-board `8995120` — D-47 이 사본에서 쟀다)
+- **댓글 삭제가 그 상태를 로그 없이 지나간다** — `CommentService.delete` 가 감소의 영향 행 수를 버린다(`:369`). 집계가 0 인 글의 활성 댓글을 지우면 204·집계 0 이고 로그가 없었다. 같은 상태의 좋아요 취소와 첨부 삭제는 WARN 한 줄을 남겼다. 그 클래스에는 로거가 없다
+- **첨부의 테스트가 일관된 삭제의 「WARN 없음」 을 보지 않는다** — `AttachmentService.delete` 의 조건(`if (!decreased)`)을 늘 참으로 바꾼 변이가 첨부 테스트를 모두 지났다. 좋아요는 `LikeServiceTest` 의 `취소는_그_글_그_계정의_것만_지운다` 가 같은 변이를 잡았다
+
+**고치는 모양** — 댓글 삭제를 첨부 삭제(`AttachmentService.delete`)와 같게 한다.
+
+```
+DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 그대로)
+  1) decreased = PostRepository.decreaseCommentCount(postId) == 1   <- 결과를 보관한다
+  2) CommentRepository.softDeleteIfActive(id) 가 0행이면 404 CM001 — 되돌린다 (그대로)
+  3) 1) 이 0행이었으면 WARN 한 줄                                   <- 2) 뒤에 둔다
+```
+
+- **WARN 을 2) 뒤에 둔다** — 1) 바로 뒤에 두면 같은 댓글을 동시에 지우다 진 요청마다 남는다. D-47 이 시험판으로 쟀다 — 집계가 0 인 글의 같은 댓글을 셋이 동시에 지우자 1) 바로 뒤의 WARN 은 3, 2) 뒤의 WARN 은 1 이었다
+- **문구와 값은 첨부의 줄을 따른다** — 예: 「활성 댓글을 지웠는데 comment_count 가 이미 0 이다 — 근거 행과 집계가 어긋났다. 집계는 0 에 둔다. postId={}, commentId={}」. `accountId` 는 싣지 않는다 — 좋아요는 그것이 근거 행의 키라서 싣는다. 수준은 WARN 이고([../conventions.md §6.1](../conventions.md)은 ERROR 를 마지막 그물에 둔다) 예외를 싣지 않는다
+
+**산출물**(줄 번호는 sp-board `8995120` 의 것이다)
+- `comment/service/CommentService` — 로거, `delete` 의 감소 결과 보관과 2) 뒤의 WARN, javadoc
+- `CommentServiceTest` — 아래 검증표의 ①~③. ②는 B-17 중첩 클래스의 집결 도구(`모든_스레드를_첫_쓰기_직전에_모은다`·`동시에_실행한다`)를 쓴다. 로그는 `LikeServiceTest` 의 `서비스_로그_수준` 처럼 그 서비스의 로거에 붙여 모은다. ①은 어긋난 픽스처로 지우는 `집계는_음수가_되지_않는다` 에 더해도 된다 — 그러면 그 javadoc 도 맞춘다
+- `AttachmentServiceTest` — 검증표의 ④. `AttachmentControllerTest` 의 `서비스_로그` 로 두어도 된다 — 그때는 §1.2 의 겹침이 그 파일의 항목들로 바뀐다
+- 낡은 문장 — 단언은 그대로 두고 문장만 고친다
+  - `CommentService.java:313`~`:317` 의 「어긋난 상태에 WARN 로그를 남기지 않는다 — sp-docs/plan/phase2-board.md B-17 이 그렇게 정했고, 남길지는 같은 계획의 §4.3 이 정본 개정으로 넘겼다」 — [../domain-model.md §6](../domain-model.md)의 표대로 2) 가 1행이면 WARN 을 남긴다고 고친다. 1) 의 0행만으로는 어긋난 상태가 아니라는 것을 `AttachmentService.delete` 의 javadoc 처럼 적는다
+  - `CommentService.java:322`~`:325` 의 「교착할 것으로 본다 — sp-docs/domain-model.md §6 의 블록인용(2026-11-11 {@code D-18})이 추정으로 적었다」 — 지금 순서는 2026-11-19 I-07 이 실 MySQL 에서 쟀다: 같은 부모에 답글을 동시에 쓰거나 답글 작성과 부모 삭제를 겹쳐도 교착이 없었다(sp-board `7dab3bd` 의 커밋 메시지). 그것을 더한다. 반대 순서(댓글 행 먼저)의 교착은 재지 않았으므로 추정으로 남기고, 그 추정을 적은 것이 §6 블록인용의 앞 판이라는 것을 맞춘다([../domain-model.md §6](../domain-model.md)의 `D-42` 블록인용)
+  - `PostRepository.java:215`~`:216` 의 「0 행은 활성 첨부가 있는데 집계가 이미 0 인, 근거 행과 어긋난 상태이고 그 처리는 부르는 쪽이 한다」 — 2026-11-19 `D-23` 전의 읽기다(그 문장은 B-14 가 썼다). 0행만으로는 어긋난 상태가 아니다 — 같은 첨부를 동시에 지우다 진 요청도 0행이다. 어긋난 상태는 부르는 쪽의 전환이 1행일 때라고 고친다([../domain-model.md §6](../domain-model.md)의 표)
+
+**완료 기준**
+- [ ] **고치기 전에 아래 검증표 ①·② 가 지금 코드에서 단언의 실패로 빨간 것을 보았다** — 지금 코드는 그 경우들에서 WARN 이 0 이다(D-47 이 쟀다). 컴파일·컨텍스트 기동의 실패는 세지 않는다. 결과를 보고에 적는다
+- [ ] 댓글 삭제가 [../domain-model.md §6](../domain-model.md)의 표의 어긋난 상태의 줄을 따른다 — 1) 이 0행이고 2) 가 1행일 때만 WARN 한 줄이고, 2) 가 0행이라 되돌아가는 요청은 남기지 않는다
+- [ ] WARN 이 첨부의 줄과 같은 꼴이다 — 수준 WARN, `postId`·`commentId`, 예외 없음, `accountId` 없음
+- [ ] 응답과 집계가 그대로다 — B-17 의 검증표(동시 삭제의 성공 1·`CM001`, 발행 순서, 0행 전환의 되돌림, 집계가 이미 0 인 삭제의 204·음수 아님)와 B-22 의 답글 줄이 그대로 통과한다
+- [ ] **아래 변이마다 검증표의 그 줄이 단언의 실패로 빨갛다** — 변이를 되돌리고 `git status`·`git diff` 로 확인한다([../process/review-policy.md §4.1](../process/review-policy.md))
+- [ ] 낡은 문장을 고친 자리의 `git diff` 에 주석·문서가 아닌 줄이 없다 — `PostRepository` 는 javadoc 만 바뀐다
+- [ ] `./gradlew test` 가 녹색이다
+
+**검증** — `CommentServiceTest`·`AttachmentServiceTest` 확장, `./gradlew test`
+
+| 케이스 | 기대 결과 |
+| --- | --- |
+| ① 집계가 0 인 글의 활성 댓글을 지운다 — 근거 행과 어긋난 픽스처다 | 예외 없이 끝나고, 그 댓글이 `deleted`, `comment_count` 0, `CommentService` 의 WARN 정확히 하나 |
+| ② 집계가 0 인 글의 같은 활성 댓글을 동시에 N건 지운다 — 판정 읽기가 어느 쓰기보다 먼저 일어나게 강제한다 | 성공 1, 나머지 404 `CM001`, `comment_count` 0, WARN 정확히 하나 |
+| ③ 집계와 활성 댓글이 같은 글에서 하나를 지운다 | `comment_count` 가 1 준다, WARN 없음 |
+| ④ 집계와 활성 첨부가 같은 글에서 하나를 지운다 | `attachment_count` 가 1 준다, `AttachmentService` 의 WARN 없음 |
+
+> **②가 동시 테스트여야 하는 까닭.** 댓글은 「1) 0행 ∧ 2) 0행」 을 순차로 만들 수 없다 — 이미 지운 댓글은 판정이 404 로 먼저 거른다. 그래서 WARN 의 자리를 가르는 것은 동시 삭제에서 진 요청뿐이다 — 첨부의 `집계_0_의_동시_지우기는_WARN_이_한_번이다` 와 같다. 좋아요는 누르지 않은 글의 취소가 순차로 그 조합을 만든다(`LikeServiceTest` 의 `집계도_행도_없으면_어긋난_상태가_아니다`).
+
+**변이** — 「쟀다」 는 D-47 이 이 저장소의 사본(`8995120`)에서 잰 것이다. 새 줄의 빨강은 D-47 의 프로브가 같은 경우에서 센 WARN 의 수로 본 것이고, 이 항목의 테스트로 다시 본다. WARN 을 2) 뒤에 둔 D-47 의 시험판에서 전체 스위트는 녹색이었다.
+
+| 변이 | 있던 테스트 | 새 줄 |
+| --- | --- | --- |
+| WARN 을 두지 않는다 — 지금 코드 | 녹색 | ①·② 가 빨갛다 — 같은 경우에서 WARN 이 0 이었다(쟀다) |
+| WARN 을 1) 바로 뒤에 둔다 | 녹색이다 — 있던 테스트는 댓글 서비스의 로그를 보지 않는다(D-47 의 리뷰가 전체 스위트로 쟀다) | ② 가 빨갛다 — 같은 경우에서 WARN 이 3 이었다(쟀다, N=3). ①·③ 은 녹색이다 |
+| 2) 뒤에 조건 없이 WARN 을 남긴다 | 같다 | ③ 이 빨갛다(D-47 의 리뷰가 쟀다). ①·② 는 녹색이다 — ③ 이 필요한 까닭이다 |
+| `AttachmentService.delete` 의 `if (!decreased)` 를 늘 참으로 둔다 | 녹색(쟀다 — 전체 스위트) | ④ 가 빨갛다(D-47 의 리뷰가 쟀다) |
+
 ## 4. 넘기는 것
 
 ### 4.1 통합 계획이 I 항목으로 세울 측정 대상
 
-[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
+[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). **B-35 도 없다**(2026-12-08 `D-47`) — WARN 의 조건은 전환의 영향 행 수로 앱이 가른다. 같은 댓글을 동시에 지울 때 전환이 1행인 요청이 하나라는 것은 아래 첫 줄의 측정이다 — 2026-11-19 I-07 에서 204 가 하나였다([../domain-model.md §6](../domain-model.md)의 블록인용). 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
 
 | 측정 대상 | 근거 | 뒤 |
 | --- | --- | --- |
@@ -1179,7 +1248,7 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 
 이 계획을 쓰며 본 정본의 공백과 결함이다. **이 계획은 정본을 고치지 않는다** — 아래 항목은 지금의 정본대로 하고, 정하거나 고치는 것은 정본 개정이다.
 
-- **댓글 삭제의 어긋난 상태(활성 댓글이 있는데 `comment_count` 가 0)를 WARN 으로 드러낼지.** [../domain-model.md §6.2](../domain-model.md)의 WARN 문장은 좋아요·첨부의 두 경로만 말한다. B-17 은 WARN 을 더하지 않는다
+- **댓글 삭제의 어긋난 상태(활성 댓글이 있는데 `comment_count` 가 0)를 WARN 으로 드러낼지 — B-35 가 받는다**(2026-12-08 `D-47`). 오케스트레이터가 그날(사용자가 맡겼다) 드러내기로 정하고, 그 규칙을 [../domain-model.md §6](../domain-model.md)의 표로 올렸다 — 댓글 삭제·좋아요 취소·첨부 삭제가 따른다. 앞 판은 이렇게 적었다 — [../domain-model.md §6.2](../domain-model.md)의 WARN 문장은 좋아요·첨부의 두 경로만 말한다. B-17 은 WARN 을 더하지 않는다
 - **답글의 부모 확인과 커밋 사이의 창.** [../requirements/board.md §12](../requirements/board.md)가 댓글 삭제를 `post` 먼저로 고친 뒤(B-17) 「그때 다시 본다」 고 적었다. B-22 는 닫지 않는다
 - **지워진 글의 활성 첨부를 지울 때의 결과.** 404 `AT001` 로 정한 것은 없는·이미 지운 첨부뿐이고([../api-contract.md §4.7](../api-contract.md), [../requirements/board.md §11](../requirements/board.md)), [../domain-model.md §6.2](../domain-model.md)의 삭제 흐름은 글이 지워졌는지 보지 않는다. B-24 의 검증표는 이 경우를 단언하지 않는다
 - **[../tech-stack.md §2.1](../tech-stack.md)의 블록인용이 `B-12` 를 `todo` 로 적었다**(「아직 맞지 않았다(두 항목이 `todo` 다)」). 같은 절의 `D-18` 블록인용은 「열거 검사는 B-12 가 더했다」 고 적고, sp-board `docs/checklist.md` 의 `B-12` 는 `done` 이다(2026-11-12 읽기). **2026-11-24 `D-29` 가 고쳤다** — 그 블록인용, 같은 절의 집행 지점 표의 board 행, [../api-contract.md §6](../api-contract.md)의 같은 문장
