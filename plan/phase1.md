@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v98
-updated: 2026-12-07
+version: v99
+updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -4983,6 +4983,77 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-07 이다 |
 
 **리뷰 1라운드**(2026-12-08) — APPROVED, minor 1·nit 1 과 관찰 둘을 오케스트레이터가 커밋 전에 고쳤다. [phase2-auth-member.md §5.3](phase2-auth-member.md)의 닫은 줄이 테스트가 묶는 꼴에 빈 값까지 넣었던 것을 좁혔고, 위 「지키는 테스트」 의 빈칸에 member 의 음수 값 메시지를 더했다. [../tech-stack.md §4.6](../tech-stack.md)의 「빈 값은 … 빠진 것과 같다」 를 한도·창·버킷 수로 좁혔다 — 규칙 자체를 빈 값으로 주면 바인딩이 멈춘다(리뷰가 쟀다). 「제한을 사실상 끄는 값」 의 단위 없는 창은 `60` 같은 짧은 수로 좁혔다(`3600000` 은 1시간이다).
+
+### D-46 메일 헬스 지표를 끈 것을 정본에 적는다 — `/actuator/health` 는 SMTP 를 따르지 않는다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-auth-member.md §5.3](phase2-auth-member.md)의 「메일 헬스 지표」 줄이다. 코드 항목을 세우지 않는다 |
+| 참조 | [../tech-stack.md §4.7](../tech-stack.md)·§4.4, [../nfr.md §2](../nfr.md)·§4, [../security.md §5.1.1](../security.md), [../requirements/member.md §11.5](../requirements/member.md), [../adr/0016](../adr/0016-mail-and-verification-gate.md), [../process/review-policy.md §8.1](../process/review-policy.md), D-45 |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 동작을 바꾸지 않고 AU-14 가 끈 메일 헬스 지표를 [../tech-stack.md §4.7](../tech-stack.md)의 요건으로 올린다. 테스트를 새로 만들지 않으므로 코드 항목이 없다.
+
+**무엇이 문제였나.** sp-auth 는 `management.health.mail.enabled: false` 로 `/actuator/health` 를 SMTP 에서 떼어 둔다. 그 끄기는 `D-20` 이 AU-14 의 완료 기준에 [../nfr.md §2](../nfr.md)의 SMTP 줄을 근거로 넣었고, 정본은 health 가 무엇을 따르는지도 누가 health 를 보는지도 말하지 않았다 — 정본만 읽으면 health 가 SMTP 를 따르는지 알 수 없었다(sp-docs `6a54fd9` 를 `health`·`actuator`·「헬스」 로 훑었다 — 메일 헬스 지표는 [phase2-auth-member.md](phase2-auth-member.md)에만 있었다).
+
+**정한 것** — 규칙과 까닭은 [../tech-stack.md §4.7](../tech-stack.md)의 「`/actuator/health` 는 SMTP 를 따르지 않는다」 문단이 갖는다
+- **`/actuator/health` 는 SMTP 를 따르지 않는다** — `management.health.mail.enabled` 는 정본 값 `false` 다. §4.7 의 예와 표에 그 키를 더했다. [../nfr.md §2](../nfr.md)의 SMTP 문단에는 SMTP 장애의 신호가 health 가 아니라 발송 실패의 로그라는 한 문장을 더했다
+- **까닭** — SMTP 가 죽어도 이미 인증된 계정의 로그인과 다른 기능은 영향이 없다([../nfr.md §2](../nfr.md)). health 가 SMTP 를 따르면 그것을 보는 쪽이 로그인·재발급이 되는 auth 를 내려간 것으로 읽는다. health 를 누가 보는지는 정본에 없어 로드밸런서·오케스트레이터를 있는 것처럼 적지 않았다
+- **끄는 것은 실패를 숨기지 않는다**([../AGENTS.md](../AGENTS.md) 불변식 9) — SMTP 장애의 신호는 정본이 정한 발송 실패·대기열 버림의 WARN 이고([../requirements/member.md §11.5](../requirements/member.md), [../adr/0016](../adr/0016-mail-and-verification-gate.md)의 「발송 실패의 로그가 유일한 신호다」) 이 키와 무관하게 남는다. 남는 빈칸은 사실로 적었다 — 발송이 없으면 신호도 없어 SMTP 설정의 오류는 첫 발송의 WARN 에서야 드러난다. 메일 기동 가드는 값의 꼴만 본다
+- **약속하지 않는다** — 실행 시점에 이 키를 덮어 켜는 것을 막는 가드(지금 없다 — sp-auth `06ecb57` 의 main 코드를 `management` 로 훑었다), health 의 다른 지표
+- **테스트를 새로 만들지 않는다**([../AGENTS.md](../AGENTS.md) 불변식 11) — 약속한 동작은 AU-04 가 만든 `SecurityConfigTest` 의 health 테스트가 묶는다(아래 「지키는 테스트」). 그 테스트가 묶음을 말하지 않는 것은 [phase2-auth-member.md §5.3](phase2-auth-member.md)에 관찰로 적었다
+- **측정 항목을 세우지 않는다** — 지표는 컨텍스트만 올려 잴 수 있다. 서비스를 띄워 재지 않았다
+
+**읽은 것과 잰 것**(2026-12-08 — sp-auth `06ecb57`·sp-member `0798039`·sp-board `8995120` 을 클론한 사본이다. 서비스를 띄우지 않았고 실 MySQL·SMTP 에 닿지 않았다 — 켠 변이의 접속 시도는 예약 이름 `smtp.test.invalid` 의 이름 풀이 실패와 루프백에 연 소켓뿐이다)
+- **지금 설정**(읽은 것) — sp-auth 의 `application.yml` 이 노출을 health 하나로 두고 메일 지표를 끈다. 운영·테스트 프로파일의 설정 파일과 로컬 템플릿에는 `management.*` 가 없다 — `application-local.yml` 은 읽지 않았다. `SecurityConfig` 는 `/actuator/health` 만 무인증으로 열고 그 밖의 `/actuator/**` 를 막는다
+- **켜면 하는 일**(javap — spring-boot-autoconfigure·spring-boot-actuator·spring-boot-actuator-autoconfigure 3.5.16, spring-context-support 6.2.19, Angus `jakarta.mail` 2.0.5) — Boot 의 메일 발송기는 `spring.mail.host` 가 있으면 생기고, 메일 헬스 지표는 그 발송기가 있고 `management.health.mail.enabled`(없으면 `management.health.defaults.enabled`, 기본 참)가 참이면 생긴다. 지표는 health 요청마다 `testConnection()` 으로 SMTP 에 접속했다가 닫고, 계정이 있고 서버가 인증을 내세우면 인증까지 한다. 실패하면 `DOWN` 이 되고 「Mail health check failed」 WARN 을 예외(메시지·스택)와 함께 남긴다. 루트 health 는 등록된 지표를 모두 모은다(primary group 이 모든 이름을 받는다) — 설정만으로 메일 지표를 그룹에만 두고 루트에서 뺄 수 없다
+- **잰 것**(사본, MockMvc) — 끈 지금은 test 와 prod,test 프로파일 모두 지표가 db·diskSpace·ping·ssl 이고 200 `{"status":"UP"}` 였다. 속성으로 켠 컨텍스트는 503 `{"status":"DOWN"}` 이고 요청마다 WARN 한 줄과 스택이 남았다(예외 `MailConnectException`, 원인 `UnknownHostException`). 운영 프로파일에서도 같았다. 연결은 받고 아무것도 보내지 않는 루프백 소켓을 메일 호스트로 주면 health 한 번이 10초 남짓(읽기 타임아웃)이었고 요청마다 접속이 하나 생겼다
+- **지키는 테스트**(잰 것) — 끄기 세 줄을 지운 사본의 전체 스위트에서 `SecurityConfigTest` 의 「/actuator/health 는 인증 없이 열린다」 하나만 실패했다(`Status expected:<200> but was:<503>`). 대조군은 모두 초록이었다. 그 테스트는 AU-04 가 만들었고(sp-auth `157741a`) AU-14 의 완료 기준이 「기존 `SecurityConfigTest` 의 health 200 `UP` 이 그대로 초록이다」 로 든다. AU-14 가 더한 테스트 가운데 health 를 부르는 것은 없다(`06ecb57` 의 테스트 소스를 `health` 로 훑었다). 빈칸 — javadoc 이 없고 이름·`@DisplayName` 은 인가만 말하며, 클래스 javadoc 은 무인증 경로를 「401 이 아님」 으로 단언하라고 적는다. 묶는 것은 test 프로파일뿐이다. 테스트의 메일 호스트에 닿을 수 없어서 빨개지는 것이라 닿는 SMTP 를 테스트에 들이면 켠 변이도 초록이 될 것으로 본다(추정)
+- **다른 신호**(읽은 것) — 발송 실패 WARN(`MailDispatcher` — 예외의 종류만 싣는다)과 대기열 버림 WARN(`MailExecutorConfig` — 작업의 종류·계정 id·목적)을 `MailDispatcherTest`·`MailExecutorConfigTest` 가 묶는다. 메트릭은 노출이 health 하나라 밖에서 볼 수 없다
+- **member·board**(잰 것) — 실행 클래스패스에 spring-context-support·`jakarta.mail` 이 없고(`gradlew dependencies`) 설정에 `spring.mail.*` 이 없어 메일 헬스 지표가 생길 수 없다. 해당 없음
+- **Boot 의 문서**(Spring Boot 3.5.16 reference 의 actuator endpoints 쪽, 「Checking External State With Kubernetes Probes」) — 준비 상태(readiness)의 검사를 두고 「Other external systems might not be essential to the application (the application could have circuit breakers and fallbacks), in which case they definitely should not be included.」 라고 적는다. 정본에는 옮기지 않았다 — 그 맥락은 Kubernetes 의 probe 이고, 정본의 까닭은 [../nfr.md §2](../nfr.md)로 선다
+
+**고치지 않는 자리**
+- **sp-auth `06ecb57` 의 `application.yml:54`~`:58` 의 주석** — 「끄는 결정은 sp-docs/plan/phase2-auth-member.md AU-14 가 했다」 는 거짓이 아니어서 그대로 둔다 — 다음에 그 파일을 고치는 항목의 몫이다. 같은 주석이 적는 2026-11-13 의 측정(값을 참으로 덮자 503)은 위 「잰 것」 과 맞다
+- **sp-auth `06ecb57` 의 `SecurityConfigTest.java`** — health 테스트(`:253`~`:259`)에 javadoc 이 없다는 것은 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 관찰 줄로 두었다. 같은 파일에 이미 등록된 두 javadoc(`:379` 의 단순 요청이라는 말, `:172`~`:175` 의 「정본 개정으로 넘겼다」)과 함께 그 파일을 다음에 고치는 항목의 몫이다
+- [../security.md §5.1.1](../security.md) — 인프라 경로의 인가 표다. health 가 무엇을 따르는지는 그 절의 일이 아니다
+- [../adr/0016](../adr/0016-mail-and-verification-gate.md) — 「발송 실패의 로그가 유일한 신호다」 가 이 개정과 맞다
+- [../nfr.md §4](../nfr.md)·[../tech-stack.md §4.4](../tech-stack.md)의 health 줄 — 제공과 경로만 적는다
+- AU-14 의 완료 기준과 검증표 — 블록인용만 더했다. 판정을 뒤집지 않는다
+
+**다루지 않는다** — health 를 보는 쪽(로드밸런서·컨테이너의 헬스체크·준비 상태 probe)과 그 경로의 인가([phase2.md §2](phase2.md)의 컨테이너화가 정할 일), SMTP 를 능동으로 보는 다른 수단(예: 배포 때의 접속 점검), 실서버·실제 SMTP 측정.
+
+**버린 안**
+- **계획에만 둔다** — 서비스의 관측 동작이 정본 밖에 남는다. 정본을 고치는 다음 개정(예: [phase2.md §2](phase2.md)의 컨테이너화)이 그 결정을 보지 못한다 — D-45 가 「계획의 방어로 둔다」 를 버린 것과 같은 까닭이다
+- **켠다** — 얻는 것은 SMTP 를 능동으로 보는 것이다(배포 직후의 설정 오류를 바로 안다). 대신 SMTP 가 죽으면 로그인·재발급이 되는 auth 의 health 가 503 이고, SMTP 가 답하지 않으면 health 한 번이 읽기 타임아웃만큼 걸리며, health 마다 SMTP 접속(운영은 인증까지)이 생기고 확인이 실패한 health 마다 스택을 실은 WARN 이 남는다. 로컬은 Mailpit 이 꺼지면 503 이다(같은 지표의 코드 읽기). [../nfr.md §2](../nfr.md)와 [../adr/0016](../adr/0016-mail-and-verification-gate.md)의 「유일한 신호」 를 고치고 AU 항목(설정·테스트의 기대값)이 든다
+- **켜되 그룹으로만 보인다** — 루트 health 가 모든 지표를 모아 설정만으로는 안 되고, `/actuator/health` 의 하위 경로는 `SecurityConfig` 가 막는다
+- **health 테스트에 javadoc 을 더하는 AU 항목을 세운다** — 동작도 단언도 바뀌지 않는 javadoc 이다. 같은 파일의 두 javadoc 을 「그 파일을 다음에 고치는 항목」 에 맡긴 것과 같게 두었다
+
+**고친 것**
+- [../tech-stack.md](../tech-stack.md) — §4.7 의 예와 표의 한 행, 「`/actuator/health` 는 SMTP 를 따르지 않는다」 문단
+- [../nfr.md](../nfr.md) — §2 의 「SMTP 는 auth 의 바깥 의존이다」 문단에 한 문장
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-14 끝의 블록인용, §5.3 의 줄을 닫았고 관찰 한 줄을 더했다
+- [../docs/checklist.md](../docs/checklist.md)의 `D-46` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] `/actuator/health` 가 SMTP 를 따르지 않는다는 것과 그 키·까닭은 [../tech-stack.md §4.7](../tech-stack.md)이 갖고, [../nfr.md §2](../nfr.md)가 SMTP 장애의 신호를 health 가 아니라 발송 실패의 로그로 적는다. 계획(AU-14·§5.3)은 그 절을 가리킨다
+- [ ] 정본이 health 를 보는 쪽(로드밸런서·오케스트레이터)을 있는 것처럼 적지 않는다. 남는 빈칸(발송이 없으면 신호가 없다)과 약속하지 않는 것(덮음을 막는 가드, 다른 지표)을 적었다
+- [ ] 켜면 하는 일에서 잰 것과 코드 읽기가 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 측정을 그 커밋을 클론한 사본에서 다시 한다 | 같다 |
+| 이 항목과 고친 계획이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 — Boot 의 문서는 3.5 판의 쪽이다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 `health`·`actuator`·「헬스」 로 훑는다 | health 가 SMTP 를 따르는 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과, 끄지 않으면 어떻게 되는지를 적은 조건문(AU-14 의 기준, 이 항목, §4.7 의 문단)이다 |
+| sp-docs 의 `git diff --cached --name-only` | `nfr.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 1·nit 2 와 관찰 하나를 오케스트레이터가 커밋 전에 고쳤다. health 테스트(`:253`~`:259`)에는 javadoc 이 없다 — 「이름·javadoc 이 메일 지표를 말하지 않는다」 를 「javadoc 이 없고 이름·`@DisplayName` 은 인가만 말한다」 로 바로잡았다. [../tech-stack.md §4.7](../tech-stack.md)의 근거에 spring-context-support 6.2.19(`JavaMailSenderImpl.testConnection`)를 더했다. 버린 안의 WARN 은 확인이 실패한 health 에만 남는다(리뷰가 응답하는 루프백 SMTP 로 200 `UP`·WARN 0 을 쟀다). 리뷰는 `application-prod.yml` 이 켜도 잡는 테스트가 없다는 것과 그 테스트를 「401 이 아님」 으로 바꾸면 묶음이 사라진다는 것을 변이로 확인했다.
 
 ---
 ## 7. 다음 단계

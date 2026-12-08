@@ -2,8 +2,8 @@
 title: 비기능 요구사항
 type: spec
 status: living
-version: v17
-updated: 2026-12-04
+version: v18
+updated: 2026-12-08
 read_when: "성능·장애 격리 기준을 확인하거나, 완료 기준의 검증 수단을 정할 때"
 related: [architecture.md, process/dev-workflow.md]
 ---
@@ -69,7 +69,7 @@ related: [architecture.md, process/dev-workflow.md]
 
 이 기준은 통합 검증 단계에서 실제로 서비스를 내리고 확인한다([plan/integration.md](plan/integration.md) I-02).
 
-**SMTP 는 auth 의 바깥 의존이다**(2026-11-11 `D-19`, [adr/0016](adr/0016-mail-and-verification-gate.md)). 메일은 커밋 뒤 따로 나가므로 SMTP 가 죽어도 API 응답은 실패하지 않는다 — **대신 가입과 계정 회복이 조용히 멈춘다.** 발송 실패가 WARN 이상의 로그로 드러나야 한다. 다시 보내는 장치는 없다 — 사용자가 재발송·재설정을 다시 요청한다([requirements/member.md §11.5](requirements/member.md)). 이 줄은 I-02 의 시나리오가 아니다 — I-02 는 1차의 세 서비스를 내린다. 2026-11-20 I-09(`D-26`)가 응답하지 않는 SMTP 로 쟀다 — 응답은 늦어지지 않았고, 대기열에서 버려진 가입은 토큰도 메일도 없었다(같은 절의 블록인용). 2026-11-23 `D-28` 이 발급과 발송의 대기열을 나누고, 앞 토큰을 새 메일이 SMTP 에 넘겨진 뒤에 지우기로 정했다 — SMTP 가 죽어도 이미 받은 링크는 산다(같은 절, 코드는 [plan/phase2-auth-member.md](plan/phase2-auth-member.md)의 AU-24).
+**SMTP 는 auth 의 바깥 의존이다**(2026-11-11 `D-19`, [adr/0016](adr/0016-mail-and-verification-gate.md)). 메일은 커밋 뒤 따로 나가므로 SMTP 가 죽어도 API 응답은 실패하지 않는다 — **대신 가입과 계정 회복이 조용히 멈춘다.** 발송 실패가 WARN 이상의 로그로 드러나야 한다. **`/actuator/health` 는 SMTP 를 따르지 않는다** — SMTP 장애의 신호는 health 가 아니라 그 로그다(2026-12-08 `D-46`, [tech-stack.md §4.7](tech-stack.md)). 다시 보내는 장치는 없다 — 사용자가 재발송·재설정을 다시 요청한다([requirements/member.md §11.5](requirements/member.md)). 이 줄은 I-02 의 시나리오가 아니다 — I-02 는 1차의 세 서비스를 내린다. 2026-11-20 I-09(`D-26`)가 응답하지 않는 SMTP 로 쟀다 — 응답은 늦어지지 않았고, 대기열에서 버려진 가입은 토큰도 메일도 없었다(같은 절의 블록인용). 2026-11-23 `D-28` 이 발급과 발송의 대기열을 나누고, 앞 토큰을 새 메일이 SMTP 에 넘겨진 뒤에 지우기로 정했다 — SMTP 가 죽어도 이미 받은 링크는 산다(같은 절, 코드는 [plan/phase2-auth-member.md](plan/phase2-auth-member.md)의 AU-24).
 
 ## 3. 회복탄력성
 

@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v50
-updated: 2026-12-07
+version: v51
+updated: 2026-12-08
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -522,6 +522,10 @@ spring:
       mail.smtp.connectiontimeout: 5000
       mail.smtp.timeout: 10000
       mail.smtp.writetimeout: 10000
+management:
+  health:
+    mail:
+      enabled: false
 mail:
   from: ${MAIL_FROM}
   frontend-base-url: ${FRONTEND_BASE_URL}
@@ -541,6 +545,7 @@ account-cleanup:
 | SMTP 타임아웃 | 정본 값 | 연결 5초, 읽기 10초, 쓰기 10초. **JavaMail 의 기본은 무한 대기다** — 없으면 SMTP 가 응답하지 않을 때 발송 스레드가 영영 묶인다. 2026-11-20 I-09(`D-26`): 연결은 받고 아무것도 보내지 않는 SMTP 에서 발송 하나가 읽기 타임아웃 10초에 끊겼다. 연결 타임아웃(SYN 에 답하지 않는 경우)은 재지 않았다 |
 | 암호화 연결 | 정본 값 | **운영 프로파일은 STARTTLS 를 필수로 하거나 SMTPS 로 연결한다**(예: `mail.smtp.starttls.required: true`). 어느 쪽인지는 SMTP 제공자가 정한다. 로컬 Mailpit 은 평문이다 |
 | `spring.mail.properties.mail.debug` | 정본 값 | **운영 프로파일에서 참이면 기동이 실패한다**(2026-11-27 `D-33`, 사용자 결정). Angus 는 그 Session 속성이 켜지면 SMTP 대화를 logback 밖 — Session 의 디버그 출력, 주지 않으면 표준 출력 — 에 직접 써, 운영의 INFO 문턱([conventions.md §8.2](conventions.md))이 닿지 않는다. 참의 판정은 Angus 와 같다(`Boolean.parseBoolean`). 검사는 메일의 기동 가드(`MailStartupGuard`)가 한다. 로컬·테스트에서는 막지 않는다 |
+| `management.health.mail.enabled` | 정본 값 | **`false` — `/actuator/health` 가 SMTP 를 따르지 않는다**(2026-12-08 `D-46`). 까닭과 켜면 하는 일은 아래 「`/actuator/health` 는 SMTP 를 따르지 않는다」 문단이다 |
 | `mail.from` | **정책값** | 보내는 주소. 기본값이 없다 |
 | `mail.frontend-base-url` | **정책값** | 링크의 기준 주소(예: 화면의 오리진). 기본값이 없고 비었거나 `${…}` 이거나 `http`·`https` 의 절대 URL 이 아니면 기동이 실패한다. **요청의 `Host` 로 대신하지 않는다**([security.md §12](security.md)) |
 | `mail.executor.issue.queue-capacity` | 편의값 | 발급 작업(계정 찾기·발송 상한·토큰 넣기 — DB 일만)의 대기열 상한. 넘으면 버리고 WARN([requirements/member.md §11.5](requirements/member.md)). 보내지 않을 요청(없는 이메일의 재설정·재발송 등)도 한 칸을 쓴다. **100 은 앞 판의 한 대기열 값을 그대로 둔 것이다** — 발급 작업은 SMTP 를 기다리지 않아 DB 의 속도로 빠지므로, 2026-11-20 I-09 가 한 대기열을 채운 요청 속도로는 차지 않을 것으로 본다(추정 — 나눈 뒤 그 조건으로는 재지 않았다. 2026-11-24 I-14 의 관련 관측은 둘이다: 대기열 2칸의 측정에서 발송 스레드가 SMTP 에 붙잡힌 지 0.27초 만에 대상 계정의 새 토큰 행이 생겼고, 운영값 100 에서 재설정 요청·재발송의 응답 시간을 재는 동안(요청 간격 20ms·300ms) 버림 WARN 이 0 이었다 — `D-29`) |
@@ -554,6 +559,8 @@ account-cleanup:
 **시험용 발송기는 테스트 소스에만 둔다.** 메일을 메모리에 모으는 발송기를 `src/test` 에 두고 테스트가 그것으로 토큰을 꺼낸다. 운영 코드에 그 구현이 없고, 그 구현이 선택된 채 운영 프로파일로 뜨면 기동이 실패한다([security.md §12](security.md)).
 
 **정리 작업은 auth 의 첫 스케줄러다.** 스케줄링 활성화와 메일의 발급·발송 실행기를 `global/config` 에 둔다([conventions.md §1.1](conventions.md)). 인스턴스가 여럿이면 각자 돌지만 지우는 조건이 같아 결과가 같다 — board(§4.5)와 같다.
+
+**`/actuator/health` 는 SMTP 를 따르지 않는다**(2026-12-08 `D-46` — AU-14 가 끈 것을 정본이 받았다). Boot 는 `spring.mail.host` 가 있으면 메일 헬스 지표를 기본으로 켜고, auth 는 그 키가 비면 뜨지 않으므로(위 표) 끄지 않으면 늘 켜진다. 켜진 지표는 health 요청마다 SMTP 에 접속하고, 계정이 있고 서버가 인증을 내세우면 인증까지 한다(spring-boot 3.5.16·spring-context-support 6.2.19·Angus `jakarta.mail` 2.0.5 의 javap). 같은 날 사본에서 켜 보니 SMTP 에 닿지 않는 테스트 컨텍스트에서 health 가 503 `DOWN` 이었고 요청마다 예외의 메시지와 스택을 실은 WARN 이 남았다. 연결은 받고 아무것도 보내지 않는 소켓을 SMTP 로 주면 health 한 번이 읽기 타임아웃(10초)만큼 걸렸다([plan/phase1.md](plan/phase1.md)의 D-46). SMTP 가 죽어도 이미 인증된 계정의 로그인과 다른 기능은 영향이 없으므로([nfr.md §2](nfr.md)), health 가 SMTP 를 따르면 그것을 보는 쪽이 로그인·재발급이 되는 auth 를 내려간 것으로 읽는다. **끄는 것은 SMTP 장애를 숨기지 않는다**([AGENTS.md](AGENTS.md) 불변식 9) — 그 신호는 발송 실패와 대기열 버림의 WARN 이고([requirements/member.md §11.5](requirements/member.md)) 이 키와 무관하게 남으며 테스트가 묶는다. 남는 빈칸은 발송이 없으면 신호도 없다는 것이다 — SMTP 설정의 오류(예: 호스트 오타)는 첫 발송의 WARN 에서야 드러난다. 위의 가드는 값의 꼴만 보고 접속하지 않는다. **약속하지 않는다** — 이 키를 덮어(프로파일의 설정 파일·환경변수·기동 인자) 켜는 것을 막는 가드, health 의 다른 지표(예: DB).
 
 #### 4.7.1 로컬의 SMTP — Mailpit
 
