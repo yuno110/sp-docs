@@ -2,7 +2,7 @@
 title: 도메인 모델
 type: spec
 status: frozen
-version: v33
+version: v34
 updated: 2026-12-08
 read_when: "엔티티 필드, 컬럼 타입, 제약, 인덱스, 마이그레이션 스크립트를 작성할 때"
 related: [architecture.md, api-contract.md, requirements/member.md, requirements/board.md]
@@ -499,7 +499,7 @@ DELETE FROM account_token
 
 **`original_filename` 은 규칙과 폭이 같다(255).** §4.2 블록인용의 `title` 처럼 여유가 없으므로 `information_schema` 의 실제 폭을 읽어 비교하는 테스트에 넣는다.
 
-**행과 파일의 수명이 다르다.** 첨부 삭제는 행을 `deleted = true` 로만 바꾸고, 글 삭제는 행을 건드리지 않는다. 내려받기가 첨부와 글이 둘 다 활성일 때만 파일을 주므로 그 경우들은 404 다. **파일은 어느 경우에도 지우지 않고**, DB 트랜잭션이 실패해 지우려던 파일이 남는 경우도 있다 — 정리는 범위 밖이다([requirements/board.md §11](requirements/board.md)).
+**행과 파일의 수명이 다르다.** 첨부 삭제는 행을 `deleted = true` 로만 바꾸고, 글 삭제는 행을 건드리지 않는다. 내려받기와 지우기는 첨부와 글이 둘 다 활성일 때만 하므로 그 경우들은 404 `AT001` 이다 — 지우기는 2026-12-08 `D-50` 이 더했다(§6.2). 앞 판은 「내려받기가 첨부와 글이 둘 다 활성일 때만 파일을 주므로 그 경우들은 404 다」 로 내려받기만 적었다. **파일은 어느 경우에도 지우지 않고**, DB 트랜잭션이 실패해 지우려던 파일이 남는 경우도 있다 — 정리는 범위 밖이다([requirements/board.md §11](requirements/board.md)).
 
 ## 5. commentCount 동기화
 
@@ -615,21 +615,32 @@ POST /posts/{postId}/attachments
 
 **미리 세어 보는 것은 막지 않는다** — 파일을 쓰기 전에 넘는 요청을 거르면 쓰고 지우는 일이 준다. 둔다면 **형식·파일명 판정 뒤**다. 그러나 **판정은 1)이다.** 0바이트 파일(400 `C001`) → 글 확인(404 `P001`) → 소유자 확인(403 `P002`) → 형식 판정(400 `AT002`)·파일명 검증(400 `C001`)은 이 순서로 0) 전에 한다 — 거부될 요청의 파일을 쓰지 않는다. 순서는 [requirements/board.md §11](requirements/board.md)의 판정 순서와 같다. 1)의 404 는 그 확인과 커밋 사이에 글이 지워진 경우다.
 
-**첨부 삭제**는 §6.1 의 `DELETE` 와 같은 모양이다. **어긋난 상태(근거 행은 있는데 집계가 0)는 §6 의 표대로 WARN 로그로 드러낸다** — 댓글 삭제(§5)·좋아요 취소(§6.1)와 같다. 이 문장의 앞 판은 「두 경로 모두 WARN 로그로 드러낸다 — 조용히 흡수하면 집계 결함이 묻힌다」 였고, 두 경로는 좋아요 취소와 첨부 삭제였다(2026-12-08 `D-47`).
+**첨부 삭제**는 §6.1 의 `DELETE` 처럼 집계의 감소가 먼저이고 근거 행의 쓰기가 최종 판정이다. **글의 삭제를 보는 자리가 다르다** — §6.1 은 1) 의 감소에 글의 `deleted` 를 걸고, 첨부 삭제는 2) 의 전환에 건다(아래 `D-50` 문단). 앞 판은 「첨부 삭제는 §6.1 의 `DELETE` 와 같은 모양이다」 였는데 그 흐름은 글의 삭제를 어디서도 보지 않아 바로 그 점에서 같지 않았다(2026-12-08 `D-50`). **어긋난 상태(근거 행은 있는데 집계가 0)는 §6 의 표대로 WARN 로그로 드러낸다** — 댓글 삭제(§5)·좋아요 취소(§6.1)와 같다. 이 문장의 앞 판은 「두 경로 모두 WARN 로그로 드러낸다 — 조용히 흡수하면 집계 결함이 묻힌다」 였고, 두 경로는 좋아요 취소와 첨부 삭제였다(2026-12-08 `D-47`).
 
 ```
-DELETE /attachments/{id}  한 트랜잭션 (404 AT001 -> 403 P002 판정 뒤)
+DELETE /attachments/{id}  한 트랜잭션
+  0) 첨부와 그 글 확인 — 없는·이미 지운 첨부와 지워진 글의 첨부는 404 AT001 -> 작성자인가(403 P002)
+       잠그지 않는 읽기다. 거부는 쓰기 전에 난다
   1) UPDATE post SET attachment_count = attachment_count - 1
        WHERE id = ? AND attachment_count > 0
        0행이면 집계가 이미 0 이다 -> 2)를 그대로 하고 집계는 0 에 둔다(음수로 내리지 않는다)
-  2) UPDATE attachment SET deleted = true WHERE id = ? AND deleted = false
-       0행이면 이미 지워진 것 -> 트랜잭션을 되돌린다(1)의 감소도 되돌아간다) 404 AT001
+  2) UPDATE attachment SET deleted = true
+       WHERE id = ? AND deleted = false
+         AND post_id IN (SELECT id FROM post WHERE id = ? AND deleted = false)
+       0행이면 이미 지워졌거나 그 글이 지워진 것 -> 트랜잭션을 되돌린다(1)의 감소도 되돌아간다) 404 AT001
        1행인데 1)이 0행이었으면 활성 첨부가 있는데 집계가 0 인, 근거 행과 어긋난 상태다 -> WARN 로그
 ```
 
 **판정 순서의 404·403 은 락 전의 읽기라 동시 삭제를 거르지 못한다.** 그래서 2)의 조건부 전환이 최종 판정이다 — 조건 없이 지우면 같은 첨부의 동시 삭제가 둘 다 1행으로 성공해 `attachment_count` 가 두 번 줄고, 활성 첨부보다 작아진 집계 때문에 올리기의 상한 판정(`attachment_count < 10`)을 지나 10개를 넘는 첨부가 들어간다.
 
 **WARN 은 「1) 이 0행이고 2) 가 1행」 일 때만 남긴다**(2026-11-19 `D-23` — B-24 의 리뷰가 찾았다). §6 의 표의 어긋난 상태의 줄을 이 흐름의 번호로 적은 것이다 — 2026-12-08 `D-47` 이 이 조건을 그 줄로 올렸다. 1) 의 0행만으로는 어긋난 상태가 아니다 — 같은 첨부의 동시 삭제에서 먼저 커밋한 요청이 집계를 0 으로 내렸으면 진 요청도 1) 이 0행이고, 그 요청은 2) 가 0행이라 되돌아간다. 1) 의 0행에 WARN 을 붙이면 지는 요청마다 거짓 경보가 난다. 이 조건이 삭제 블록 앞 문장의 「근거 행은 있는데 집계가 0」 이고, §6.1 `DELETE` 의 「행이 있는데 집계가 0 이면」 과 같다 — §6.1 은 같은 조건을 1) 의 자리에 괄호로 적는다. `D-23` 의 앞 판은 1) 의 0행에 WARN 을 붙였다.
+
+**판정 뒤 쓰기 전에 그 글이 지워져도 404 `AT001` 이다 — 2) 의 글 조건이 본다**(2026-12-08 `D-50`). 응답과 판정 순서는 [requirements/board.md §11](requirements/board.md)이 갖는다. 0) 은 잠그지 않는 읽기라 판정 뒤 쓰기 전에 그 글이 지워질 수 있다.
+
+- **글 조건은 최종 판정인 2) 에 둔다.** 2) 의 0행은 첨부가 지워졌든 그 글이 지워졌든 `AT001` 이라 가를 것이 없다 — 다시 읽지 않는다. 1) 에만 두면 1) 의 0행이 「집계가 이미 0」 과 「글이 지워졌다」 를 함께 뜻해 다시 읽어야 가르는데, 0) 이 앞에 있어 반복 읽기에서는 잠그지 않는 재읽기가 0) 의 스냅숏을 본다([requirements/board.md §12](requirements/board.md)가 인용한 17.7.2.3). §6.1 의 취소가 1) 에 걸고 0행에서 글을 다시 읽어 가를 수 있는 것은 1) 앞에 읽기가 없어서다. 확인하는 행(글)과 쓰는 행(첨부)이 달라도 2) 는 UPDATE 라 글의 조건을 부분질의로 싣는다 — 작성(위 작성 흐름의 2))이 부모를 잠금 읽기로 다시 보는 것은 쓰는 문장이 INSERT 여서다(조건을 싣는 `INSERT … SELECT` 는 JPA 의 저장과 감사를 우회해 [plan/phase1.md](plan/phase1.md)의 D-48 이 버렸다)
+- **1)·순서·WARN 은 그대로다.** `post` 가 먼저다. 2) 가 0행이면 1) 의 감소까지 되돌아가므로 WARN 을 남기지 않는다 — 위 `D-23` 문단의 조건 그대로다
+- **MySQL 의 반복 읽기에서의 뜻은 문서 근거이고 실 MySQL 에서 재지 않았다.** 「When a SELECT is used in the constructs REPLACE INTO t SELECT ... FROM s WHERE ... or UPDATE t ... WHERE col IN (SELECT ... FROM s ...), InnoDB sets shared next-key locks on rows from table s.」(MySQL 8.0 Reference Manual 17.7.3 Locks Set by Different SQL Statements in InnoDB) — 2) 의 부분질의를 그 꼴(`IN`)로 쓴다. 락을 거는 읽기이므로 0) 의 스냅숏이 아니라 그 뒤에 커밋된 글 삭제를 보고 0행일 것으로, 그 삭제가 아직 커밋되지 않았으면 기다릴 것으로 본다(추론 — 잠금 읽기의 뜻은 [requirements/board.md §12](requirements/board.md)가 인용한 17.7.2.4). 부분질의는 그 글 하나를 `id` 로 고르므로 1) 이 1행이면 그 글 행의 배타 락을 이미 쥐고 있어 새 락 순서가 없을 것으로 본다(추론). 글 `id` 조건이 없으면 위 문장대로 부분질의가 읽는 글 행마다 공유 락이 걸릴 것이다(추론). Hibernate 6.6.53 의 Dialect 는 그 JPQL 을 MySQL 8.0.46 에 `… and a1_0.post_id in (select p2_0.id from post p2_0 where p2_0.id=? and p2_0.deleted=0)`, H2 2.3.232 에 같은 꼴(불리언만 `false`)로 그렸다 — `D-50` 이 사본에서 모은 문장이고 MySQL 에 닿지 않았다
+- **H2(READ COMMITTED)에서 잰 것**(`D-50`) — 판정 뒤 1) 직전에 실제 글 삭제 경로가 커밋되자 2) 가 0행이었고 404 `AT001`, 첨부와 집계가 그대로였다. 글 삭제가 쓰고 커밋하기 전이면 1) 이 그 커밋을 기다린 뒤 같았다. 집계를 0 으로 둔 글에서 1) 뒤·2) 직전에 글 삭제가 커밋돼도 `AT001` 이었고 WARN 이 없었다 — H2 의 0행 감소는 `post` 행의 락을 쥐지 않아 그 자리에 낀다. `EXISTS` 상관 부분질의도 같은 응답이었지만 문서가 이름을 든 꼴이 아니다. 2) 에 조건을 두지 않고 2) 뒤에서 잠그지 않는 재읽기로 글을 본 시험판도 그 세 끼워넣기에서 같은 응답이었다 — 그래서 테스트가 2) 의 문장 모양을 본다([plan/phase2-board.md](plan/phase2-board.md)의 B-38). 그 재읽기가 반복 읽기에서 무엇을 볼지는 1) 에 달렸다 — 1) 이 0행이면(집계가 이미 0) 0) 의 스냅숏을 보고, 1) 이 그 글 행을 고쳤으면 「If a transaction does update or delete rows committed by a different transaction, those changes do become visible to the current transaction.」(17.7.2.3 의 Note)대로 최신 커밋이 보일 것이다(추론)
 
 ## 7. 2차 기능 확장의 마이그레이션 — 할 것
 

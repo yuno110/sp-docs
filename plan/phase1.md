@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v102
+version: v103
 updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5291,6 +5291,92 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **[minor] 위 「고치지 않는 자리」 가 §4.3 의 줄을 위치로 가리켰다** — 끝에서 몇째 줄이라는 말은 줄이 늘면 또 깨진다([../process/review-policy.md §8](../process/review-policy.md)). 「댓글 수정이 삭제와 겹치면」 줄이라고 내용으로 바꿨다
 - **[nit] B-37 의 ③** — 끝 상태만 단언하면 끼운 삭제의 커밋이 수정의 UPDATE 보다 먼저 된 실행도 녹색이라 ③ 이 조용히 ① 이 된다. 커밋 시각이 훅이 돌아간 시각보다 뒤라는 단언을 더했다
 - 관찰 하나도 받았다 — 더티 체킹의 UPDATE 는 갱신 대상이 아닌 `created_at` 을 빼고 싣는다. 이 항목이 쓴 자리의 표현을 「갱신할 수 있는 컬럼을 모두」 로 좁혔다. [phase2-board.md §4.3](phase2-board.md)의 `D-48` 이 적은 그대로인 문장은 두었다
+
+### D-50 지워진 글의 활성 첨부는 지울 수 없다 — 404 `AT001` 이고 판정 뒤에 지워진 글도 같다, B-38 을 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-board.md §4.3](phase2-board.md)의 「지워진 글의 활성 첨부를 지울 때의 결과」 줄이다(`D-20` 이 적었다). 코드는 B-38 이 고친다 |
+| 참조 | [../requirements/board.md §11](../requirements/board.md)·§5, [../api-contract.md §4.7](../api-contract.md)·§4.4·§8.3, [../domain-model.md §6.2](../domain-model.md)·§4.6·§6·§6.1, [phase2-board.md](phase2-board.md)의 B-24·B-35·B-37·B-38, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-15, [../process/review-policy.md §8.1](../process/review-policy.md), D-23·D-47·D-48·D-49 |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 지워진 글의 활성 첨부를 지우는 요청은 404 `AT001` 이다 — 없는 첨부와 같고 내려받기와 같은 거름이다. 판정 뒤 쓰기 전에 그 글이 지워져도 같다. 코드는 B-38([phase2-board.md](phase2-board.md))이 고친다. 측정 항목은 세우지 않는다.
+
+**무엇이 문제였나.** 글 삭제는 첨부 행을 건드리지 않는다([../domain-model.md §4.6](../domain-model.md), [../requirements/board.md §5](../requirements/board.md)의 규칙 3) — 첨부가 있는 글을 지우면 언제나 「지워진 글 + 활성 첨부」 가 된다. 그 첨부의 내려받기는 404 `AT001` 로 정해져 있었지만([../api-contract.md §4.7](../api-contract.md)) 지우기는 정해지지 않았다 — 지우기의 404 `AT001` 은 없는·이미 지운 첨부뿐이었고 [../domain-model.md §6.2](../domain-model.md)의 흐름은 글이 지워졌는지 보지 않았다. `D-20` 이 [phase2-board.md §4.3](phase2-board.md)으로 넘겼고, B-24 의 구현은 그날의 판정 순서대로 204 를 테스트에 고정했다. 그 응답은 같은 첨부의 내려받기(404)와 다르고, [../requirements/board.md §5](../requirements/board.md)의 규칙 6(첨부 삭제도 글의 수정이다)과 [../api-contract.md §4.4](../api-contract.md)(지워진 글의 수정은 404 이고, 남의 글이어도 403 보다 앞이다)와도 어긋났다. [../domain-model.md §6.2](../domain-model.md)의 「첨부 삭제는 §6.1 의 `DELETE` 와 같은 모양이다」 는 바로 이 점에서 거짓이었다 — §6.1 의 감소는 글의 `deleted` 를 본다.
+
+**정한 것** — 규칙과 까닭은 [../requirements/board.md §11](../requirements/board.md)이, 문장과 근거는 [../domain-model.md §6.2](../domain-model.md)의 첨부 삭제 흐름이 갖는다
+- **지워진 글의 첨부는 없는 첨부다 — 404 `AT001`** — 작성자(USER·ADMIN 역할)든 남이든 같다. 판정 순서에 단계가 늘지 않는다(`AT001` → `P002`). 내려받기와 같은 거름이다
+- **`P001` 이 아니다** — 같은 첨부의 내려받기가 이미 「지워진 글의 첨부」 를 404 `AT001` 로 답한다([../api-contract.md §4.7](../api-contract.md)) — 한 첨부에 두 답을 하지 않는다. [../api-contract.md §4.4](../api-contract.md)의 블록인용도 「첨부 삭제도 없는 것(404 `AT001`)이 먼저다」 라 적는다. 지우기의 경로가 첨부를 가리키므로 그 자원의 코드로 답한다는 것은 이 항목의 판단이다. 올리기의 `P001` 은 판정 대상이 글이라서다([../api-contract.md §8.3](../api-contract.md)). 2026-12-08 `D-49` 의 `CM001` 은 선례로 들지 않는다 — 글 삭제의 연쇄로 지워진 댓글(그 댓글 자신이 지워졌다)의 코드라 활성 첨부인 이 경우와 다르다
+- **경합도 같다 — 전환 문장에 글 조건을 둔다** — `UPDATE attachment SET deleted = true WHERE id = ? AND deleted = false AND post_id IN (SELECT id FROM post WHERE id = ? AND deleted = false)`, 0행이면 `AT001`. 두 원인(첨부가 지워짐·글이 지워짐)이 같은 코드라 최종 판정 문장의 조건 하나로 끝나고 다시 읽지 않는다. 감소(1))·순서(`post` 먼저)·`D-47` 의 WARN(1) 이 0행이고 2) 가 1행일 때만)은 그대로다 — 2) 가 0행이면 감소까지 되돌아가 WARN 이 없다
+- **`IN` 꼴로 쓴다** — MySQL 문서(17.7.3)가 그 꼴에서 부분질의의 행에 공유 next-key 락을 건다고 적는다. 그래서 반복 읽기에서도 판정 뒤에 커밋된 글 삭제를 볼 것으로 본다(추론). 실 MySQL 에서 재지 않았다고 정본에 적었다
+- **코드는 B-38 이 고친다** — 행위 테스트(순차와 세 끼워넣기)에 더해 전환 문장의 모양과 거부의 쓰기 0 을 본다. 2) 에 조건을 두지 않고 2) 뒤에서 잠그지 않는 재읽기로 글을 보는 변이를 H2 의 끼워넣기로는 가를 수 없어서다(아래 「읽은 것과 잰 것」)
+- **측정 항목을 세우지 않는다** — 기대는 공식 문서가 적은 락의 뜻이다. 세운다면 무엇을 잴지는 아래 「다루지 않는다」 가 적는다
+
+**읽은 것과 잰 것**(2026-12-08 — sp-board `5da76ab` 를 클론한 사본이다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다. 사본의 `AttachmentService`·`PostService` 와 두 리포지터리에 모양을 바꾸는 스위치를 두고, 사본에 더한 프로브 테스트가 Hibernate 의 `StatementInspector` 로 문장을 모으며 지우기의 판정 읽기 뒤 첫 `update post` 직전에 다른 스레드의 실제 글 삭제 경로(`PostService.delete`)를 끼웠다 — B-37 의 도구와 같은 모양이다. H2. 괄호의 수는 되풀이한 횟수다)
+- **지금 코드**(읽은 것) — 글 삭제(`PostService.delete`)는 글의 `deleted` 와 댓글 연쇄만 바꾸고 첨부 행·`attachment_count`·파일을 건드리지 않는다. 지우기(`AttachmentService.delete`)는 판정 조회(`findByIdAndDeletedFalse`)·감소·전환 어디서도 글의 `deleted` 를 보지 않는다 — 그 조회의 javadoc 이 그렇게 적는다. 내려받기(`open`)만 지워진 글의 첨부를 거른다. 첨부를 정리하는 작업은 없다 — `@Scheduled` 는 조회수 판정 행의 정리 하나다. 파일을 지우는 자리는 올리기가 커밋되지 않았을 때 하나다
+- **순차**(잰 것, 7회 같았다) — 작성자가 HTTP 로 글을 지운 뒤 그 글은 `deleted`·`attachment_count` 2·활성 첨부 2·파일 2 였다. 그 첨부를 작성자(USER·ADMIN 역할)가 지우면 204 에 집계 −1, 남 USER·남 ADMIN 은 403 `P002` 였다. ADMIN 이 지운 글의 첨부를 작성자가 지워도 204 였다. 집계를 0 으로 어긋나게 둔 지워진 글에서는 204 에 WARN 하나였다. 같은 첨부의 내려받기는 비로그인·작성자 토큰 모두 404 `AT001`, 그 글로의 올리기는 404 `P001` 이었다. 파일은 어느 경우에도 그대로였다
+- **경합**(잰 것) — 판정 뒤 첫 `update post` 직전에 글 삭제가 커밋되자 204 였고 순차와 끝 상태가 같았다(35/35). 글 삭제가 쓰고 커밋을 500 ms 미루면 지우기의 `update post` 가 그 커밋을 기다린 뒤 같았다(35/35). 집계를 0 으로 둔 글에서 감소 뒤·전환 직전에 글 삭제가 커밋되자 204 에 WARN 하나였다(21/21) — H2 의 0행 감소는 `post` 행의 락을 쥐지 않았다(`D-48` 의 기록과 같다). 지금 코드의 응답은 타이밍과 무관하다 — 따로 닫을 창은 없었고 집계도 어긋나지 않았다. 문제는 응답이었다
+- **안의 시험판**(잰 것, 순차는 7회, 두 끼워넣기는 각 35회. `IN` 꼴은 순차 2회, 끼워넣기 각 13회) — 404 `P001`(첨부 → 글 → 작성자의 순서, 감소에 글 조건, 0행이면 전환 뒤 잠금 읽기로 다시 봐 `P001`)은 순차·경합 모두 `P001` 이었다. 404 `AT001`(내려받기의 거름, 전환에 글 조건)은 모두 `AT001` 이었고 문장 수가 그대로였다. 글 삭제가 첨부도 지우는 시험판은 모두 `AT001` 이었지만 지워진 글의 `attachment_count` 가 활성 첨부(0)보다 큰 채 남았다. 창에서 첨부와 글이 함께 지워지면 어느 시험판이든 `AT001` 이었다(각 6회). 사본의 전체 스위트에서 `P001`·`AT001` 의 시험판은 B-24 의 고정 테스트(`지워진_글의_활성_첨부도_지운다`) 하나만 빨갰고, 글 삭제가 첨부도 지우는 시험판은 하나도 빨갛지 않았다 — 그 테스트의 픽스처는 글을 SQL 로 지워 연쇄를 거치지 않는다
+- **H2 가 가르지 못하는 것**(잰 것) — `P001` 시험판의 다시 보는 읽기를 잠그지 않는 읽기로 바꿔도 같은 끼워넣기에 같은 응답이었다(35·35·21). 그 읽기는 1) 의 0행에서만 나가므로 MySQL 의 반복 읽기에서는 판정 때의 스냅숏을 본다([../requirements/board.md §12](../requirements/board.md)가 인용한 17.7.2.3 — 문서). `AT001` 의 꼴에서 전환에 조건을 두지 않고 2) 뒤에서 잠그지 않는 재읽기로 글을 본 변이도 집계 2 의 두 끼워넣기와 집계 0 의 끼워넣기에서 같은 응답이었다(각 3·3·5회). 그 재읽기는 1) 이 0행이면(집계가 이미 0) 판정 때의 스냅숏을 보고, 1) 이 그 글 행을 고쳤으면 17.7.2.3 의 Note 대로 최신 커밋이 보일 것이다(추론). 그래서 B-38 이 문장의 모양을 본다
+- **B-38 의 변이**(잰 것, 집계 2 의 끼워넣기는 각 3회, 집계 0 의 끼워넣기는 각 5회, 그리고 전체 스위트 — 집계 0 의 끼워넣기와 두 변이 줄은 리뷰 1라운드 뒤에 더했다) — B-38 의 변이표가 적는다. 전환에 둔 글 조건의 두 꼴(`IN`·`EXISTS`)은 같은 응답이었다. 글 조건을 감소에 두고 그 0행을 `AT001` 로 던지면 B-24 의 「집계 0」 지우기 테스트 둘이, 전환의 0행을 무시하면 B-24 의 동시 지우기 테스트 둘이 빨갰다
+- **Dialect**(잰 것) — Hibernate 6.6.53 이 전환의 JPQL 을 H2 2.3.232 에 `update attachment a1_0 set deleted=true where a1_0.id=? and a1_0.deleted=false and a1_0.post_id in (select p2_0.id from post p2_0 where p2_0.id=? and p2_0.deleted=false)` 로 그렸고, MySQL 8.0.46 으로 둔 Dialect 에는 같은 꼴(불리언이 `1`·`0`)로 그렸다 — 사본의 테스트에서 Dialect 만 바꿔 모은 문장이고 MySQL 에 닿지 않았다
+- **MySQL**(문서 — 2026-12-08 에 페이지의 원문과 대조했다) — 17.7.3 Locks Set by Different SQL Statements in InnoDB 가 「When a SELECT is used in the constructs REPLACE INTO t SELECT ... FROM s WHERE ... or UPDATE t ... WHERE col IN (SELECT ... FROM s ...), InnoDB sets shared next-key locks on rows from table s.」 라 적는다. 같은 절은 `INSERT INTO T SELECT ... FROM S` 에서는 READ COMMITTED 일 때 S 를 잠그지 않는 읽기로 한다고 따로 적고, 위 문장에는 격리 수준을 적지 않는다. 실 MySQL 은 재지 않았다
+- **화면**(읽은 것) — sp-frontend `7f75f29` 의 `src/lib/api/errorCodes.ts` 에 `AT001` 의 안내 「첨부 파일을 찾을 수 없습니다. 삭제되었을 수 있습니다.」 가 있다. 그 커밋에는 첨부를 그리는 화면이 없다 — F-15 가 그린다
+
+**고치지 않는 자리**
+- [../api-contract.md §4.4](../api-contract.md) — 「없는 글이 먼저다」 와 블록인용의 「그래서 첨부 삭제도 없는 것(404 `AT001`)이 먼저다」 가 그대로 참이다. §8.3 의 「업로드에서 글이 없거나 작성자가 아니면 글의 코드(`P001`·`P002`)다」 도 그대로다
+- [../requirements/board.md](../requirements/board.md) §5 의 규칙 3·6 — 그대로 참이다. 규칙 6 과 `AT001` 의 관계는 §11 의 새 문단이 적는다
+- [../domain-model.md §6](../domain-model.md)의 수정 흐름의 「작성이 부모를 잠금 읽기로 다시 보는 것(위 작성 흐름의 2))은 확인하는 행(부모)과 쓰는 행(새 답글)이 달라서다」 — 그대로 두고, 다른 행이어도 UPDATE 는 부분질의로 조건을 싣는다는 것과 작성이 그러지 못하는 까닭(INSERT)을 §6.2 의 새 문단이 적는다
+- [../security.md §5.2](../security.md)의 「첨부 올리기·지우기」 줄 — 권한은 그대로다
+- [phase2.md §5.1](phase2.md)의 「첨부 흐름」 줄의 「글을 지우면 그 첨부의 내려받기는 404 다」 — 그날의 오케스트레이터 기본값이고 그대로 참이다
+- [phase2-board.md](phase2-board.md)의 B-24 — 판정을 뒤집지 않고 블록인용을 달았다 — 그 기준은 이 경우를 적지 않았다. §4.3 의 「글 수정·삭제가 글 삭제와 겹치면」 줄 — 그대로다(아래 「다루지 않는다」)
+- [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-15 — 지우기의 검증 줄(204 → 갤러리에서 사라진다)은 활성 글의 것이라 그대로다
+- sp-board `5da76ab` 의 `JwtAuthenticationTest.java:104` 의 이름 — B-38 은 그 파일을 고치지 않는다. [phase2-board.md §4.3](phase2-board.md)의 그 줄대로다
+
+**다루지 않는다** — 실 MySQL 측정. 세운다면 위 D-48 절이 적은 I-17 에 한 줄을 더한다 — 두 연결에서 한쪽이 첨부와 그 글을 일반 SELECT 로 읽은 뒤 다른 쪽이 그 글의 삭제를 커밋하고, 첫 쪽이 감소와 글 조건의 전환을 내 전환의 영향 행 수가 0 인지 본다. 삭제가 쓰고 커밋하기 전에 낸 경우는 기다린 뒤 0 인지도 본다. 측정이 남긴 행의 정리에 사용자 승인이 필요하다. 그 밖에 — 이미 깔린 DB 에 지워진 글의 활성 첨부가 몇 개인지(재지 않았다 — 그 행은 바꾸지 않는다), 남는 파일의 정리(범위 밖 그대로 — [../requirements/board.md §11](../requirements/board.md)), [phase2-board.md §4.3](phase2-board.md)의 「글 수정·삭제가 글 삭제와 겹치면」 줄(오케스트레이터가 그날 함께 다루지 않기로 정했다 — 데이터가 어긋나지 않고, 글 수정과 삭제 두 경로를 조건부 문장으로 바꾸는 일이라 B-37 의 두 배쯤으로 본다 — 추정), 같은 절의 새 줄인 조회수 판정의 창.
+
+**버린 안**
+- **404 `P001` — 글이 먼저다** — 같은 첨부에 GET 은 `AT001`, DELETE 는 `P001` 로 답이 갈린다. 경로가 첨부라 첨부를 읽어야 글을 알므로 순서가 「첨부(`AT001`) → 글(`P001`) → 작성자」 가 되어, 지워진 글 하나의 두 첨부가 이미 지웠는지에 따라 `AT001`·`P001` 로 갈린다. 경합에서는 두 원인이 다른 코드라 0행 하나로 가를 수 없어 다시 읽어야 하고, 판정 읽기가 앞에 있어 반복 읽기에서 그 재읽기는 잠금 읽기여야 한다 — H2 는 그 차이를 가르지 못했다(위의 잰 것). 구현은 된다 — 시험판이 순차·경합 모두 `P001` 이었다
+- **지금 동작을 정본에 적는다(작성자 204, 남 403)** — [../requirements/board.md §5](../requirements/board.md)의 규칙 6 과 [../api-contract.md §4.4](../api-contract.md)에 어긋나는 응답(지워진 글의 수정이 성공, 없는 글 앞의 403)을 정본으로 올린다. 그 성공은 바깥에서 보이는 것을 바꾸지 않는다 — 내려받기는 이미 404 이고 파일은 남는다. 코드 비용은 없다
+- **글 삭제가 첨부도 지운다(댓글처럼)** — [../requirements/board.md §5](../requirements/board.md)의 규칙 3·§11 과 [../domain-model.md §4.6](../domain-model.md)의 「글 삭제는 행을 건드리지 않는다」 를 뒤집고, 모든 글 삭제에 첨부 행의 쓰기를 더한다. 이미 깔린 지워진 글의 활성 첨부에는 여전히 규칙이 필요하다 — 시험판에서 고정 테스트가 녹색으로 남은 까닭이다. 없애려면 데이터를 고치는 마이그레이션(번호 배정, 사용자 데이터라 사용자 승인)이 든다. 지워진 글의 `attachment_count` 가 활성 첨부보다 큰 채 남는다 — 댓글과 같은 반대 방향이다
+- **글 조건을 감소(1))에 둔다** — §6.1 과 같은 자리지만 0행이 「집계가 이미 0」 과 「글이 지워졌다」 를 함께 뜻해 다시 읽어야 가른다 — 위 `P001` 안과 같은 까닭이다. 가르지 않고 `AT001` 로 던지면 집계가 0 인 글의 지우기가 `AT001` 이 된다(B-38 의 변이 — 있던 테스트가 잡았다)
+- **`EXISTS` 상관 부분질의** — H2 에서 같은 응답이었지만 MySQL 문서가 그 꼴의 락을 적지 않는다
+- **측정 항목(I-17)을 세운다** — 위 「정한 것」 의 측정 줄
+
+**고친 것**
+- [../requirements/board.md](../requirements/board.md) — §11 의 「글을 지우면」 줄, 판정 순서 문단, 그 뒤의 새 문단
+- [../api-contract.md](../api-contract.md) — §4.7 의 지우기의 실패 문단
+- [../domain-model.md](../domain-model.md) — §4.6 의 「행과 파일의 수명이 다르다」 문단, §6.2 의 「첨부 삭제는 §6.1 의 `DELETE` 와 같은 모양이다」 문장(앞 판을 적었다), 첨부 삭제 흐름(0) 과 2) 의 글 조건), 그 뒤의 새 문단
+- [phase2-board.md](phase2-board.md) — B-38, B-24 의 블록인용, §1.1 의 표와 그림, §1.2 의 표(B-38 의 줄과, 겹치는 항목들의 칸 — 겹침은 sp-board 의 `git log --follow` 로 맞췄다. 리뷰 1라운드 뒤에 첨부 네 파일의 겹침을 B-14·B-23·B-24·B-25·B-33·B-35 의 칸에서도 맞췄다), §4.1 의 첫 문단, §4.3 의 「지워진 글의 활성 첨부를 지울 때의 결과」 줄과 새 줄 둘(조회수 판정의 창, 답글 수정의 성공 응답 — 뒤의 것은 리뷰 1라운드 뒤)
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md)의 `D-50` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] [../requirements/board.md §11](../requirements/board.md)이 지워진 글의 첨부를 지우는 요청의 응답(404 `AT001`, 경합도 같다), 그대로인 판정 순서, `P001` 이 아닌 까닭, 앞 판을 적는다
+- [ ] [../api-contract.md §4.7](../api-contract.md)이 지우기의 실패에 지워진 글의 첨부를 더하고 앞 판을 적는다
+- [ ] [../domain-model.md §6.2](../domain-model.md)가 전환의 글 조건, 그 자리인 까닭, 감소·순서·WARN 과의 맞물림, MySQL 에서의 근거와 그것이 문서라는 것을 적고, 「§6.1 의 `DELETE` 와 같은 모양」 의 앞 판을 적는다. §4.6 이 지우기를 싣는다
+- [ ] B-38 이 [phase2-board.md](phase2-board.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고, 그 문서의 §1·§4.1·§4.3 과 B-24 의 블록인용, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 이 그것을 싣는다. 조회수 판정의 창과 답글 수정의 성공 응답이 §4.3 의 새 줄이다
+- [ ] 잰 것·문서·코드 읽기·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 측정을 sp-board `5da76ab` 를 클론한 사본에서 다시 한다 | 같다 |
+| 이 항목과 B-38 이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| [phase2-board.md §1.2](phase2-board.md)의 B-38 줄을 sp-board 의 `git log --follow` 와 대조한다 | B-38 이 고치는 네 파일을 고친 2차 항목이 그 줄에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 — MySQL 문서는 그 페이지와 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「지워진 글의 첨부」·「그 글이 지워졌어도」·「같은 모양」·「내려받기는 404」 로 훑는다 | 지워진 글의 활성 첨부를 지울 수 있는 것으로, 또는 첨부 삭제가 §6.1 과 모든 점에서 같은 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록(B-24 의 정의, 이 문서의 앞 절들)이다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`domain-model.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다. CR 이 없다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 3 을 커밋 전에 고쳤다. 리뷰가 결정과 사실·B-38 의 변이표를 사본에서 칸마다 재현했다.
+- **[minor] 「잠그지 않는 재읽기」 변이의 MySQL 설명이 넓었다** — B-38 의 블록인용, 위 「정한 것」 의 B-38 줄과 「읽은 것과 잰 것」 의 「H2 가 가르지 못하는 것」, [../domain-model.md §6.2](../domain-model.md)의 H2 줄이 그 재읽기가 반복 읽기에서 언제나 판정 때의 스냅숏을 보는 것으로 읽혔다. 재읽기 앞에서 1) 이 그 글 행을 고치면 17.7.2.3 의 Note 가 「If a transaction does update or delete rows committed by a different transaction, those changes do become visible to the current transaction.」 라 적는다(원문 대조). 1) 이 0행일 때(집계가 이미 0)만 스냅숏을 본다고 좁히고, 1) 이 그 행을 고친 경우는 추론으로 적었다. B-38 의 「B-36 의 ④ 와 같은 까닭」 은 뺐다 — B-36 이 다시 읽는 부모 행은 그 트랜잭션이 고치지 않은 행이다. H2 로 가를 수 없다는 문장은 2) 뒤에서 다시 읽는 변이와 H2 의 끼워넣기로 좁혔다 — 리뷰가 집계 0 인 글에서 `update attachment` 직전에 실제 글 삭제를 커밋시키자 1)·2) 사이에서 다시 읽는 변이는 204·WARN 으로 지워진 글의 첨부를 지웠고(7/7) 시험판은 `AT001` 이었다(7/7). 그 끼워넣기를 B-38 의 ⑥ 으로 더했다 — `D-50` 이 다시 쟀다: 시험판은 `AT001`·WARN 없음, 1)·2) 사이의 재읽기는 204·WARN, 2) 뒤의 재읽기는 `AT001` 이었다(각 5회). 변이표에 ⑥ 의 열과 1)·2) 사이의 재읽기 줄을 더했다
+- **[minor] 「`P001` 이 아닌 까닭」 의 두 근거가 원문보다 셌다** — `D-49` 의 `CM001` 은 글 삭제의 연쇄로 지워진 댓글의 코드이고, `D-49` 는 글은 지워졌고 댓글은 활성인 경우를 정하지 않았다(리뷰가 SQL 로 글만 지운 뒤 그 댓글을 고치자 예외 없이 내용이 바뀌었다, 3/3 — 정상 경로로는 생기지 않는 상태다). [../api-contract.md §8.3](../api-contract.md)은 「판정 대상이 글이기 때문이다」 만 적고 경로를 말하지 않는다. [../requirements/board.md §11](../requirements/board.md)과 위 「정한 것」 이 같은 첨부의 내려받기와 [../api-contract.md §4.4](../api-contract.md)의 블록인용을 중심에 두게 고쳤다. 경로 기준은 이 항목의 판단으로 적고 §8.3 은 판정 대상에만 인용했다. `D-49` 는 §11 에서 뺐고, 위 「정한 것」 에는 선례가 아닌 까닭을 적었다
+- **[minor] B-38 의 ④ 가 부분질의의 글 `id` 조건을 못박지 않았다** — 글 `id` 조건이 없는 부분질의(`post_id in (select id from post where deleted = false)`)가 ①~⑤ 를 모두 지났다(리뷰가 쟀다. `D-50` 이 다시 쟀고 ⑥ 도 지났다). 정본 문장과 다르고, 17.7.3 의 문장대로라면 부분질의가 읽는 글 행마다 공유 락이 걸려 새 락 순서가 없을 것이라는 추론의 전제(글 행 하나)가 깨진다. ④ 의 기대에 부분질의의 `where` 가 그 글의 `id` 와 `deleted = false` 라는 것을 적고 변이표에 그 줄을 더했다. [../domain-model.md §6.2](../domain-model.md)의 MySQL 줄에도 그 전제를 적었다
+- 관찰 둘을 받았다 — B-37 의 리뷰가 남긴 답글 수정의 성공 응답은 [phase2-board.md §4.3](phase2-board.md)의 새 줄로 적었다. §1.2 의 겹침 칸 비대칭(B-25·B-35 가 고친 `AttachmentService` 가 몇 칸에 없었다)은 첨부 네 파일(`AttachmentService`·`AttachmentRepository`·`AttachmentServiceTest`·`AttachmentControllerTest`)의 겹침을 sp-board 의 `git log --follow` 대로 B-14·B-23·B-24·B-25·B-33·B-35 의 칸에서 맞췄고, 관찰 줄은 두지 않았다 — B-14 와 B-24 의 `AttachmentRepository` 겹침도 빠져 있었다. 다른 파일의 칸은 대조하지 않았다
 
 ---
 ## 7. 다음 단계
