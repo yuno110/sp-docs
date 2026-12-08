@@ -2,7 +2,7 @@
 title: 도메인 모델
 type: spec
 status: frozen
-version: v31
+version: v32
 updated: 2026-12-08
 read_when: "엔티티 필드, 컬럼 타입, 제약, 인덱스, 마이그레이션 스크립트를 작성할 때"
 related: [architecture.md, api-contract.md, requirements/member.md, requirements/board.md]
@@ -536,7 +536,25 @@ DELETE FROM account_token
 
 > **1차의 댓글 삭제 경로는 위 표의 전환 규칙을 지키지 않았다 — 2026-11-13 `B-17` 이 고쳤다**(sp-board `a0f0ee6`, [plan/phase2-board.md](plan/phase2-board.md)). 그 경로는 활성 댓글을 락 없이 읽고, 엔티티의 `deleted` 를 바꿔 더티 체킹으로 조건 없이 저장한 뒤 `comment_count` 를 줄였다(2026-11-11 코드 읽기). 지금은 §6.2 의 첨부 삭제처럼 `post` 감소가 먼저이고 댓글의 전환이 조건부다. 2026-11-19 I-07 이 실 MySQL 에서 쟀다 — 같은 댓글의 동시 삭제는 204 가 하나이고 나머지는 `CM001` 이었으며 `comment_count` 는 한 번만 줄었다. 같은 부모에 답글을 동시에 쓰거나 답글 작성과 부모 삭제를 겹쳐도 교착이 없었다(sp-board `7dab3bd`). 앞 판은 이 블록인용을 「1차의 댓글 삭제 경로가 위 표의 전환 규칙을 지키지 않는다」 로 시작했고, 동시 삭제가 둘 다 줄이는 것과 그 순서가 답글 작성과 교착하는 것을 추정으로 적었다(2026-12-06 `D-42`).
 
-> **위 표의 어긋난 상태의 줄은 2026-12-08 `D-47` 이 세 경로의 규칙으로 올렸다.** 앞 판은 그 WARN 을 §6.2 에 좋아요 취소와 첨부 삭제의 「두 경로」 로만 적었고, 댓글 삭제는 같은 상태를 로그 없이 지나갔다 — B-17 이 WARN 을 더하지 않았다. 댓글에서 그 상태는 지금 코드의 정상 경로로는 생기지 않는다 — 집계의 증감과 근거 행의 쓰기가 한 트랜잭션이고 전환이 0행이면 되돌아간다(위 표 — 코드 읽기). 같은 날 사본의 H2 에서 어긋나지 않은 글들에 작성·답글·삭제·글 삭제를 무작위로 동시에 섞어 돌린 뒤에도 지워지지 않은 글의 `comment_count` 는 활성 댓글 수와 같았고, 실 MySQL 에서는 2026-11-19 I-07 이 같은 댓글의 동시 삭제와 답글 작성·부모 삭제의 겹침에서 집계가 어긋나지 않은 것을 쟀다(sp-board `7dab3bd` 의 커밋 메시지). **그래서 이 WARN 은 바깥 원인과 회귀의 신호다.** `comment_count` 는 집계를 근거 행과 어긋나게 만든 결함이 실제로 있었던 집계다 — 1차의 소실 갱신(실 MySQL — [nfr.md §1](nfr.md)), B-17 전 동시 삭제의 이중 감소와 B-18 전 글 수정·삭제의 낡은 집계 덮어쓰기(둘 다 고치기 전 코드를 H2 의 끼워넣기로 쟀다 — sp-board `a0f0ee6`·`9b11584`). 그 결함들이 이미 깔린 DB 에 남긴 어긋남은 재지 않았다. **약속하지 않는다** — 반대 방향(집계가 근거 행보다 크다)의 감지, 감지했을 때 근거 행을 다시 세어 집계를 고치는 것, 이미 깔린 DB 의 일괄 보정. 코드는 B-35 가 맞춘다([plan/phase2-board.md](plan/phase2-board.md)). 잰 것은 [plan/phase1.md](plan/phase1.md)의 D-47 이 적는다.
+> **위 표의 어긋난 상태의 줄은 2026-12-08 `D-47` 이 세 경로의 규칙으로 올렸다.** 앞 판은 그 WARN 을 §6.2 에 좋아요 취소와 첨부 삭제의 「두 경로」 로만 적었고, 댓글 삭제는 같은 상태를 로그 없이 지나갔다 — B-17 이 WARN 을 더하지 않았다. 댓글에서 그 상태는 작성·삭제 경로로는 생기지 않는다 — 집계의 증감과 근거 행의 쓰기가 한 트랜잭션이고 전환이 0행이면 되돌아간다(위 표 — 코드 읽기). **그러나 댓글 수정이 삭제와 겹치면 생긴다** — 수정의 UPDATE 가 모든 컬럼을 실어 그 사이에 지워진 댓글을 되살렸고, 활성 1·`comment_count` 0 이 남았다(2026-12-08 `D-48` 의 리뷰가 H2 에서 쟀고 `D-48` 이 다시 쟀다 — 실 MySQL 은 재지 않았다). 그 창은 따로 다룬다([plan/phase2-board.md §4.3](plan/phase2-board.md)). 앞 판은 「댓글에서 그 상태는 지금 코드의 정상 경로로는 생기지 않는다」 였다 — 수정 경로를 보지 않았다. 같은 날 사본의 H2 에서 어긋나지 않은 글들에 작성·답글·삭제·글 삭제를 무작위로 동시에 섞어 돌린 뒤에도 지워지지 않은 글의 `comment_count` 는 활성 댓글 수와 같았고, 실 MySQL 에서는 2026-11-19 I-07 이 같은 댓글의 동시 삭제와 답글 작성·부모 삭제의 겹침에서 집계가 어긋나지 않은 것을 쟀다(sp-board `7dab3bd` 의 커밋 메시지). **그래서 이 WARN 은 바깥 원인과 회귀의 신호다** — 수정의 창이 닫히기 전에는 그 창도 원인이다. `comment_count` 는 집계를 근거 행과 어긋나게 만든 결함이 실제로 있었던 집계다 — 1차의 소실 갱신(실 MySQL — [nfr.md §1](nfr.md)), B-17 전 동시 삭제의 이중 감소와 B-18 전 글 수정·삭제의 낡은 집계 덮어쓰기(둘 다 고치기 전 코드를 H2 의 끼워넣기로 쟀다 — sp-board `a0f0ee6`·`9b11584`). 그 결함들이 이미 깔린 DB 에 남긴 어긋남은 재지 않았다. **약속하지 않는다** — 반대 방향(집계가 근거 행보다 크다)의 감지, 감지했을 때 근거 행을 다시 세어 집계를 고치는 것, 이미 깔린 DB 의 일괄 보정. 코드는 B-35 가 맞춘다([plan/phase2-board.md](plan/phase2-board.md)). 잰 것은 [plan/phase1.md](plan/phase1.md)의 D-47 이 적는다.
+
+**댓글·답글 작성도 `post` 의 배타 락이 먼저다 — 답글은 그 뒤에 부모를 잠금 읽기로 다시 본다**(2026-12-08 `D-48`). 판정 순서와 응답, 잠금 읽기여야 하는 까닭은 [requirements/board.md §12](requirements/board.md)가 갖는다.
+
+```
+POST /posts/{postId}/comments  한 트랜잭션 (프로필 판정은 그보다 앞의 트랜잭션 밖 — requirements/board.md §3.0)
+  0) 글 확인(404 P001) -> (답글이면) 부모 확인(404 CM001 -> 400 CM003)
+       잠그지 않는 읽기다. 거부는 첫 쓰기 전에 난다
+  1) UPDATE post SET comment_count = comment_count + 1 WHERE id = ? AND deleted = false
+       0행이면 0) 뒤에 글이 지워진 것 -> 404 P001. 1행이면 post 행의 배타 락을 쥔다
+  2) (답글이면) SELECT ... FROM comment WHERE id = ? AND deleted = false FOR SHARE
+       없으면 0) 뒤에 부모가 지워진 것 -> 404 CM001. 1)의 증가도 되돌아간다
+  3) INSERT comment
+```
+
+- **1) 의 조건은 §6.1·§6.2 의 증가 문장과 같다.** sp-board `de63666` 의 그 문장(`PostRepository.increaseCommentCount`)에는 글의 `deleted` 조건이 없다 — 0) 뒤에 커밋된 글 삭제를 알아챌 자리가 없어 지워진 글 아래에 활성 댓글이 생긴다(2026-11-17 B-22 와 `D-48` 이 H2 에서 쟀다). B-36 이 더한다
+- **2) 의 조건은 문장의 `where` 에 둔다.** 0) 이 읽은 부모를 잠금 모드로 다시 찾고 엔티티의 `deleted` 로 판정하면 영속성 컨텍스트의 낡은 사본을 본다 — `D-48` 이 사본의 H2 에서 쟀다. 잠그는 문장만 나가고 상태를 다시 읽지 않아 지워진 부모 아래에 답글이 생겼다. 같은 글인지는 다시 보지 않는다 — 0) 이 봤고 댓글의 글은 바뀌지 않는다. **공유 락이 기본값이다** — JPA 의 `PESSIMISTIC_READ` 이고, Hibernate 6.6.53 이 MySQL 8.0.46 에 `for share`, H2 에 `for update` 를 그린다(`D-48` 이 Dialect 와 H2 의 문장으로 쟀다). 배타 잠금으로 읽어도 요건을 지킨다
+- **2) 를 1) 앞에 두지 않는다.** 댓글 삭제(위 B-17 블록인용)와 글 삭제도 `post` 를 먼저 쓰고 댓글 행을 쓴다(글 삭제는 sp-board `PostService.delete` — 코드 읽기). 부모를 먼저 잠그면 작성은 부모 행을 쥐고 `post` 를, 삭제는 `post` 를 쥐고 부모 행을 기다릴 수 있다(추론). H2 에서는 그 순서에서 끼운 부모 삭제가 부모 행의 락을 기다리다 시간 초과로 실패했다(`D-48`)
+- **새 락 종류도 새 순서도 없다 — 추정이다.** 부모 행의 공유 락은 지금도 3) 의 FK 검사(`fk_comment_parent_id`)가 1) 뒤에서 잡는다 — 「If a FOREIGN KEY constraint is defined on a table, any insert, update, or delete that requires the constraint condition to be checked sets shared record-level locks on the records that it looks at to check the constraint.」(MySQL 8.0 Reference Manual 17.7.3 Locks Set by Different SQL Statements in InnoDB). 2) 는 그 락을 3) 보다 먼저 잡을 뿐이다. 2) 가 없던 코드로 2026-11-19 I-07 이 같은 부모의 동시 답글과 답글 작성·부모 삭제의 겹침을 실 MySQL 에서 쟀고 교착이 없었다(위 B-17 블록인용). **2) 를 더한 뒤의 실 MySQL 은 재지 않았다** — 측정 항목을 세우지 않은 까닭은 [plan/phase1.md](plan/phase1.md)의 D-48 이 적는다
 
 ### 6.1 좋아요 — 락 순서와 멱등
 

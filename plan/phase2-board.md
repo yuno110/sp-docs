@@ -2,7 +2,7 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v20
+version: v21
 updated: 2026-12-08
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
@@ -22,7 +22,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 단계 | 항목 | 성격 |
 | --- | --- | --- |
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
-| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32, B-35 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다. B-35 는 2026-12-08 `D-47` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) [../domain-model.md §6](../domain-model.md)의 표로 올린, 집계가 근거 행과 어긋난 상태를 WARN 으로 드러내는 규칙에 세 삭제 경로를 맞추는 일이다. 댓글 삭제(B-17 의 산출물)에 WARN 을 더하고 첨부(B-24)의 빠진 단언을 채운다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 이 집계가 없다 |
+| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32, B-35, B-36 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다. B-35 는 2026-12-08 `D-47` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) [../domain-model.md §6](../domain-model.md)의 표로 올린, 집계가 근거 행과 어긋난 상태를 WARN 으로 드러내는 규칙에 세 삭제 경로를 맞추는 일이다. 댓글 삭제(B-17 의 산출물)에 WARN 을 더하고 첨부(B-24)의 빠진 단언을 채운다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 이 집계가 없다. B-36 은 같은 날 `D-48` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정한, 댓글·답글 작성의 확인과 커밋 사이의 두 창(그 사이에 지워진 부모·글)이다. 1차 작성 경로(B-08·B-10)와 B-22 의 답글을 고치고 B-22 의 완료 기준 하나를 대체한다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 댓글이 없다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
 | **테스트 강화** | B-28, B-30, B-33, B-34 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-33 은 CORS 처리가 거부한 요청의 응답(정본이 받아들인 예외)과 그 처리의 자리를 테스트로 고정하고 낡은 문장을 고친다 — main 소스에서는 주석만 고친다. 2026-12-06 `D-42` 가 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획의 같은 항목을 기다리지 않는다. B-34 는 목록 쿼리의 enum 값이 대소문자만 달라도 400 `C002` 라는 정본의 약속을 테스트로 고정하고 낡은 문장을 고친다 — main 코드는 그대로다. 2026-12-07 `D-43` 이 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획에는 같은 항목이 없다 — auth 는 그 테스트가 이미 있고, member 에는 열거 쿼리 파라미터가 없다 |
 
@@ -39,6 +39,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-31 jar 의 로컬 설정 (B-30 뒤, auth·member 의 같은 항목 뒤 — D-39 가 세웠다)
            B-32 표의 콜레이션 (의존 없음 — D-41 이 세웠다)
            B-35 집계 어긋남의 WARN (의존 없음 — D-47 이 세웠다)
+           B-36 작성의 확인·커밋 창 (의존 없음 — D-48 이 세웠다)
 기능
   글       B-18 -> B-19 카테고리 -> B-21 상세·조회수 -> B-24 내려받기·지우기·첨부 목록
   좋아요   B-20 (B-14·B-16 뒤)
@@ -57,15 +58,15 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 
 | 항목 | 의존 | 같은 파일을 고치는 항목 — 같이 돌리지 않는다 |
 | --- | --- | --- |
-| B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`), B-35 (`PostRepository`) |
+| B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`), B-35·B-36 (`PostRepository`) |
 | B-15 | 없음 | B-16 (`application.yml`), B-31 (`GlobalExceptionHandler`) |
 | B-16 | B-15 | B-15, B-27·B-29·B-31·B-33 (`README.md`), B-31 (`ForwardHeadersStrategyTest`), B-33·B-34 (`JwtAuthenticationTest`) |
-| B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`·`PostRepository`) |
-| B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`), B-35 (`CommentService`·`PostRepository`) |
+| B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`·`PostRepository`), B-36 (`CommentService`·`CommentRepository`·`CommentServiceTest`·`PostRepository`) |
+| B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`), B-35·B-36 (`CommentService`·`PostRepository`) |
 | B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`), B-34 (`PostControllerTest`) |
-| B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`), B-33 (`LikeServiceTest`), B-35 (`PostRepository`) |
-| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31·B-34 (`PostControllerTest`), B-33 (`LikeServiceTest`), B-35 (`CommentServiceTest`·`PostRepository`) |
-| B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`) |
+| B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`), B-33 (`LikeServiceTest`), B-35·B-36 (`PostRepository`) |
+| B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31·B-34 (`PostControllerTest`), B-33 (`LikeServiceTest`), B-35·B-36 (`CommentServiceTest`·`PostRepository`) |
+| B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`), B-36 (`CommentService`·`CommentRepository`·`CommentServiceTest`) |
 | B-23 | B-14, B-15, B-16 | B-24 (`attachment/*`), B-31 (`AttachmentController`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-35 (`AttachmentServiceTest`) |
 | B-24 | B-21, B-23 | B-18 (`PostServiceTest`), B-19, B-21, B-23, B-31 (`AttachmentController`·`PostControllerTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-34 (`PostControllerTest`), B-35 (`AttachmentServiceTest`) |
 | B-25 | B-21, `D-24` | B-21 (`ViewCountJudge`·`ViewCountJudgeTest`), B-23·B-24 (`AttachmentServiceTest`), B-33 (`AttachmentService`·`AttachmentServiceTest`), B-35 (`AttachmentServiceTest`) |
@@ -74,11 +75,12 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | B-28 | B-27, auth·member 계획의 설정 단언 강화 항목 둘, `D-35` | B-26·B-27·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
 | B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31·B-33 (`README.md`) |
 | B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트), B-31 (`build.gradle`) |
-| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`), B-35 (`CommentService`) |
+| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`), B-35·B-36 (`CommentService`) |
 | B-32 | `D-41` | 없음 — 새 마이그레이션과 버전 단언 한 줄이다 |
 | B-33 | `D-42` | B-16·B-34 (`JwtAuthenticationTest`), B-16·B-27·B-29·B-31 (`README.md`), B-23·B-24·B-25 (`AttachmentService`·`AttachmentServiceTest`), B-20·B-21·B-31 (`LikeServiceTest`), B-35 (`AttachmentServiceTest`) |
 | B-34 | `D-43` | B-19·B-21·B-24·B-31 (`PostControllerTest`), B-16·B-33 (`JwtAuthenticationTest`) |
-| B-35 | `D-47` | B-17·B-18·B-22·B-31 (`CommentService`), B-17·B-21·B-22 (`CommentServiceTest`), B-23·B-24·B-25·B-33 (`AttachmentServiceTest`), B-14·B-17·B-18·B-20·B-21 (`PostRepository`) |
+| B-35 | `D-47` | B-17·B-18·B-22·B-31 (`CommentService`), B-17·B-21·B-22 (`CommentServiceTest`), B-23·B-24·B-25·B-33 (`AttachmentServiceTest`), B-14·B-17·B-18·B-20·B-21 (`PostRepository`), B-36 (`CommentService`·`CommentServiceTest`·`PostRepository`) |
+| B-36 | `D-48` | B-17·B-18·B-22·B-31·B-35 (`CommentService`), B-17·B-22 (`CommentRepository`), B-17·B-21·B-22·B-35 (`CommentServiceTest`), B-14·B-17·B-18·B-20·B-21·B-35 (`PostRepository`) |
 
 **auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 콜레이션 항목은 서로 기다리지 않는다(`D-41`) — 코드를 옮기지 않고 저마다 자기 표를 적는다. CORS 거부를 고정하는 항목도 서로 기다리지 않는다(`D-42`) — 저마다 자기 테스트를 쓴다. 오케스트레이터는 auth 의 것 → member 의 것 → B-33 의 순서로 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
@@ -624,6 +626,8 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — 1
 | 같은 `created_at` 의 최상위·답글 | `id` 로 순서가 정해진다 |
 | 목록 쿼리 수 | 최상위·답글 수를 바꾼 두 측정이 같다 |
 | 목록 `size=0` / `page=-1` | 400 `C001`, `fieldErrors` 1건 (1차 그대로) |
+
+> **2026-12-08 `D-48` 이 위 기준 「부모 확인과 커밋 사이의 창은 닫지 않는다」 를 거뒀다**([../requirements/board.md §12](../requirements/board.md)). 오케스트레이터가 그날(사용자가 맡겼다) 그 창을 닫기로 정했고, B-36 이 작성에 부모의 잠금 읽기를 더하고 그 기준을 고정한 `CommentServiceTest` 의 `부모_확인_뒤에_지워진_부모_아래에_답글이_생긴다` 를 뒤집는다. 그 기준은 그날의 정본 — 「삭제된 댓글에 답글 불가」 는 보장이 아니라 통상 동작 — 을 따른 것이다. 위 검증표는 순차의 응답이라 그대로다. **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ---
 
@@ -1201,11 +1205,86 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — �
 | 2) 뒤에 조건 없이 WARN 을 남긴다 | 같다 | ③ 이 빨갛다(D-47 의 리뷰가 쟀다). ①·② 는 녹색이다 — ③ 이 필요한 까닭이다 |
 | `AttachmentService.delete` 의 `if (!decreased)` 를 늘 참으로 둔다 | 녹색(쟀다 — 전체 스위트) | ④ 가 빨갛다(D-47 의 리뷰가 쟀다) |
 
+### B-36 댓글·답글 작성의 확인과 커밋 사이의 창을 닫는다 — 지워진 부모와 지워진 글 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | `D-48`(정본 개정 — [phase1.md](phase1.md)) |
+| 병렬 | §1.2 |
+| 공유 파일 | `CommentService`(B-17·B-18·B-22·B-31·B-35), `CommentRepository`(B-17·B-22), `CommentServiceTest`(B-17·B-21·B-22·B-35), `PostRepository`(B-14·B-17·B-18·B-20·B-21·B-35) |
+| 마이그레이션 | 없음 |
+| 참조 | [../requirements/board.md §12](../requirements/board.md)·§5, [../domain-model.md §6](../domain-model.md)·§6.1·§6.2, [../process/review-policy.md §4.1](../process/review-policy.md), [phase1.md](phase1.md) D-48, 이 문서의 B-17·B-22 |
+
+**2026-12-08 `D-48` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) 댓글·답글 작성의 확인과 커밋 사이의 두 창 — 확인 뒤 부모가 지워진다, 확인 뒤 글이 지워진다 — 을 닫기로 정했다([../requirements/board.md §12](../requirements/board.md), [../domain-model.md §6](../domain-model.md)). 잰 것은 D-48 이 갖는다. **바뀌는 응답은 경합 하나다** — 순차의 판정 순서와 거부 응답, 거부가 첫 쓰기 전에 나는 것은 그대로다. **B-22 의 완료 기준 「부모 확인과 커밋 사이의 창은 닫지 않는다」 와 그것을 고정한 테스트를 대체한다** — B-22 의 블록인용이 적는다.
+
+**무엇이 틀렸나**(sp-board `de63666` — D-48 이 사본에서 쟀다)
+- **지워진 부모 아래에 답글이 생긴다** — 작성의 부모 확인(`CommentService.java:187`~`:189`)이 잠그지 않는 읽기이고 그 뒤에 다시 보지 않는다. 답글의 `update post` 직전에 다른 스레드가 실제 삭제 경로로 부모를 지우고 커밋하자 답글이 201 이었고, 부모는 지워진 채 활성 답글이 하나 남았다. `CommentServiceTest` 의 `부모_확인_뒤에_지워진_부모_아래에_답글이_생긴다` 가 그 상태를 녹색으로 고정한다
+- **지워진 글 아래에 댓글이 생긴다** — 증가 문장(`PostRepository.java:84`)에 글의 `deleted` 조건이 없다. 같은 자리에 글 삭제를 끼우자 최상위 댓글이 201 이고 지워진 글 아래에 활성으로 남았다. 답글도 201 이었다 — 부모는 글 삭제의 연쇄로 지워졌다. 정본에 없던 창이고 `CommentService.java:154`~`:160` 의 주석이 적는다(2026-11-17 B-22 의 측정)
+
+**고치는 모양** — [../domain-model.md §6](../domain-model.md)의 작성 흐름이다.
+
+```
+POST /posts/{postId}/comments  한 트랜잭션 (프로필 판정은 그보다 앞 — 그대로)
+  0) 글 확인 -> (답글이면) 부모 확인                      <- 잠그지 않는 읽기 그대로. 거부는 여기서 난다
+  1) increaseCommentCount — where 에 p.deleted = false    <- 0행이면 404 P001
+  2) (답글이면) 부모를 잠금 읽기로 다시 읽는다            <- 새 문장. 비면 404 CM001
+  3) INSERT comment                                       <- 그대로
+```
+
+- **2) 는 조인 없는 JPQL 에 `@Lock(PESSIMISTIC_READ)` 를 단 리포지토리 메서드다** — 예: `select c from Comment c where c.id = :id and c.deleted = false`. 조건을 `where` 에 둔다. D-48 의 사본에서 Hibernate 6.6.53 의 Dialect 가 그 잠금을 MySQL 8.0.46 에 ` for share`, H2 에 ` for update` 로 그렸고, H2 에서 그 문장이 `update post` 와 INSERT 사이에 나갔다. 파생 쿼리 이름(`findByIdAndPostIdAndDeletedFalse` 꼴)은 `left join post` 를 낸다 — 잠금 읽기에 조인을 싣지 않는다
+- **함정 — 영속성 컨텍스트의 낡은 사본.** 0) 이 읽은 부모를 `EntityManager.find(…, PESSIMISTIC_WRITE)` 로 다시 찾고 `isDeleted()` 로 판정하면 잠그는 문장(`select id from comment where id=? for update`)만 나가고 상태를 다시 읽지 않는다 — D-48 의 사본에서 창이 그대로 열렸다(답글 201). 조건은 `where` 에 둔다. `refresh(…, 잠금)` 로 다시 읽은 시험판은 창을 닫았지만 나간 문장이 `… where c1_0.id=? for update` 라 ④ 가 빨갰다(D-48 의 리뷰가 쟀다)
+- **2) 를 1) 앞에 두지 않는다** — 삭제들과 락 순서가 반대가 된다([../domain-model.md §6](../domain-model.md))
+- **0) 을 없애지 않는다** — 거부가 첫 쓰기 전에 나는 것이 그대로여야 한다(B-22). 0) 을 없애고 판정을 1) 뒤의 잠금 읽기로 옮긴 시험판은 응답은 같았지만 거부 다섯 가지(`CM003`·`CM001`)가 `update post` 를 냈다가 되돌렸다(D-48 과 그 리뷰가 쟀다) — 아래 ⑤ 가 그것을 본다
+
+**산출물**(줄 번호는 sp-board `de63666` 의 것이다)
+- `post/repository/PostRepository` — `increaseCommentCount` 의 조건과 javadoc(0행의 뜻, 부르는 쪽의 `P001`, [../domain-model.md §6.1](../domain-model.md)·§6.2 의 증가 문장과 같은 모양)
+- `comment/repository/CommentRepository` — 2) 의 메서드와 javadoc. `findByIdAndPostIdAndDeletedFalse` 의 javadoc(`:76`~`:77` 의 「잠그지 않는 읽기다.」 와 「§12 가 그 창을 닫지 않기로 했다」)을 사전 확인이고 경합은 2) 가 다시 본다고 고친다
+- `comment/service/CommentService` — `create` 의 1)·2) 와 흐름 주석(`:183`~`:184`). javadoc:
+  - `:148`~`:152` 의 「판정이 모두 첫 쓰기보다 앞이므로 실패하면 쓴 것이 없다」 — 순차의 거부는 그대로 첫 쓰기 앞이고, 경합의 `P001`(1) 의 0행)과 `CM001`(2), 1) 의 증가를 되돌린다)은 첫 쓰기 뒤의 판정이라고 고친다
+  - `:154`~`:160` 의 「그 조회와 부모 확인은 잠그지 않는 읽기다」 문단 — 1) 의 조건이 글 삭제를 알아챈다고 고친다
+  - `:162`~`:166` 의 「부모 확인과 커밋 사이의 창을 닫지 않는다」 문단 — 2) 가 닫고, 잠금 읽기여야 하는 까닭이 [../requirements/board.md §12](../requirements/board.md)에 있다고 고친다
+  - `:168`~`:175` 의 「부모 확인이 집계 증가보다 앞인 것도 그래서다」 문단 — 0) 이 앞인 까닭을 거부의 쓰기 0 으로 고치고, H2 의 READ COMMITTED 에서는 잠그지 않는 재확인도 경합을 거른다는 것(D-48 이 쟀다)을 적는다
+  - `delete` 의 `:335`~`:342` 의 「§12 가 열어 둔 창 안에 있다」 와 그 뒤 문장 — 창은 작성의 2) 가 닫고, H2 의 0행 감소에서도 부모 행의 잠금이 삭제를 답글의 커밋 뒤로 미뤘다(D-48 이 쟀다)고 고친다
+- `CommentServiceTest` — 아래 검증표. B-22 중첩 클래스 머리의 「창에 끼워 넣는 측정 — H2 에서 본 것과 넘긴 것」 문단(`:1565`~`:1573`)과 창 테스트의 javadoc(`:1958`~`:1970`)을 고친다
+- `JwtAuthenticationTest.java:104` 의 이름은 고치지 않는다 — 이 항목은 그 파일을 고치지 않는다(§4.3 의 그 줄)
+
+**완료 기준**
+- [ ] **고치기 전에 아래 검증표 ①~④ 가 지금 코드에서 단언의 실패로 빨간 것을 보았다** — 지금 코드는 ①~③ 에서 201 이고 ④ 에서 잠금 읽기가 없다(D-48 이 쟀다). ⑤ 는 지금 코드도 지난다. 컴파일·컨텍스트 기동의 실패는 세지 않는다. 결과를 보고에 적는다
+- [ ] 작성이 [../domain-model.md §6](../domain-model.md)의 흐름이다 — 1) 의 조건과 `P001`, 1) 뒤·3) 앞의 잠금 읽기와 `CM001`. `CM001` 이면 그 요청의 증가를 되돌린다
+- [ ] 순차의 판정 순서와 거부 응답이 그대로다 — B-22 의 검증표가 그대로 통과하고, 거부는 `update post` 를 내지 않는다(⑤)
+- [ ] B-22 의 창 테스트를 지우지 않고 뒤집는다 — ① 이 그 끼워넣기다
+- [ ] **아래 변이마다 표의 그 줄이 빨갛고, 변이마다 단언의 실패로 빨간 줄이 하나 이상 있다** — 변이를 되돌리고 `git status`·`git diff` 로 확인한다([../process/review-policy.md §4.1](../process/review-policy.md))
+- [ ] `./gradlew test` 가 녹색이다
+
+**검증** — `CommentServiceTest` 확장, `./gradlew test`
+
+| 케이스 | 기대 결과 |
+| --- | --- |
+| ① 답글의 부모 확인 뒤 첫 쓰기 전에, 다른 스레드가 실제 삭제 경로로 그 부모를 지우고 커밋한다 — 지금의 창 테스트를 뒤집는다 | 404 `CM001`, 그 답글의 행이 없다, 부모는 `deleted`, `comment_count` 가 활성 댓글 수와 같다 |
+| ② 최상위 댓글의 글 확인 뒤 첫 쓰기 전에, 다른 스레드가 실제 삭제 경로로 그 글을 지우고 커밋한다 | 404 `P001`, 그 글에 활성 댓글이 없다 |
+| ③ ② 와 같은 끼워넣기로 답글을 쓴다 — 글 삭제가 부모도 지운다 | 404 `P001` — `CM001` 이 아니다([../requirements/board.md §12](../requirements/board.md)의 순서), 그 답글의 행이 없다 |
+| ④ 답글 작성이 낸 문장 | `update post` → 부모의 잠금 읽기 → `insert into comment` 의 차례다. 잠금 읽기는 `comment` 를 `id` 와 `deleted` 조건으로 고르고 잠금 절(H2 에서는 `for update`)을 단다. 쓰기 문장은 B-22 의 그 줄대로 둘이다 |
+| ⑤ 순차 거부 — 답글에 답글(`CM003`), 없는 부모·다른 글의 댓글·다른 글의 답글·지운 부모(`CM001`) — 가 낸 문장 | `update post` 가 없다 — 거부는 첫 쓰기 전에 난다(B-22). 지금 코드도 그렇다(D-48 이 쟀다) |
+
+> **④ 가 필요한 까닭.** 테스트의 H2(READ COMMITTED)에서는 매 문장이 커밋된 값을 읽어, 잠그지 않는 재확인도 ① 을 녹색으로 지난다(D-48 이 쟀다). MySQL 의 반복 읽기에서는 그 재확인이 0) 이 정한 스냅숏을 읽어 창이 열린다([../requirements/board.md §12](../requirements/board.md) — 문서 근거이고 재지 않았다). 행위 테스트만으로는 `@Lock` 이 빠지는 변이가 산다. H2 를 REPEATABLE READ 로 돌려도 흉내 낼 수 없다 — 그 격리에서는 모든 모양에서 답글의 `update post` 가 거부됐다 — 끼운 삭제가 커밋한 행이다(D-48 이 쟀다).
+
+**변이** — 「쟀다」 는 D-48 이 이 저장소의 사본(`de63666`)에 위 모양을 넣고 변이마다 같은 끼워넣기를 프로브로 돌린 것이다 — 이 항목의 테스트가 아니라 그 프로브가 본 응답과 문장이다. 줄의 빨강은 그 결과로 본 것이고 이 항목의 테스트로 다시 본다. 위 모양의 시험판에서 전체 스위트는 지금의 창 테스트 하나만 빨갰다.
+
+| 변이 | ①~③ | ④ | ⑤ |
+| --- | --- | --- | --- |
+| 2) 를 두지 않는다 | ① 이 빨갛다 — 답글 201(쟀다) | 빨갛다 — 잠금 읽기가 없다(쟀다) | 녹색(쟀다) |
+| 2) 의 `@Lock` 을 뺀다 | 녹색이다 — ① 이 `CM001`(쟀다) | 빨갛다 — 잠금 절이 없다(쟀다) | 녹색(쟀다) |
+| 2) 를 `EntityManager.find(…, PESSIMISTIC_WRITE)` 와 `isDeleted()` 로 한다 | ① 이 빨갛다 — 답글 201(쟀다) | 빨갛다 — 나간 문장이 `select id from comment where id=? for update` 다(쟀다) | 녹색(쟀다) |
+| 2) 를 1) 앞에 둔다 | ①·③ 이 빨갛다 — 단언이 아니라 끼운 삭제가 부모 행의 락을 2000 ms 기다리다 실패해서다(쟀다) | 빨갛다 — 차례가 다르다(쟀다) | 녹색(쟀다) |
+| 1) 의 `p.deleted = false` 를 뺀다 | ② 가 빨갛다 — 최상위 201. ③ 이 빨갛다 — `CM001`(쟀다) | 녹색이다 — 1) 의 꼴은 보지 않는다 | 녹색(쟀다) |
+| 0) 을 없애고 판정을 1) 뒤의 잠금 읽기로 옮긴다 | 녹색이다 — ① 은 `CM001`, ②·③ 은 `P001`(쟀다, 리뷰도 ①·② 를 쟀다) | 녹색이다 — 차례와 조건이 같다(쟀다) | 빨갛다 — 거부 다섯이 `update post` 를 냈다가 되돌렸다(쟀다) |
+
 ## 4. 넘기는 것
 
 ### 4.1 통합 계획이 I 항목으로 세울 측정 대상
 
-[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). **B-35 도 없다**(2026-12-08 `D-47`) — WARN 의 조건은 전환의 영향 행 수로 앱이 가른다. 같은 댓글을 동시에 지울 때 전환이 1행인 요청이 하나라는 것은 아래 첫 줄의 측정이다 — 2026-11-19 I-07 에서 204 가 하나였다([../domain-model.md §6](../domain-model.md)의 블록인용). 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
+[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). **B-35 도 없다**(2026-12-08 `D-47`) — WARN 의 조건은 전환의 영향 행 수로 앱이 가른다. 같은 댓글을 동시에 지울 때 전환이 1행인 요청이 하나라는 것은 아래 첫 줄의 측정이다 — 2026-11-19 I-07 에서 204 가 하나였다([../domain-model.md §6](../domain-model.md)의 블록인용). **B-36 도 없다**(2026-12-08 `D-48`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 근거인 잠금 읽기의 뜻은 MySQL 의 공식 문서이고, 락 집합과 순서는 아래 「동시 답글, 같은 부모에 대한 답글 작성과 부모 삭제」 줄을 2026-11-19 I-07 이 잰 때와 같을 것으로 본다(추정 — 부모 행의 공유 락은 그때도 INSERT 의 FK 검사가 잡았다. 문서 — [../domain-model.md §6](../domain-model.md)의 작성 흐름). 정본은 실 MySQL 에서 재지 않았다고 적는다([../requirements/board.md §12](../requirements/board.md)). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-48 이 적는다. 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
 
 | 측정 대상 | 근거 | 뒤 |
 | --- | --- | --- |
@@ -1249,7 +1328,7 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — �
 이 계획을 쓰며 본 정본의 공백과 결함이다. **이 계획은 정본을 고치지 않는다** — 아래 항목은 지금의 정본대로 하고, 정하거나 고치는 것은 정본 개정이다.
 
 - **댓글 삭제의 어긋난 상태(활성 댓글이 있는데 `comment_count` 가 0)를 WARN 으로 드러낼지 — B-35 가 받는다**(2026-12-08 `D-47`). 오케스트레이터가 그날(사용자가 맡겼다) 드러내기로 정하고, 그 규칙을 [../domain-model.md §6](../domain-model.md)의 표로 올렸다 — 댓글 삭제·좋아요 취소·첨부 삭제가 따른다. 앞 판은 이렇게 적었다 — [../domain-model.md §6.2](../domain-model.md)의 WARN 문장은 좋아요·첨부의 두 경로만 말한다. B-17 은 WARN 을 더하지 않는다
-- **답글의 부모 확인과 커밋 사이의 창.** [../requirements/board.md §12](../requirements/board.md)가 댓글 삭제를 `post` 먼저로 고친 뒤(B-17) 「그때 다시 본다」 고 적었다. B-22 는 닫지 않는다
+- **답글의 부모 확인과 커밋 사이의 창 — B-36 이 받는다**(2026-12-08 `D-48`). 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정하고 [../requirements/board.md §12](../requirements/board.md)를 보장으로 고쳤다 — 정본에 없던, 같은 자리의 글 삭제 창도 함께 닫는다. 앞 판은 이렇게 적었다 — [../requirements/board.md §12](../requirements/board.md)가 댓글 삭제를 `post` 먼저로 고친 뒤(B-17) 「그때 다시 본다」 고 적었다. B-22 는 닫지 않는다
 - **지워진 글의 활성 첨부를 지울 때의 결과.** 404 `AT001` 로 정한 것은 없는·이미 지운 첨부뿐이고([../api-contract.md §4.7](../api-contract.md), [../requirements/board.md §11](../requirements/board.md)), [../domain-model.md §6.2](../domain-model.md)의 삭제 흐름은 글이 지워졌는지 보지 않는다. B-24 의 검증표는 이 경우를 단언하지 않는다
 - **[../tech-stack.md §2.1](../tech-stack.md)의 블록인용이 `B-12` 를 `todo` 로 적었다**(「아직 맞지 않았다(두 항목이 `todo` 다)」). 같은 절의 `D-18` 블록인용은 「열거 검사는 B-12 가 더했다」 고 적고, sp-board `docs/checklist.md` 의 `B-12` 는 `done` 이다(2026-11-12 읽기). **2026-11-24 `D-29` 가 고쳤다** — 그 블록인용, 같은 절의 집행 지점 표의 board 행, [../api-contract.md §6](../api-contract.md)의 같은 문장
 - **[../tech-stack.md §4.5](../tech-stack.md)의 업로드 한도 값이 정본 값인지 예시인지 갈리지 않았다.** 표는 `max-request-size`·`max-swallow-size` 를 정본 값으로 분류했지만 값은 「예」 로 소개한 YAML 블록에만 있었다. B-15 는 그 블록의 값을 썼다. **2026-11-24 `D-30` 이 정했다** — 사용자 결정으로 그 블록의 값(6MB·10MB)을 표의 요건 칸에 정본 값으로 적었다. 값이 같아 B-15 의 설정은 그대로다
@@ -1257,3 +1336,4 @@ DELETE /comments/{id}  한 트랜잭션 (404 CM001 -> 403 CM002 판정 뒤 — �
 - **auth·member 계획의 새 후보 둘이 board 에도 걸린다**(2026-12-07 `D-44` 가 남긴 관찰). [phase2-auth-member.md §5.3](phase2-auth-member.md)의 「401 응답에 `WWW-Authenticate` 가 없다」 와 「`iss` 가 계약값이 아닌 토큰을 auth·board 는 받는다」 줄이다 — board 의 401 에도 그 헤더가 없었고, board 도 `iss` 만 다른 토큰을 인증 경로에서 유효한 토큰처럼 처리했다(sp-board `8995120` 의 사본, [phase1.md](phase1.md)의 D-44). 후보는 그 두 줄이 갖는다
 - **sp-board `JwtAuthenticationTest` 의 메서드 이름이 단언보다 세다**(2026-12-07 B-34 의 리뷰가 남긴 관찰). `8995120` 의 `JwtAuthenticationTest.java:104` 의 `유효_토큰으로_글_작성_경로를_통과한다` 는 표시 이름이 「401 이 아니다」 이고 단언도 그것뿐이라, 그 경로의 규칙을 닫아도 녹색이다([phase1.md](phase1.md)의 D-43 이 잰 변이). 다음에 그 파일을 고치는 항목의 몫이다 — 그것만으로 항목을 세우지 않는다
 - **업로드 한도의 정본 값을 지키는 테스트가 없다**(2026-12-07 `D-45` 가 남긴 관찰). [../tech-stack.md §4.5](../tech-stack.md)의 `spring.servlet.multipart.max-file-size`·`max-request-size` 와 `server.tomcat.max-swallow-size` 는 정본 값이고 `application.yml` 에 있다. sp-board `8995120` 의 테스트에는 그 값을 읽어 정본과 견주는 것이 없다 — 테스트 트리를 세 키의 이름과 값, Boot 가 그 값을 담는 설정 객체(`MultipartProperties`·`ServerProperties`)와 `DataSize` 로 훑었다(코드 읽기). B-15 의 완료 기준은 그 설정이 §4.5 의 값이기를 요구하지만 검증표에 그 값을 보는 줄이 없다. 그래서 값이 바뀌거나 빠져도 빨개지는 테스트가 없다 — 빠지면 Boot 의 기본값으로 뜬다(개당 한도는 1MB, 같은 표). 같은 표의 `server.forward-headers-strategy` 는 `ForwardHeadersStrategyTest` 가 보고, auth·member 의 요청 수 제한 값은 서비스마다 `RateLimitConfigTest` 가 `application.yml` 에서 읽어 본다([../tech-stack.md §4.6](../tech-stack.md)). 기동 가드는 정본이 요구하지 않는다 — 그 절의 요청 수 제한 가드는 정본 값 일반의 규칙이 아니다. 견줄 테스트를 둘지는 정하지 않았다
+- **댓글 수정이 삭제와 겹치면 지운 댓글이 되살아난다**(2026-12-08 `D-48` 의 리뷰가 찾았다). 수정은 댓글을 엔티티로 고쳐 더티 체킹으로 저장하는데, `Comment` 에 바뀐 컬럼만 싣는 설정이 없어 그 UPDATE 가 모든 컬럼을 싣는다 — `update comment set content=?,deleted=?,parent_id=?,post_id=?,updated_at=?,writer_id=?,writer_nickname=? where id=?`(sp-board `de63666` 의 사본, H2). 그 UPDATE 직전에 다른 스레드가 같은 댓글을 지우고 커밋하자 수정이 예외 없이 끝났고 댓글이 활성으로 돌아왔다 — 활성 1·`comment_count` 0 이라 근거 행과 어긋난 상태다([../domain-model.md §6](../domain-model.md)의 표). 그 자리에 글 삭제를 끼우면 지워진 글 아래에 활성 댓글이 남았다(`comment_count` 1). 둘 다 3/3 이고 `D-48` 이 다시 쟀다. 실 MySQL 은 재지 않았다 — 그 UPDATE 는 읽어 둔 값을 그대로 쓰므로 반복 읽기에서도 같을 것으로 본다(추정). 같은 꼴의 선례는 B-18 이다 — `Post` 에 `@DynamicUpdate` 를 달아 글 수정·삭제가 읽어 둔 집계를 다시 쓰지 않게 했다. 사본에서 `Comment` 에 같은 설정을 달자 UPDATE 가 `deleted` 를 싣지 않게 되어 — 저장된 `updated_at` 과 같은 초 안에 고치면 `update comment set content=? where id=?`, 그보다 뒤면 `set content=?,updated_at=?`(감사 시각은 초로 자른다, D-48 의 리뷰가 쟀다) — 댓글이 되살아나지 않았지만, 지운 댓글의 수정은 그대로 예외 없이 끝났다(`D-48` 이 쟀다). **정하지 않았다** — 닫을지와 그 수단(바뀐 컬럼만 싣기, `deleted = false` 를 조건으로 거는 UPDATE 등), 그 경합에서 수정이 받을 응답. B-36 은 다루지 않는다 — 작성 경로의 항목이다

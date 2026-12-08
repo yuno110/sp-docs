@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v100
+version: v101
 updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5125,6 +5125,88 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다 |
 
 **리뷰 1라운드**(2026-12-08) — APPROVED, minor 3·nit 1 을 오케스트레이터가 커밋 전에 고쳤다. [../domain-model.md §6](../domain-model.md)의 새 줄의 열거를 「집계를 줄이는 경로는 모두 — 지금은 …」 으로 바꿨다(닫힌 열거는 이번 공백을 만든 「두 경로」 와 같은 모양이다). 같은 절의 첫 블록인용(B-18 의 근거)이 `@DynamicUpdate` 뒤로 낡아 새 블록인용과 부딪쳤으므로 과거형으로 고치고 앞 판을 달았다. [phase2-board.md](phase2-board.md)의 B-17 문단에 D-47 이 정했다는 줄을 달았다(괄호가 지금의 §6.2 를 말하는 것으로 읽혔다). 위 무작위 섞기의 「컸으며」 를 「작지 않았으며」 로 좁혔다(댓글 없이 지운 글은 0·0 이다). 리뷰가 B-35 의 검증표 ①~④ 와 변이표를 사본에서 테스트로 돌려 모두 확인했고, 변이표의 「코드 읽기」 를 「쟀다」 로 올렸다.
+
+### D-48 댓글·답글 작성의 확인과 커밋 사이의 창을 닫는다 — 지워진 부모와 지워진 글, B-36 을 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-board.md §4.3](phase2-board.md)의 둘째 줄이다. 코드는 B-36 이 고친다 |
+| 참조 | [../requirements/board.md §12](../requirements/board.md)·§3.0·§5, [../domain-model.md §6](../domain-model.md)·§6.1·§6.2, [phase2.md §5.1](phase2.md)·§5.4, [phase2-board.md](phase2-board.md)의 B-17·B-22·B-36, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-07, [../process/review-policy.md §8.1](../process/review-policy.md) |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 댓글·답글 작성의 확인과 커밋 사이의 창을 닫는다 — [../requirements/board.md §12](../requirements/board.md)의 「삭제된 댓글에는 새 답글을 달 수 없다」 를 보장으로 하고, 조사에서 찾은 같은 자리의 글 삭제 창도 함께 닫는다. 코드는 B-36([phase2-board.md](phase2-board.md))이 고친다. 측정 항목은 세우지 않는다.
+
+**무엇이 문제였나.** §12 는 부모 확인 뒤 커밋 전에 부모가 지워지면 지워진 부모 아래에 답글이 생길 수 있다고 적고 그것을 「보장이 아니라 통상 동작」 으로 두었다 — 부모 행의 잠금을 피해에 맞지 않는 비용으로 보았고, B-17 이 댓글 삭제를 `post` 먼저로 고치면 잠금 읽기 하나로 닫힌다며 「그때 다시 본다」 고 했다. B-17 은 2026-11-13 에 끝났다(sp-board `a0f0ee6`). 사용자의 결정표는 단서 없이 「삭제된 댓글에는 새 답글을 달 수 없다」 였다([phase2.md §5.1](phase2.md)). 조사하며 정본에 없던 창을 하나 더 찾았다 — 확인 뒤 글이 지워지면 지워진 글 아래에 댓글이 생긴다.
+
+**정한 것** — 규칙과 까닭은 [../requirements/board.md §12](../requirements/board.md)의 `D-48` 문단과 [../domain-model.md §6](../domain-model.md)의 작성 흐름이 갖는다
+- **부모 창을 닫는다** — 답글은 `comment_count` 의 증가 뒤·INSERT 앞에서 부모를 잠금 읽기로 다시 읽고, 지워졌으면 404 `CM001` 이다. 판정 순서와 거부 응답은 그대로이고, 바뀌는 것은 경합의 응답 하나다(201 → 404)
+- **글 삭제 창도 닫는다** — 증가 문장에 글의 `deleted` 조건을 두고 0행이면 404 `P001` 이다. 좋아요·첨부의 증가 문장과 같은 모양이다. 경합에서 글과 부모가 함께 지워지면 §12 의 순서대로 `P001` 이 먼저다
+- **근거를 고쳐 적는다** — 닫는 것은 「두 경로가 `post` 의 배타 락에서 한 줄로 서므로」 가 아니라 부모 행의 잠금 읽기다(아래 「읽은 것과 잰 것」 의 줄 세우기). 잠금 읽기여야 하는 까닭은 MySQL 반복 읽기의 스냅숏이고 근거는 공식 문서다 — 실 MySQL 에서 재지 않았다고 정본에 적었다
+- **코드는 B-36 이 고친다** — 사전 확인은 그대로 두고 증가 문장의 조건과 잠금 읽기를 더한다. B-22 의 완료 기준 「부모 확인과 커밋 사이의 창은 닫지 않는다」 와 그것을 고정한 테스트를 대체한다 — B-22 에 블록인용을 달았다. 행위 테스트에 더해 다시 읽는 문장의 모양을 본다 — H2 에서는 잠그지 않는 재확인도 행위 테스트를 지난다
+- **측정 항목을 세우지 않는다** — 기대는 성질이 공식 문서가 정한 잠금 읽기의 뜻이고, 락 집합과 순서는 2026-11-19 I-07 이 잰 때와 같을 것으로 본다(추정 — 부모 행의 공유 락은 그때도 INSERT 의 FK 검사가 잡았다. 문서). 세운다면 무엇을 잴지는 아래 「다루지 않는다」 가 적는다
+
+**읽은 것과 잰 것**(2026-12-08 — sp-board `de63666` 을 클론한 사본이다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다. 사본의 `CommentService` 에 모양을 바꾸는 스위치를 두고, 사본에 더한 프로브 테스트가 Hibernate 의 `StatementInspector` 로 문장을 모으며 정한 문장 직전에 다른 스레드의 실제 삭제 경로를 끼웠다 — H2. 괄호의 수는 되풀이한 횟수다)
+- **지금 코드**(읽은 것과 모은 문장) — 작성은 한 트랜잭션에서 글 확인(잠그지 않음) → 부모 확인(잠그지 않음, 파생 쿼리라 `left join post`) → `update post` 의 증가 → `insert into comment` 다. 거부 여섯 가지(`CM003` 하나, `CM001` 넷, `P001` 하나)는 `update post` 를 내지 않았고 집계가 그대로였다. 댓글 삭제와 글 삭제도 첫 쓰기가 `post` 의 UPDATE 다(코드 읽기 — 댓글 삭제는 B-17 의 테스트가 그 순서를 본다)
+- **두 창**(잰 것) — 답글의 `update post` 직전에 부모 삭제를 커밋시키자 답글 201, 부모 `deleted`, 활성 답글 1, `comment_count` = 활성 댓글 수였다(6/6). 같은 자리에 글 삭제를 끼우자 최상위 댓글과 답글이 201 이었고 지워진 글 아래에 활성 댓글이 남았다. 확인이 삭제의 커밋보다 앞서는 끼워넣기라 격리 수준에 기대지 않는다 — MySQL 에서도 같은 차례면 같다(코드 읽기). 2026-11-19 I-07 은 실 MySQL 에서 지워진 부모 아래의 활성 답글을 봤지만 창에서 생긴 것인지 가르지 못했다(sp-board `7dab3bd` 의 커밋 메시지)
+- **닫는 모양**(잰 것) — 증가 문장의 조건과 그 뒤의 잠금 읽기(조인 없는 JPQL, `PESSIMISTIC_READ`)를 넣은 시험판에서 부모 창은 404 `CM001`·활성 댓글 0·집계 0(4/4), 글 창은 최상위·답글 모두 404 `P001`(각 4/4)이었다. 거부 여섯 가지는 응답이 그대로였고 여전히 `update post` 를 내지 않았다. 전체 스위트는 지금의 창 테스트 하나만 빨갰다. Hibernate 6.6.53 의 Dialect 는 그 잠금을 MySQL 8.0.46 에 ` for share`, H2 2.3.232 에 ` for update` 로 그렸고, H2 에서 `… where c1_0.id=? and c1_0.deleted=false for update` 가 `update post` 와 INSERT 사이에 나갔다
+- **H2 가 가르지 못하는 것**(잰 것) — 잠그지 않는 재확인도 H2(READ COMMITTED)에서는 부모 창을 404 `CM001` 로 닫았다(9/9) — 행위 테스트로는 잠금이 빠진 것을 가를 수 없다. 모든 연결을 REPEATABLE READ 로 둔 H2 에서는 시험한 모든 모양에서 답글의 `update post` 가 거부됐다(`CannotAcquireLockException`, H2 MVStore 의 오류 105) — 끼운 삭제가 커밋한 행이다. InnoDB 의 반복 읽기는 그 UPDATE 를 최신 행으로 한다(17.7.2.3) — H2 의 그 격리로는 흉내 내지 못한다
+- **함정**(잰 것) — 부모를 `EntityManager.find(…, PESSIMISTIC_WRITE)` 로 다시 찾고 `isDeleted()` 로 판정한 시험판은 `select id from comment where id=? for update` 만 내고 영속성 컨텍스트의 낡은 사본을 봐 창이 그대로였다(9/9). `refresh(…, 잠금)` 은 창을 닫았지만 나간 문장이 `… where c1_0.id=? for update` 라 조건이 `where` 에 없다
+- **줄 세우기**(잰 것) — 답글이 재확인까지 마치고 INSERT 를 내기 직전에 부모 삭제를 시작시켰다. 집계와 활성 댓글이 같은 글에서는 시험한 모든 모양에서 삭제가 그 답글의 커밋까지 기다렸다 — `post` 행의 락이다. 집계를 0 으로 어긋나게 둔 글에서는 H2 의 0행 감소가 기다리지 않아, 지금 코드와 잠그지 않는 재확인은 삭제가 먼저 커밋돼 지워진 부모 아래에 답글이 생겼고(각 6/6), 부모 행을 잠근 모양은 모두 삭제를 답글의 커밋 뒤로 미뤘다. 2026-11-17 B-22 가 앞의 것을 적었다(sp-board `CommentService.delete` 의 주석)
+- **다른 모양**(잰 것) — 잠금 읽기를 증가 앞에 둔 시험판에서는 끼운 부모 삭제와 글 삭제가 부모 행의 락을 2000 ms 기다리다 실패했다. 사전 확인을 없애고 판정을 증가 뒤의 잠금 읽기로 옮긴 시험판은 응답이 같았지만 거부 다섯 가지가 `update post` 를 냈다가 되돌렸다
+- **MySQL**(문서 — 2026-12-08 에 페이지의 원문과 대조했다) — 반복 읽기의 일반 SELECT 는 첫 일관된 읽기의 스냅숏을 읽고, 최신은 READ COMMITTED 나 잠금 읽기로 본다(MySQL 8.0 Reference Manual 17.7.2.3). `FOR SHARE` 는 커밋되지 않은 변경을 기다린 뒤 최신 값을 쓴다(17.7.2.4). FK 검사는 살피는 행에 공유 레코드 락을 건다(17.7.3). 실 MySQL 은 재지 않았다
+
+**고치지 않는 자리**
+- [../requirements/board.md](../requirements/board.md) §12 의 표 — 판정 순서와 「부모가 될 수 없는 것」 이 그대로 참이다. §3.0 의 프로필 창 — 원격 호출이라 닫을 수 없다는 것을 §12 의 새 문단에 적었다
+- [../domain-model.md §5](../domain-model.md)의 표 — 작성의 +1 은 그대로다. §6 의 B-17 블록인용 — I-07 이 그때의 코드로 잰 것이라 그대로 참이다
+- [../api-contract.md §4.5](../api-contract.md) — 경합의 응답은 이미 있는 `CM001`·`P001` 이고, 확인–커밋 창을 [../requirements/board.md §12](../requirements/board.md)로 넘기는 문장은 그대로 참이다
+- [phase2.md §5.1](phase2.md)의 결정표 — 사용자의 결정 그대로다
+- [phase2-board.md](phase2-board.md)의 B-17 「순서가 `post` 먼저인 이유」 문단과 §4.1 의 「동시 답글, 같은 부모에 대한 답글 작성과 부모 삭제」 줄 — 그날의 기록이다. B-22 의 기준 문장은 고쳐 쓰지 않고 블록인용을 달았다
+- sp-frontend `7f75f29` 의 `src/lib/api/errorCodes.ts` — `P001`·`CM001` 의 안내에 「삭제되었을 수 있습니다」 가 있다
+- sp-board `de63666` 의 `JwtAuthenticationTest.java:104` 의 이름 — B-36 은 그 파일을 고치지 않는다. [phase2-board.md §4.3](phase2-board.md)의 그 줄대로다
+
+**다루지 않는다** — 실 MySQL 측정. 세운다면 I-17 로 둘을 잰다 — (i) 두 연결에서, 한쪽이 글과 부모를 일반 SELECT 로 읽은 뒤 다른 쪽이 부모 삭제(`post` 감소와 조건부 전환)를 커밋하고, 첫 쪽이 `post` 를 UPDATE 한 다음 부모를 일반 SELECT 와 `FOR SHARE` 로 읽어 각각 그 삭제를 보는지, (ii) I-07 의 「같은 부모에 동시 답글」·「답글 작성과 그 부모의 삭제를 동시에」 두 줄을 B-36 뒤의 코드로 다시 — 교착과 집계. 측정이 남긴 행의 정리에 사용자 승인이 필요하다. 그 밖에 — 이미 깔린 DB 에 지워진 부모·글 아래의 활성 댓글이 남았는지(재지 않았다), §3.0 의 프로필 창.
+
+**버린 안**
+- **창을 그대로 두고 「그때 다시 본다」 만 닫는다** — 피해가 자리 표시뿐이고 집계는 맞는다(위의 잰 것, I-07). 그러나 사용자의 결정과 다른 동작이 남고, 닫는 비용(답글마다 PK 단건 잠금 읽기 하나, 새 락 순서는 없을 것으로 본다 — 추정)이 §12 가 피한 비용보다 작다
+- **사전 확인을 없애고 판정을 잠금 읽기로 옮긴다** — 문장이 하나 줄지만 거부도 `post` 의 배타 락을 잡았다가 되돌린다(위의 잰 것)
+- **SERIALIZABLE** — 일반 SELECT 가 `FOR SHARE` 로 바뀌어(MySQL 8.0 Reference Manual 17.7.2.1) 같은 글의 동시 작성이 글 행의 공유 락을 쥔 채 서로의 배타 락을 기다릴 것으로 본다(추정)
+- **부모 행을 UPDATE 로 확인하거나 `INSERT … SELECT` 로 쓴다** — 앞은 바꿀 것이 없는 행을 쓰는 편법이고([../AGENTS.md](../AGENTS.md) 불변식 7), 뒤는 JPA 의 저장과 감사를 우회한다
+- **측정 항목(I-17)을 세운다** — 위 「정한 것」 의 마지막 줄
+
+**고친 것**
+- [../requirements/board.md](../requirements/board.md) — §12 의 창 문단
+- [../domain-model.md](../domain-model.md) — §6 의 작성 흐름(§6.1 앞), `D-47` 블록인용의 「정상 경로로는 생기지 않는다」 를 작성·삭제 경로로 좁히고 수정 경합의 문장·따로 다룬다는 문장·앞 판을 더했으며, 「그래서 이 WARN 은 … 신호다」 에 수정의 창도 원인이라는 꼬리를 붙였다(리뷰 1라운드 뒤)
+- [phase2-board.md](phase2-board.md) — B-36, B-22 의 블록인용, §1.1 의 표와 그림, §1.2 의 표(B-36 의 줄과, 겹치는 항목들의 칸 — 겹침은 sp-board 의 `git log --follow` 로 맞췄다), §4.1 의 첫 문단, §4.3 의 둘째 줄과 마지막 줄(리뷰 1라운드 뒤)
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md)의 `D-48` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] [../requirements/board.md §12](../requirements/board.md)가 창을 닫는 규칙(두 재확인과 응답, 그대로인 판정 순서), 잠금 읽기여야 하는 까닭과 그 근거가 문서라는 것, 앞 판을 적는다
+- [ ] [../domain-model.md §6](../domain-model.md)이 작성의 문장과 락 순서, 교착의 추정과 그 근거를 적는다
+- [ ] B-36 이 [phase2-board.md](phase2-board.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고, B-22 에 블록인용이 있고, 그 문서의 §1·§4.1·§4.3 과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 이 그것을 싣는다
+- [ ] 잰 것·문서·코드 읽기·추정이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 측정을 sp-board `de63666` 을 클론한 사본에서 다시 한다 | 같다 |
+| 이 항목과 B-36 이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| [phase2-board.md §1.2](phase2-board.md)의 B-36 줄을 sp-board 의 `git log --follow` 와 대조한다 | B-36 이 고치는 네 파일을 고친 2차 항목이 그 줄에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 — MySQL 문서는 그 페이지와 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「통상 동작」·「그때 다시 본다」·「창은 닫지 않는다」·「잠그지 않는」 으로 훑는다 | 답글의 창이 열려 있는 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록(B-22 의 정의와 그 블록인용, B-17)이다 |
+| sp-docs 의 `git diff --cached --name-only` | `domain-model.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-08 — CHANGES_REQUESTED, major 1·minor 3·nit 2). 사실과 MySQL 문서의 인용은 리뷰가 재현했다.
+- **[major] 거부가 첫 쓰기 전에 나는 것을 보는 줄이 없었다** — 사전 확인을 없애고 판정을 증가 뒤의 잠금 읽기로 옮긴 모양(위 「버린 안」)이 B-36 의 ①~④ 를 지났고 지금 스위트에서는 시험판과 같이 창 테스트 하나만 빨갰다(리뷰가 쟀다). B-36 의 검증표에 ⑤(순차 거부가 낸 문장에 `update post` 가 없다)와 그 변이 줄을 더했다 — 그 모양에서 ①~④ 는 녹색이고 ⑤ 는 거부 다섯이 `update post` 를 냈다가 되돌려 빨갰다(`D-48` 이 다시 쟀다). 지금 코드는 ⑤ 를 지나므로 고치기 전에 빨간 것을 보는 줄은 ①~④ 그대로다
+- **[minor]** B-36 의 함정 줄에서 `refresh(…, 잠금)` 을 고칠 수단에서 뺐다 — 창은 닫지만 조건이 `where` 에 없는 문장이라 [../domain-model.md §6](../domain-model.md)의 「조건은 문장의 `where` 에 둔다」 와 ④ 에 어긋난다. 락 집합과 순서가 I-07 이 잰 때와 같다는 단정에 추정을 붙였다(이 절의 「정한 것」·「버린 안」, [phase2-board.md §4.1](phase2-board.md)). [../domain-model.md §6](../domain-model.md)의 1) 줄이 지금 코드의 문장을 「앞 판」 이라 불렀다 — 정본의 앞 판에는 그 문장이 없다. 지금 코드의 문장으로 고치고 B-36 이 더한다고 적었다
+- **[nit]** B-36 의 산출물에 `CommentService.java:148`~`:152` 의 javadoc 을 더했다. 증가가 되돌아가는 것을 `CM001` 의 경우로 좁혔다 — `P001` 은 증가가 0행이다([../requirements/board.md §12](../requirements/board.md), B-36 의 완료 기준)
+- **리뷰가 범위 밖 결함을 찾았다** — 댓글 수정이 삭제와 겹치면 지운 댓글이 되살아나고, 글 삭제와 겹치면 지워진 글 아래에 활성 댓글이 남는다(H2, 둘 다 3/3 — `D-48` 이 다시 쟀다). 그래서 [../domain-model.md §6](../domain-model.md)의 `D-47` 블록인용의 「댓글에서 그 상태는 지금 코드의 정상 경로로는 생기지 않는다」 가 거짓이었다 — 작성·삭제 경로로 좁혀 고치고 수정 경합의 사실·앞 판을 적었으며, 그 블록인용의 「그래서 이 WARN 은 … 신호다」 에 「수정의 창이 닫히기 전에는 그 창도 원인이다」 를 붙였다. 창은 [phase2-board.md §4.3](phase2-board.md)의 마지막 줄에 후보로 적었다. 위 D-47 절의 「정상 경로로는 생기지 않는다」 는 그날의 읽기라 고치지 않는다 — 그 절이 잰 무작위 섞기에는 수정이 없었다
+
+**리뷰 2라운드**(2026-12-08) — APPROVED, minor 2·nit 2 를 오케스트레이터가 커밋 전에 고쳤다. [phase2-board.md §4.3](phase2-board.md)의 새 후보 줄에서 `@DynamicUpdate` 뒤의 문장 모양을 초 경계로 갈라 적었다(감사 시각을 초로 잘라 같은 초가 아니면 `updated_at` 도 싣는다 — 리뷰가 쟀다). [../domain-model.md §6](../domain-model.md)의 1) 줄의 「지금 코드」 를 커밋 `de63666` 으로 박았다 — B-36 이 커밋되면 거짓이 될 현재형이다. 위 리뷰 1라운드 문단과 「고친 것」 의 서술을 실제 고친 범위에 맞췄다.
 
 ---
 ## 7. 다음 단계
