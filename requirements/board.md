@@ -2,7 +2,7 @@
 title: 게시판 기능 요구사항
 type: requirements
 status: frozen
-version: v11
+version: v12
 updated: 2026-12-08
 read_when: "board-service의 기능을 구현하거나 완료 기준을 확인할 때"
 related: [../api-contract.md, ../domain-model.md, ../security.md, ../adr/0003-writer-snapshot.md]
@@ -94,7 +94,7 @@ POST /api/v1/posts
 | category (작성·수정 본문) | `NOTICE`·`FREE`·`QNA` 중 하나 또는 생략. 생략하면 작성은 `FREE`, 수정은 지금 값을 유지한다(§8) |
 | category (목록 쿼리) | 같은 셋 중 하나 또는 생략 |
 | parentId (댓글 작성 본문) | 생략하거나 같은 글의 활성 최상위 댓글 id(§12) |
-| 첨부 파일 | 요청당 하나. 5MB 이하, JPEG·PNG·GIF·WebP(파일 내용으로 판정), 파일명 1~255자(§11) |
+| 첨부 파일 | 요청당 하나. 5MB 이하(바이트 값은 [../tech-stack.md §4.5](../tech-stack.md)), JPEG·PNG·GIF·WebP(파일 내용으로 판정), 파일명 1~255자(§11) |
 
 **잘못된 `category` 의 코드는 들어온 자리에 따라 갈린다.** 쿼리 파라미터면 enum 바인딩이 실패해 400 `C002` 이고(`sort` 와 같다), 본문이면 JSON 해석이 실패해 400 `C001` 이다([../conventions.md §6.1](../conventions.md)의 표). 같은 값이 두 코드를 받는 것은 결함이 아니다 — 그 표가 바인딩 실패의 종류로 코드를 가른다.
 
@@ -259,7 +259,7 @@ QueryDSL `BooleanExpression`으로 동적 조건을 조합한다.
 | 누가 | **그 글의 작성자만** 올리고 지운다. ADMIN 도 남의 글에는 못 한다(§5 규칙 6) — ADMIN 은 글을 지운다 |
 | 프로필 | 필요 없다(§5 규칙 8) |
 | 개수 | **글당 활성 첨부 10개까지.** 넘으면 409 `AT003`. 판정은 원자적이다([../domain-model.md §6](../domain-model.md)) |
-| 크기 | **개당 5MB.** 넘으면 413 `C008` — 크기 한도는 세 서비스 공통 코드다([../api-contract.md §8.1](../api-contract.md)) |
+| 크기 | **개당 5MB.** 바이트 값은 [../tech-stack.md §4.5](../tech-stack.md)의 `max-file-size` 줄이 갖는다(2026-12-08 `D-52`). 넘으면 413 `C008` — 크기 한도는 세 서비스 공통 코드다([../api-contract.md §8.1](../api-contract.md)) |
 | 형식 | **JPEG·PNG·GIF·WebP 만.** SVG 는 받지 않는다 — 스크립트를 담을 수 있다. 아니면 400 `AT002` |
 | 형식 판정 | **파일 앞부분의 매직 바이트로 한다.** 클라이언트가 보낸 `Content-Type`·확장자를 믿지 않는다. 판정한 형식이 저장되고 서빙의 `Content-Type` 이 된다 |
 | 파일명 | 원본 파일명은 **메타데이터로만** 저장한다 — 경로·저장 이름에 쓰지 않는다. 경로 구분자(`/`·`\`) 앞부분과 제어 문자를 버린 뒤 1~255자여야 한다. 아니면 400 `C001` |

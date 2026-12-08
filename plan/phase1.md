@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v104
+version: v105
 updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5448,6 +5448,84 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다. CR 이 없다 |
 
 **리뷰 1라운드**(2026-12-08) — APPROVED, minor 2·nit 1 을 오케스트레이터가 커밋 전에 고쳤다. sp-frontend `CLAUDE.md` 를 F-17 이 고친다는 문장들을 사용자 승인을 조건으로 바꾸고, 승인이 없을 때 낡은 문장을 남길 자리(이 계획의 §5, 오케스트레이터가 F-17 커밋 때)를 적었다. [phase2-auth-member.md §5.2](phase2-auth-member.md)의 「무인증 경로의 토큰」 줄이 이 항목 뒤로 부분 열거가 되어 [../api-contract.md §8.5](../api-contract.md)를 가리키게 고쳤다(그 파일의 판이 올랐다). F-16 의 「마지막이다」 를 「F-08~F-15 뒤의 마지막」 으로 좁혔다. 리뷰가 화면 사본에서 F-17 의 세 줄(고치기 전 빨강, 고친 뒤 904/904, 변이마다 그 줄만)과 탐침을 재현했다.
+
+### D-52 한도를 크게 넘는 업로드는 화면이 먼저 거른다 — 개당 한도의 바이트 값을 정본에 적고 F-15 가 받는다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 「`max-swallow-size` 를 넘는 업로드의 화면 안내」 줄이다(`D-26` 이 I-09 를 근거로 적었다). 코드는 F-15 가 쓴다 |
+| 참조 | [../tech-stack.md §4.5](../tech-stack.md), [../requirements/board.md §4](../requirements/board.md)·§11, [../api-contract.md §4.7](../api-contract.md), [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-15·I-09·§5, [phase2-board.md §4.3](phase2-board.md), [../process/review-policy.md §8.1](../process/review-policy.md), D-26·D-30 |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 화면은 개당 한도를 넘는 파일을 보내지 않는다 — F-15 의 정의에 넣는다. 서버의 413 `C008` 은 그대로 마지막 판정이다. 개당 한도의 바이트 값은 [../tech-stack.md §4.5](../tech-stack.md)가 갖는다. 서버의 동작은 그대로이고 새 항목을 세우지 않는다 — F-15 가 todo 다.
+
+**무엇이 문제였나.** board 는 개당·요청 한도를 넘은 요청에 413 을 쓴 뒤 나머지 본문을 `max-swallow-size` 까지만 읽어 버리고 연결을 닫는다. 그보다 큰 본문에서는 클라이언트에 따라 413 대신 연결 중단을 본다 — 2026-11-20 I-09 가 쟀고 `D-26` 이 화면의 몫으로 넘겼다. F-15 의 정의는 413 `C008` 을 서버의 응답으로만 다뤘다 — 업로드의 `meanings` 와 그 완료 기준·검증표의 413 줄이다. sp-frontend `982815a` 는 응답이 없는 실패를 모두 「서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.」 로 보인다(`src/lib/api/client.ts` 의 `describeError`, `src/lib/api/errorCodes.ts` 의 `NO_RESPONSE`). 그대로 만들면 큰 파일을 고른 사용자가 다 올린 뒤에 크기 문제를 연결 문제로 들을 수 있다(추정 — `982815a` 에는 업로드 화면이 없다).
+
+**정한 것** — 값과 그 측정은 [../tech-stack.md §4.5](../tech-stack.md)가 갖는다
+- **화면은 개당 한도 하나만 든다** — 요청당 파일이 하나이고 multipart 머리가 작아(아래 탐침에서 169바이트, 255자 파일명이어도 1KB 안팎 — 추정) 개당 한도 안의 파일은 요청 한도와 `max-swallow-size` 에 닿지 않는다. 그 둘을 화면에 두면 서버 설정을 복제할 뿐이다
+- **그 바이트 값을 정본에 적는다** — 정본은 「5MB」 만 적었다. 화면이 5,000,000 으로 읽으면 서버가 받는 5,000,001~5,242,880 바이트를 막는다. [../tech-stack.md §4.5](../tech-stack.md)의 `max-file-size` 줄이 바이트 값을 갖고 [../requirements/board.md §4](../requirements/board.md)·§11 의 「5MB」 는 그 줄을 가리킨다 — 값은 한 곳에 있다. 그 줄이 화면의 거르기와 「바꾸면 sp-frontend 도 고친다」 를 함께 적는다 — 화면이 든 사본이 정본과 어긋나는 것을 막는 자리다. 화면의 에러 코드 사전이 [../api-contract.md §8](../api-contract.md)을 옮긴 것과 같은 방식이고, 그쪽도 정본 파일을 읽어 견주지 않는다(sp-frontend `CLAUDE.md` 「화면 문구와 오류 표시」)
+- **서버의 413 `C008` 은 그대로 마지막 판정이다** — 거르기는 편의다. 어긋남이 해로운 방향은 화면의 값이 서버보다 작을 때(받을 파일을 막는다)뿐이고, 반대 방향은 서버의 413 이 잡는다 — 그런 본문은 `max-swallow-size` 보다 작아 응답이 닿는다(아래 탐침)
+- **미리 거른 실패는 업로드 `C008` 의 문장을 쓰고 코드 자리를 비운다** — 서버가 낸 코드가 아니다(sp-frontend `CLAUDE.md` 「화면 문구와 오류 표시」 의 「실제로 난 오류의 코드」)
+- **응답 없이 끝난 업로드에는 크기를 원인으로 말하지 않는다** — 거르기 뒤에는 크기 때문에 끊기는 길이 화면에서 닿지 않는다(화면의 값이 `max-swallow-size` 를 넘어야 닿는다). 남는 원인은 네트워크·시간 제한이라 응답이 없는 실패의 문장(같은 절)을 그대로 쓴다
+- **업로드의 시간 제한은 F-15 가 정한다** — sp-frontend `982815a` 의 `src/lib/api/client.ts` 는 요청 인스턴스에 10초 시간 제한을 둔다(코드 읽기). XHR 의 시간 제한은 본문을 올리는 시간을 포함하므로(명세 읽기 — 재지 않았다) 그 인스턴스로 보내는 업로드에도 걸린다 — 개당 한도의 파일을 10초 안에 올리려면 약 4.2Mbps 가 든다. 거르기 뒤에 남는 응답 없는 업로드 실패의 흔한 원인일 것이다(추정)
+- **[../api-contract.md §4.7](../api-contract.md)에는 한 문장만 더한다** — 그 크기에서 413 이 보장되지 않는다는 것을 [../tech-stack.md §4.5](../tech-stack.md)를 가리켜 적는다
+- **측정 항목을 세우지 않는다** — 서버의 동작이 그대로이고 화면의 거르기는 화면 테스트가 본다
+
+**읽은 것과 잰 것**(2026-12-08 — sp-board `e068309` 를 클론한 사본과 sp-frontend `982815a` 다. 서비스·MySQL·WSL·브라우저를 쓰지 않았다)
+- **Tomcat**(읽은 것) — 사본의 테스트가 보고한 판은 10.1.55 다. 그 판의 바이트코드(`javap`)와 11.0.21 의 소스를 읽었다 — 아래 자리의 로직이 두 판에서 같았다. 413 은 연결을 끊는 상태라 `Connection: close` 를 단다(`Http11Processor` 의 `statusDropsConnection`). 응답을 쓴 뒤 남은 본문을 읽어 버리고, 남은 양이 `max-swallow-size` 보다 크면 그만큼 읽은 뒤 「maxSwallowSize exceeded」 예외로 연결을 닫는다(`IdentityInputFilter.end`) — 그 자리의 주석이 「We do not fail early so the client has a chance to read the response before the connection is closed」 다. multipart 해석은 요청 한도를 `Content-Length` 로 먼저 보고 본문을 읽기 전에 거절한다(`FileItemIteratorImpl`) — 그때 버릴 양은 본문 전체다. 아래 탐침에서 보내며 읽는 클라이언트가 요청 한도를 넘은 본문에는 수백 KiB 를 보낸 시점에, 개당 한도만 넘은 본문에는 다 보낸 뒤에 413 을 받은 것과 맞는다
+- **탐침**(잰 것) — 사본에 일회성 `@SpringBootTest(webEnvironment = RANDOM_PORT)` 테스트를 넣어 돌렸다 — 테스트 프로파일(H2), 같은 PC 의 루프백. [../tech-stack.md §4.5](../tech-stack.md)의 블록인용이 내장 Tomcat 을 띄운 테스트를 이 측정의 수단으로 적는다. 유효한 USER 토큰으로 없는 글에 올렸고, 크기마다 세 클라이언트로 3회씩 보냈다 — 다 보낸 뒤 읽기(쓰기가 실패해도 읽기를 해 본다), 보내며 읽기(다른 스레드가 보내는 동안 응답을 읽는다 — 응답을 받은 뒤에도 서버가 연결을 닫을 때까지 본문을 계속 보냈다. curl 처럼 응답을 받자마자 멈추지는 않았다), JDK `HttpClient`(HTTP/1.1). 크기는 파일의 바이트이고 `Content-Length` 는 그보다 169바이트 크다
+  - 5,242,880 바이트는 셋 다 통과했다(없는 글이라 404 `P001`). 5,242,881 바이트는 셋 다 413 `C008` 이었다 — Spring 의 `DataSize` 가 `MB` 를 1,048,576 바이트로 두는 것과 맞는다(그 상수를 `javap` 로 봤다)
+  - 6MiB+1·9.5MiB·10MiB−400B·10MiB·10MiB+64KiB 는 셋 다 매번 413 이었다. `Content-Length` 가 10MiB 를 넘은 둘에서는 서버가 「maxSwallowSize exceeded」 로 연결을 닫았지만 넘은 양이 작아 응답이 닿았다
+  - 10.5MiB 에서는 다 보낸 뒤 읽는 클라이언트가 세 번 중 한 번 연결 중단(아래 줄)으로 상태줄을 받지 못했고 나머지 둘은 413 이었다. 보내며 읽는 클라이언트는 매번 413, JDK `HttpClient` 는 매번 예외였다
+  - 12MiB·30MiB 에서는 다 보낸 뒤 읽는 클라이언트가 매번 소켓에 약 10.4~10.6MiB 를 쓴 시점에 쓰기가 실패했고 이어 읽기도 실패했다 — 상태줄이 없다. 이 실행의 예외는 쓰기가 「Connection reset by peer」(JDK 가 WSAECONNRESET 에 다는 문장 — jdk21u 의 `SocketDispatcher.c`), 읽기가 「현재 연결은 사용자의 호스트 시스템의 소프트웨어의 의해 중단되었습니다」(WSAECONNABORTED 의 시스템 문장)였다. 리뷰가 같은 PC·같은 JDK 로 재현했을 때는 쓰기도 WSAECONNABORTED 였다 — 이 절과 [../tech-stack.md §4.5](../tech-stack.md)는 둘을 묶어 연결 중단이라 부른다. 보내며 읽는 클라이언트는 매번 413 이었고, JDK `HttpClient` 는 매번 예외였다
+  - 만료된 토큰(401 `A003`)은 5MiB·9MiB 에서 셋 다 401 을 받았다. 12MiB 에서는 다 보낸 뒤 읽는 클라이언트만 매번 연결 중단이었다
+  - 서버는 413 마다 핸들러의 WARN 한 줄을 남겼고, `Content-Length` 가 10MiB 를 넘고 본문을 계속 보낸 요청마다 Tomcat 의 DEBUG 에 「maxSwallowSize exceeded」 가 있었다 — 이 탐침에서는 세 클라이언트 모두다(보내며 읽는 클라이언트도 응답 뒤에 계속 보냈다). 리뷰가 응답을 받자마자 보내기를 멈추는 클라이언트로 재현하자(0.19~0.31MiB 에서 멈췄다) 그 요청에는 그 줄 대신 `SocketException`(「Connection reset」)이나 `EOFException` 이 남았고 413 은 매번 닿았다. I-09 의 원시 소켓(연결 중단)·curl(413)과 같은 꼴이다
+- **브라우저**(읽은 것과 추정 — 재지 않았다) — 2026-12-08 에 읽은 Chromium main 의 `net/http/http_stream_parser.cc` 는 본문을 다 보낸 뒤에 응답을 읽는다. 보내기가 실패하면 그 오류가 `ERR_CONNECTION_RESET` 일 때만 오류를 두고 응답을 읽어, 4xx·5xx 면 그 응답을 넘기고 읽기가 실패하면 보내기의 오류를 넘긴다. 같은 계열의 `net/base/net_errors_win.cc` 는 WSAECONNRESET 을 `ERR_CONNECTION_RESET` 으로, WSAECONNABORTED 를 `ERR_CONNECTION_ABORTED` 로 바꾼다(리뷰가 짚었다) — 보내기가 중단으로 실패하면 응답을 읽어 보지 않는다. 리셋이면 읽어 보지만 위의 다 보낸 뒤 읽는 클라이언트는 쓰기가 실패한 뒤 이어진 읽기가 매번 중단으로 실패했다 — 같은 OS 의 Chromium 은 본문이 `max-swallow-size` 를 크게 넘으면 413 대신 연결 오류를 볼 가능성이 높다(추정). 다른 OS·브라우저는 읽지 않았다. sp-frontend `982815a` 의 axios 는 브라우저에서 XHR 어댑터를 쓰고 연결 오류와 시간 초과를 응답 없는 오류로 낸다(코드 읽기)
+- **화면**(읽은 것) — sp-frontend `982815a` 는 입력 제약을 상수로 들고 미리 거른다 — `src/features/board/types.ts` 의 제목·본문·댓글 길이(주석이 출처로 [../requirements/board.md §4](../requirements/board.md)를 들고, 화면이 `maxLength` 와 글자 수 안내에 쓴다)와 `src/features/auth/api.ts` 의 계정 목록 검색어 길이다. 그 값을 정본과 견주는 테스트는 없다(테스트 트리를 훑었다). sp-frontend `CLAUDE.md` 「정본 문서」 의 표가 입력 제약의 출처를 [../requirements/board.md §4](../requirements/board.md)로 두고, [../requirements/board.md §4](../requirements/board.md)의 표에 첨부 파일의 줄이 있다
+
+**버린 안**
+- **거르지 않고 연결 오류만 안내한다** — 값을 복제하지 않는다. 그러나 큰 파일을 다 올린 뒤에야 실패하고, 연결 오류는 네트워크 실패와 구별되지 않아 「크기를 확인하라」 는 원인을 지어낸다([../AGENTS.md](../AGENTS.md) 불변식 9). 만료된 토큰의 401 도 다 보낸 뒤 읽는 클라이언트에는 그 크기에서 닿지 않았다(위 탐침) — 그러면 화면의 401 복구가 돌지 못한다(추정)
+- **계약에 「클라이언트는 먼저 거른다」 를 적는다** — 서버가 지킬 수 없는 화면의 정책이다. 그 크기에서 413 이 보장되지 않는다는 사실만 [../api-contract.md §4.7](../api-contract.md)이 [../tech-stack.md §4.5](../tech-stack.md)를 가리켜 적는다
+- **서버의 `max-swallow-size` 를 바꾼다**(올리거나 한도를 없앤다) — 사용자가 정한 값이다(`D-30`). 거절한 본문을 끝까지 읽느라 처리 스레드를 잡고 — Tomcat 이 오류 상태로 연결을 닫는 요청에서 남은 본문을 읽지 않는 까닭이다(`Http11Processor.endRequest` 의 주석. 413 은 `Connection: close` 여도 오류 상태가 아니라 본문을 버린다) — 절벽을 옮길 뿐이며, 사용자는 여전히 다 올린 뒤에 실패한다. B 항목과 측정이 따른다
+- **화면이 요청 한도·`max-swallow-size` 도 든다** — 위 「정한 것」 의 첫 줄
+
+**고친 것**
+- [../tech-stack.md](../tech-stack.md) §4.5 — 표의 `max-file-size` 줄(바이트 값과 그 측정, 화면의 거르기, 바꾸면 sp-frontend 도 고친다)과 `max-swallow-size` 줄. 그 줄에 이 항목의 측정·소스 읽기·Chromium 읽기와 「화면(F-15)은 이 길에 닿지 않는다」 를 더했고, 앞 판의 「브라우저가 어느 쪽인지는 재지 않았다 — 이 값을 넘는 파일에서는 화면의 `C008` 안내가 닿지 않을 수 있다」 를 그것으로 대신했다. I-09 의 「응답 전송·연결 종료의 모양은 재지 않았다」 는 「I-09 는 응답 전송·연결 종료의 모양을 재지 않았다」 로 주어를 밝혔다
+- [../requirements/board.md](../requirements/board.md) — §4 의 첨부 파일 줄과 §11 의 크기 줄이 바이트 값의 자리를 가리킨다
+- [../api-contract.md](../api-contract.md) §4.7 — 올리기의 실패 표 아래 문단에 한 문장
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — F-15 의 참조·머리 문단·산출물·완료 기준·검증, §5 의 줄을 닫았다(앞 판을 적었다). §5 에 아래 새 후보가 F-15 에 걸린다는 줄을 더했다
+- **리뷰가 찾았다 — 새 후보로 등록했다.** 다바이트 문자로 된 긴 파일명의 업로드가 413 `C008` 이다 — [phase2-board.md §4.3](phase2-board.md)에 후보로 적었다(그 파일의 판이 올랐다). 이 항목은 정하지 않는다
+- [../docs/checklist.md](../docs/checklist.md)의 `D-52` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**고치지 않는 자리**
+- [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-09 완료 기준과 검증표의 `max-swallow-size` 줄 — 그날의 항목 정의다
+- 이 문서의 D-26·D-30 절 — 그날의 기록이다
+- [phase2-board.md §4.3](phase2-board.md)의 「업로드 한도의 정본 값을 지키는 테스트가 없다」 — 서버 쪽 관찰이고 이 항목이 받지 않는다. 화면이 같은 값을 들면 그 관찰의 무게가 조금 커진다
+- sp-board `e068309` 의 `application.yml` 의 `max-swallow-size` 주석 — 큰 사진을 실수로 고른 사용자가 413 을 받게 하려는 값이라는 것은 그대로 참이다
+- [../requirements/board.md](../requirements/board.md) §1 의 P-10 줄 — §11 을 가리킨다. [../nfr.md](../nfr.md)의 첨부 용량 줄과 [phase2.md](phase2.md)의 사용자 결정 표의 「개당 5MB」 — 용량의 셈과 그날의 결정 기록이라 바이트 값이 필요 없다
+- [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 두 관찰(두 중복 확인 요청의 query 테스트, sp-frontend `CLAUDE.md` 「경계」 의 끝 문장) — 이번에 F-15 에 넣지 않는다(오케스트레이터 2026-12-08)
+
+**완료 기준**
+- [ ] [../tech-stack.md §4.5](../tech-stack.md)의 `max-file-size` 줄이 바이트 값과 그 측정, 화면이 그 값으로 먼저 거른다는 것과 바꾸면 sp-frontend 도 고친다는 것을 적는다. [../requirements/board.md](../requirements/board.md)의 「5MB」 둘이 그 줄을 가리킨다 — 바이트 값은 한 곳에 있다
+- [ ] 같은 절의 `max-swallow-size` 줄이 이 항목의 측정과 Tomcat 의 소스 읽기, Chromium 읽기(추정)를 갈라 적고, 브라우저를 재지 않았다는 것과 화면(F-15)이 그 길에 닿지 않는다는 것을 적는다. [../api-contract.md §4.7](../api-contract.md)이 그 줄을 가리킨다
+- [ ] F-15 가 거르기를 산출물·완료 기준·검증표에, 코드 없는 안내와 응답 없는 실패의 문장을 완료 기준·검증표에, 업로드의 시간 제한을 완료 기준에 갖고, 참조에 [../tech-stack.md §4.5](../tech-stack.md)와 이 항목이 있다. 그 검증이 한도의 두 줄의 크기를 테스트에 리터럴로 적으라고 한다. §5 의 줄이 닫히고 앞 판이 남는다
+- [ ] 잰 것·코드 읽기·추정이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 탐침을 sp-board `e068309` 를 클론한 사본에서 다시 한다 | 같은 꼴이다 — 10.5MiB 부근의 갈림은 타이밍에 따라 다를 수 있다 |
+| Tomcat 10.1.55 의 `Http11Processor`·`IdentityInputFilter`·`FileItemIteratorImpl` 을 `javap -c` 로 본다 | 413 이 연결을 끊는 상태에 있고, 버리기가 `max-swallow-size` 를 넘으면 예외를 던지며(메시지 키 `inputFilter.maxSwallow` — 그 jar 의 `LocalStrings.properties` 에서 「maxSwallowSize exceeded」), `Content-Length` 가 요청 한도보다 크면 읽기 전에 거절한다 |
+| 이 항목과 고친 문서가 든 코드 저장소의 문장과 이름을 그 커밋의 `git show` 와 대조한다 | 그 문장·이름이 그 커밋에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조·안인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「5MB」·「max-swallow-size」·「닿지 않을 수 있다」·「연결 중단」 으로 훑는다 | 화면의 안내가 닿지 않는 것으로, 또는 개당 한도의 바이트 값을 정하지 않은 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록, 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다. CR 이 없다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 5·nit 2 를 커밋 전에 고쳤다. 리뷰가 sp-board `e068309` 의 사본에서 탐침을 같은 PC·같은 JDK 로 재현했다. 다 보낸 뒤 읽는 클라이언트의 예외를 연결 리셋에서 연결 중단으로 고쳤다 — 리뷰의 재현에서는 쓰기와 이어진 읽기가 매번 WSAECONNABORTED 였고 이 항목의 실행에서는 쓰기가 WSAECONNRESET·읽기가 WSAECONNABORTED 였다. Chromium 의 추론에 중단이면 응답을 읽어 보지 않는다는 갈래를 더했다(결론은 그대로다). Tomcat 의 근거를 10.1.55 의 바이트코드와 11.0.21 의 소스로 밝혔다. 「maxSwallowSize exceeded」 가 남는 요청을 본문을 계속 보낸 요청으로 좁히고, 이 항목의 보내며 읽는 클라이언트가 응답 뒤에도 보냈다는 것을 적었다. F-15 의 검증에 한도의 두 줄의 크기를 테스트에 리터럴로 적으라는 문장을 더했고, 이 절의 완료 기준을 F-15 의 실제 배치대로 고쳤다. nit 둘은 `endRequest` 의 조건(오류 상태)과 「그 표」 가 가리키는 표다. **리뷰가 찾은 것** — 다바이트 문자로 된 긴 파일명의 업로드가 413 `C008` 이다(Boot 의 `server.tomcat.max-part-header-size` 기본값 512바이트). 이 항목은 정하지 않고 [phase2-board.md §4.3](phase2-board.md)에 새 후보로, [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 F-15 에 걸린다는 줄로 적었다 — F-15 착수 전에 정한다.
 
 ---
 ## 7. 다음 단계

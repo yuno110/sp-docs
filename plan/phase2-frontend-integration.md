@@ -2,7 +2,7 @@
 title: 2차 작업 계획 — 화면·통합
 type: plan
 status: living
-version: v28
+version: v29
 updated: 2026-12-08
 read_when: "2차 기능 확장의 화면 항목(F-07 부터)·통합 항목(I-06 부터)의 범위·의존·완료 기준을 확인하거나, 2차 전체(B·AU·M·F·I)의 순서와 병렬을 볼 때. 상태는 F 는 sp-frontend, I 는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase2-board.md, phase2-auth-member.md, integration.md, phase1.md, ../api-contract.md, ../security.md, ../tech-stack.md, ../requirements/member.md, ../requirements/board.md]
@@ -456,7 +456,9 @@ F 항목마다 되풀이하지 않는다. **규칙의 정본은 sp-frontend `CLA
 | 의존 | B-23, B-24, F-07, F-12 |
 | 병렬 | §1.2 |
 | 마이그레이션 | 없음 (§2) |
-| 참조 | [phase2.md §5.3](phase2.md)의 「상세」·「CSP」·「업로드 요청의 헤더」·「경로 배정」·「에러 문장」, [../requirements/board.md §11](../requirements/board.md), [../api-contract.md §4.7](../api-contract.md)·§9.9, [../security.md §8](../security.md), [phase2-board.md §4.2](phase2-board.md), sp-frontend `CLAUDE.md` 「서비스 주소와 CORS」·「경계」 |
+| 참조 | [phase2.md §5.3](phase2.md)의 「상세」·「CSP」·「업로드 요청의 헤더」·「경로 배정」·「에러 문장」, [../requirements/board.md §11](../requirements/board.md), [../api-contract.md §4.7](../api-contract.md)·§9.9, [../security.md §8](../security.md), [../tech-stack.md §4.5](../tech-stack.md)의 `max-file-size`·`max-swallow-size` 줄, [phase2-board.md §4.2](phase2-board.md), [phase1.md](phase1.md)의 D-52, sp-frontend `CLAUDE.md` 「서비스 주소와 CORS」·「화면 문구와 오류 표시」·「경계」 |
+
+**2026-12-08 `D-52` 가 올리기 전 크기 거르기와 업로드의 시간 제한을 더했다.** 본문이 `max-swallow-size` 를 크게 넘으면 클라이언트에 따라 413 대신 연결 중단을 본다([../tech-stack.md §4.5](../tech-stack.md)) — 그래서 화면은 개당 한도를 넘는 파일을 보내지 않는다. 까닭과 잰 것은 [phase1.md](phase1.md)의 D-52 가 갖는다.
 
 **산출물**
 - 경로 배정 — `/api/v1/attachments` 를 board 로(§2 의 「경로 접두어」, `CLAUDE.md` 의 표)
@@ -465,23 +467,30 @@ F 항목마다 되풀이하지 않는다. **규칙의 정본은 sp-frontend `CLA
 - 첨부 지우기 — 작성자에게만 그린다
 - `csp.ts` — 직접 호출 모드의 `img-src`
 - 업로드의 `meanings` — `C008` 을 파일 크기 한도로
+- 올리기 전 크기 거르기 — 개당 한도를 넘는 파일은 보내지 않는다. 한도는 [../tech-stack.md §4.5](../tech-stack.md)의 `max-file-size` 줄의 바이트 값이고, 상수의 주석에 그 출처를 적는다 — sp-frontend `982815a` 의 `src/features/board/types.ts` 가 입력 제약을 그렇게 든다. 요청 한도와 `max-swallow-size` 는 들지 않는다 — 요청당 파일이 하나이고 multipart 머리가 작아 개당 한도 안의 파일은 그 둘에 닿지 않는다
 
 **완료 기준**
 - [ ] **업로드 요청이 브라우저가 경계(boundary)를 붙인 `multipart/form-data` 로 나간다 — 고치기 전에 먼저 잰다.** 2026-11-12 코드 읽기로 `src/lib/api/client.ts` 의 axios 인스턴스가 기본 헤더로 `Content-Type: application/json` 을 둔다. 그 헤더가 `FormData` 본문을 깨뜨린다는 것은 추정이고 측정 대상이다([phase2.md §5.3](phase2.md)) — 고치기 전 요청의 헤더와 본문을 재서 보고에 적는다. 파트 이름은 `file` 이다([../api-contract.md §4.7](../api-contract.md))
 - [ ] 글 작성은 글을 만든 뒤 파일마다 업로드를 보낸다. **일부 파일만 실패한 상태를 보인다** — 글은 만들어졌다는 것과 어느 파일이 어떤 코드로 실패했는지. 실패한 파일을 다시 보낼 길을 둘지는 화면이 정하고 `CLAUDE.md` 에 적는다
 - [ ] 업로드의 413 `C008` 은 파일 크기 한도로 안내한다. `AT002`(형식)·`AT003`(개수)·0바이트의 `C001` 이 그 파일의 실패로 보인다
+- [ ] **개당 한도를 넘는 파일은 보내지 않는다** — 그 파일의 실패로 업로드 `C008` 의 문장(위 `meanings`)을 보이고 코드 자리는 비운다. 서버가 낸 코드가 아니다(`CLAUDE.md` 「화면 문구와 오류 표시」 의 「실제로 난 오류의 코드」). 한도와 같은 크기의 파일은 보낸다. 서버의 413 `C008` 은 그대로 마지막 판정이다 — 거르기는 편의다
+- [ ] **응답 없이 끝난 업로드는 응답이 없는 실패의 문장이다** — 크기를 원인으로 말하지 않는다. 위 거르기 뒤에는 크기 때문에 연결이 끊기는 길이 화면에서 닿지 않는다([../tech-stack.md §4.5](../tech-stack.md)의 `max-swallow-size` 줄)
+- [ ] **업로드의 시간 제한을 정하고 `CLAUDE.md` 에 적는다** — sp-frontend `982815a` 의 `src/lib/api/client.ts` 는 요청 인스턴스에 10초 시간 제한을 두므로(코드 읽기) 그 인스턴스로 보내는 업로드에도 걸린다. XHR 의 시간 제한은 본문을 올리는 시간을 포함하므로(명세 읽기 — 재지 않았다) 느린 연결에서는 개당 한도 안의 파일도 그 시간을 넘길 수 있다
 - [ ] 업로드 전에 사진의 위치 정보(EXIF)가 공개된다는 것을 알린다 — [../security.md §8](../security.md)이 바람직하다고 적었다. 넣지 않기로 하면 그 이유를 `CLAUDE.md` 에 적는다
 - [ ] 갤러리가 상세의 `attachments` 를 받은 순서로 그린다. 주소는 원소의 `id` 를 board 기준 주소에 붙여 만든다 — 응답에 URL 키가 없다([../api-contract.md §4.7](../api-contract.md))
 - [ ] **CSP — 직접 호출 모드의 프로덕션 빌드에서 갤러리 이미지가 막히지 않는다.** `img-src` 에 board 오리진을 두고(빌드 때의 환경값에서 만든다 — `connect-src` 와 같은 방식), 미리보기를 `blob:` URL 로 그리면 `blob:` 도 둔다. 프록시 모드는 `'self'` 다. 지금 정책이 `default-src 'self'` 에 기대어 막힐 것이라는 것은 추정이다([phase2.md §5.3](phase2.md)) — 고치기 전에 막히는 것을 본다
 - [ ] 업로더·지우기는 작성자에게만 그린다 — 판정은 서버의 403 `P002` 다(§2). 지운 첨부는 갤러리에서 사라진다
 
-**검증** — 화면 테스트, `pnpm test:e2e`(CSP 는 `e2e/fixtures.ts` 의 `cspTest`)
+**검증** — 화면 테스트, `pnpm test:e2e`(CSP 는 `e2e/fixtures.ts` 의 `cspTest`). **개당 한도의 두 줄은 파일 크기를 [../tech-stack.md §4.5](../tech-stack.md)의 바이트 값으로 테스트에 리터럴로 적어 만든다** — 화면의 상수에서 계산하면 그 상수가 정본과 달라도(예: 5,000,000) 녹색이다. sp-frontend `982815a` 의 `src/lib/api/errorCodes.test.ts` 가 정본의 코드를 `CONTRACT_CODES` 에 리터럴로 적는 것과 같은 방식이다
 
 | 케이스 | 기대 |
 | --- | --- |
 | 업로드 요청 | `Content-Type` 이 `multipart/form-data; boundary=…`, 파트 `file` |
 | 파일 여럿 중 하나가 400 `AT002` | 글은 만들어졌고, 그 파일의 실패와 코드가 보인다 |
 | 업로드 → 413 `C008` | 파일 크기 한도의 안내 |
+| 개당 한도보다 1바이트 큰 파일 | 요청을 보내지 않는다(스텁이 받은 업로드가 없다). 그 파일에 크기 안내가 보이고 코드가 없다 |
+| 개당 한도와 같은 크기의 파일 | 보낸다 |
+| 업로드가 응답 없이 끊긴다(스텁이 끊는다) | 응답이 없는 실패의 문장 — 크기를 말하지 않는다 |
 | 업로드 → 409 `AT003` | 개수의 안내 |
 | 상세의 `attachments` | 받은 순서의 갤러리, 주소가 `id` 로 만든 board 주소다 |
 | 프로덕션 빌드·직접 모드의 갤러리 | CSP 위반이 없다 |
@@ -1045,4 +1054,5 @@ F 항목마다 되풀이하지 않는다. **규칙의 정본은 sp-frontend `CLA
 - **무인증 요청에 Access Token 을 싣는 화면 동작 — 정했다, F-17 이 받는다**(2026-12-08 `D-51`). 오케스트레이터가 그날(사용자가 맡겼다) 정했다 — 계정 생성과 두 중복 확인에도 싣지 않는다([../api-contract.md §2.2](../api-contract.md)·§2.3·§8.5). 그 밖의 무인증 요청 — sp-frontend `7f75f29` 에서는 글 목록·상세·댓글 목록·공개 프로필 — 에는 싣는다. 그쪽은 화면의 결정이라 정본이 약속하지 않고 F-17 이 갖는다 — 사용자가 승인하면 sp-frontend `CLAUDE.md` 「경계」 도 갖는다. 까닭과 잰 것은 [phase1.md](phase1.md)의 D-51 이 갖는다. 앞 판은 이렇게 적었다 — 서버 쪽은 2026-12-07 `D-44` 가 정했다 — 실린 `Bearer` 토큰은 무인증 경로에서도 검증되어 필터가 거부하면 인증 경로와 같은 401 이고, 로그인·재발급과 §2.4 의 요청에는 싣지 않는다([../api-contract.md §8.5](../api-contract.md)·§2.1·§2.4). 남는 것은 그 밖의 무인증 요청에 싣는지다 — 화면의 결정이고, 그 결정을 정본으로 올릴지는 이 계획이 정하지 않는다. **D-44 가 읽은 지금 화면**(sp-frontend `7f75f29`) — 요청 인터셉터(`src/lib/api/client.ts`)가 `Authorization` 을 정하지 않은 요청에 메모리의 Access Token 을 싣는다. 그래서 계정 생성·이메일 중복 확인(`src/features/auth/api.ts`), 닉네임 중복 확인·공개 프로필 조회(`src/features/member/api.ts`), 글 목록·상세·댓글 목록(`src/features/board/api.ts`)에 실린다 — 상세는 선택적 인증이라 그 토큰이 쓰인다([../api-contract.md §4.8](../api-contract.md)). 로그인과 §2.4 의 요청은 `Authorization: null` 로 떼고 재발급도 토큰을 싣지 않는다 — 앞의 것은 2026-11-13 F-08 과 2026-11-16 F-09 가 정했고, 그 `CLAUDE.md` 의 「경계」 는 「계정 생성과 중복 확인은 아직 정하지 않아 인터셉터가 싣는다」 고 적는다. 실린 토큰이 만료면 401 `A003` 을 받아 재발급한 뒤 다시 보낸다. **2026-11-20 I-10 의 관측**(`D-26`) — 로그인한 화면이 무인증 `check-nickname` 에 `Authorization` 을 실어 보내 단순 요청이 아니게 되고 preflight 가 앞선다. 429 를 읽는 데에는 영향이 없었다. sp-frontend `src/lib/api/client.ts` 의 「그 노출은 스텁으로 재지 못한다(I-10 이 잰다)」 주석은 I-10 뒤로 낡았다 — 다른 저장소라 `D-26` 은 고치지 않았다. 2026-11-24 `D-29` 가 그 주석의 사실 부분을 고쳤다(화면의 결정을 정본으로 올릴지는 그대로 남는다). `D-44` 앞의 판은 이 줄의 머리를 이렇게 적었다 — 정본은 무인증 경로에서 필터가 끊는 토큰의 응답만 적고([../requirements/board.md §9.1](../requirements/board.md)) 화면이 그 경로의 요청에 토큰을 싣는지는 정하지 않았다(2026-11-12 읽기). F-08 이 지금의 동작을 확인하고 화면의 결정을 sp-frontend `CLAUDE.md` 에 적는다(§1.4)
 - **sp-frontend `CLAUDE.md` 「경계」 의 끝 문장이 F-17 뒤로 낡았다 — 사용자 승인을 기다린다**(2026-12-08, F-17 커밋 때 오케스트레이터가 적었다 — [phase1.md](phase1.md)의 D-51 이 정한 자리). sp-frontend `982815a`(F-17)의 `CLAUDE.md` 는 「계정 생성과 중복 확인은 아직 정하지 않아 인터셉터가 싣는다」 고 적지만, 같은 커밋의 코드는 그 셋에 `Authorization: null` 을 준다. 그 문장을 가리키는 두 주석 — `src/features/auth/api.ts` 의 머리 주석과 `src/lib/api/client.test.ts` 의 it.each 위 주석의 「(CLAUDE.md 「경계」)」 — 도 반대 문장을 가리키게 됐다. 바꿀 문장의 안은 F-17 의 산출물에 있다. `CLAUDE.md` 는 사용자 승인 없이 고치지 않으므로, 승인되면 다음에 그 파일을 고치는 F 항목이 고치고 이 줄을 닫는다
 - **두 중복 확인 요청의 query 를 보는 테스트가 없다**(2026-12-08 F-17 의 리뷰가 남긴 관찰). `checkEmail`·`checkNickname` 이 `email`·`nickname` 을 `params` 로 싣는지 단언하는 단위 테스트가 없어, 빠뜨려도 sp-frontend `982815a` 의 단위 테스트 904 건이 녹색이었다(리뷰가 사본에서 쟀다). F-17 이 고친 바로 그 설정 객체다. 다음에 그 파일을 고치는 F 항목의 몫이다 — 그것만으로 항목을 세우지 않는다
-- **`max-swallow-size` 를 넘는 업로드의 화면 안내**(2026-11-20 `D-26`, 근거 I-09). 그 크기의 본문에서는 클라이언트에 따라 413 을 받지 못하고 연결 중단을 본다([../tech-stack.md §4.5](../tech-stack.md)). board 에서는 10MB 를 넘는 파일을 고른 사용자에게 화면의 `C008` 안내가 닿지 않을 수 있다. 브라우저에서는 재지 않았다 — 화면이 연결 오류를 어떻게 보일지는 F 항목이 정한다
+- **`max-swallow-size` 를 넘는 업로드의 화면 안내 — 정했다, F-15 가 받는다**(2026-12-08 `D-52`). 오케스트레이터가 그날(사용자가 맡겼다) 정했다 — 화면은 개당 한도를 넘는 파일을 보내지 않고, 그 바이트 값은 [../tech-stack.md §4.5](../tech-stack.md)의 `max-file-size` 줄이 갖는다. 미리 거른 실패는 코드 없이 보이고, 응답 없이 끝난 업로드에는 크기를 원인으로 말하지 않는다. 까닭과 잰 것은 [phase1.md](phase1.md)의 D-52 가 갖는다. 앞 판은 이렇게 적었다(2026-11-20 `D-26`, 근거 I-09) — 그 크기의 본문에서는 클라이언트에 따라 413 을 받지 못하고 연결 중단을 본다([../tech-stack.md §4.5](../tech-stack.md)). board 에서는 10MB 를 넘는 파일을 고른 사용자에게 화면의 `C008` 안내가 닿지 않을 수 있다. 브라우저에서는 재지 않았다 — 화면이 연결 오류를 어떻게 보일지는 F 항목이 정한다
+- **다바이트 문자로 된 긴 파일명의 업로드도 413 `C008` 이다 — F-15 에 걸린다, F-15 착수 전에 정한다**(2026-12-08 `D-52` 의 리뷰가 찾았다). 잰 것·원인·어긋나는 정본·정할 것은 [phase2-board.md §4.3](phase2-board.md)의 그 후보 줄이 갖는다. 개당 한도로 먼저 거른 뒤 화면이 받는 서버의 413 `C008` 은 이 경우일 가능성이 크고, 그때 F-15 의 「`C008` 을 파일 크기 한도로」 안내는 원인을 지어낸다

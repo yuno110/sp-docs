@@ -2,7 +2,7 @@
 title: API 계약
 type: spec
 status: frozen
-version: v62
+version: v63
 updated: 2026-12-08
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
@@ -671,7 +671,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 | 파일명이 규칙 밖이다 | 400 `C001` |
 | 그 글의 활성 첨부가 이미 10개다 | 409 `AT003` |
 
-판정 순서는 [requirements/board.md §11](requirements/board.md)이 적는다. 크기 위반은 컨트롤러에 닿기 전 multipart 해석 단계에서 나므로 매핑이 [conventions.md §6.1](conventions.md)에 있다.
+판정 순서는 [requirements/board.md §11](requirements/board.md)이 적는다. 크기 위반은 컨트롤러에 닿기 전 multipart 해석 단계에서 나므로 매핑이 [conventions.md §6.1](conventions.md)에 있다. **본문이 한도를 크게 넘으면 클라이언트에 따라 413 대신 연결 중단을 볼 수 있다** — 그 크기와 까닭은 [tech-stack.md §4.5](tech-stack.md)의 `max-swallow-size` 줄이 적는다(2026-12-08 `D-52`).
 
 **지우기의 실패**는 없는 첨부·이미 지운 첨부·지워진 글의 첨부 404 `AT001` → 그 글의 작성자가 아니면 403 `P002` 다(§4.4). 지워진 글의 첨부는 그 글의 작성자에게도 `AT001` 이다 — 내려받기와 같은 거름이고, 판정 뒤 쓰기 전에 그 글이 지워져도 같다([domain-model.md §6.2](domain-model.md)). §4.4 의 `P001` 이 아닌 까닭은 [requirements/board.md §11](requirements/board.md)이 적는다(2026-12-08 `D-50`). 앞 판은 「없는·이미 지운 첨부(그 글이 지워졌어도 같다) 404 `AT001` → 그 글의 작성자가 아니면 403 `P002` 다」 였고 지워진 글의 활성 첨부를 적지 않았다.
 
