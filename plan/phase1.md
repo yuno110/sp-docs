@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v101
+version: v102
 updated: 2026-12-08
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5207,6 +5207,90 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **리뷰가 범위 밖 결함을 찾았다** — 댓글 수정이 삭제와 겹치면 지운 댓글이 되살아나고, 글 삭제와 겹치면 지워진 글 아래에 활성 댓글이 남는다(H2, 둘 다 3/3 — `D-48` 이 다시 쟀다). 그래서 [../domain-model.md §6](../domain-model.md)의 `D-47` 블록인용의 「댓글에서 그 상태는 지금 코드의 정상 경로로는 생기지 않는다」 가 거짓이었다 — 작성·삭제 경로로 좁혀 고치고 수정 경합의 사실·앞 판을 적었으며, 그 블록인용의 「그래서 이 WARN 은 … 신호다」 에 「수정의 창이 닫히기 전에는 그 창도 원인이다」 를 붙였다. 창은 [phase2-board.md §4.3](phase2-board.md)의 마지막 줄에 후보로 적었다. 위 D-47 절의 「정상 경로로는 생기지 않는다」 는 그날의 읽기라 고치지 않는다 — 그 절이 잰 무작위 섞기에는 수정이 없었다
 
 **리뷰 2라운드**(2026-12-08) — APPROVED, minor 2·nit 2 를 오케스트레이터가 커밋 전에 고쳤다. [phase2-board.md §4.3](phase2-board.md)의 새 후보 줄에서 `@DynamicUpdate` 뒤의 문장 모양을 초 경계로 갈라 적었다(감사 시각을 초로 잘라 같은 초가 아니면 `updated_at` 도 싣는다 — 리뷰가 쟀다). [../domain-model.md §6](../domain-model.md)의 1) 줄의 「지금 코드」 를 커밋 `de63666` 으로 박았다 — B-36 이 커밋되면 거짓이 될 현재형이다. 위 리뷰 1라운드 문단과 「고친 것」 의 서술을 실제 고친 범위에 맞췄다.
+
+### D-49 댓글 수정의 확인과 쓰기 사이의 창을 닫는다 — 지운 댓글이 되살아나지 않는다, B-37 을 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-board.md §4.3](phase2-board.md)의 「댓글 수정이 삭제와 겹치면」 줄이다(D-48 의 리뷰가 찾았다). 코드는 B-37 이 고친다 |
+| 참조 | [../requirements/board.md §5](../requirements/board.md)·§12, [../domain-model.md §6](../domain-model.md)·§1.1·§5, [../api-contract.md §4.4](../api-contract.md)·§4.5, [phase2-board.md](phase2-board.md)의 B-17·B-18·B-36·B-37, [phase2-auth-member.md](phase2-auth-member.md)의 AU-22, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 I-07, [../process/review-policy.md §8.1](../process/review-policy.md), B-03·B-08·D-47·D-48 |
+
+**오케스트레이터가 2026-12-08 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 댓글 수정의 확인과 쓰기 사이의 창을 닫는다 — 지운 댓글은 경합에서도 고칠 수 없고(404 `CM001`), 수정이 지운 댓글을 되살리지 않는다. 수정의 쓰기는 `deleted = false` 를 조건으로 건 UPDATE 하나다. 코드는 B-37([phase2-board.md](phase2-board.md))이 고친다. 측정 항목은 세우지 않는다.
+
+**무엇이 문제였나.** 수정은 댓글을 잠그지 않고 읽어 판정한 뒤 엔티티를 고쳐 커밋 때 더티 체킹으로 썼다. `Comment` 에 바뀐 컬럼만 싣는 설정이 없어 그 UPDATE 가 갱신할 수 있는 컬럼을 모두 실었고, 판정 뒤 쓰기 전에 커밋된 삭제를 읽어 둔 `deleted = false` 로 되돌렸다 — 활성 댓글과 `comment_count` 가 어긋나고([../domain-model.md §6](../domain-model.md)의 표의 어긋난 상태), 글 삭제가 끼면 지워진 글 아래에 활성 댓글이 남았다([../requirements/board.md §5](../requirements/board.md)의 규칙 3 과 어긋난다). 2026-12-08 `D-48` 의 리뷰가 찾았고 [phase2-board.md §4.3](phase2-board.md)의 후보로 남았다. 정본에는 수정의 경합을 다룬 문장이 없었다 — [../api-contract.md §4.5](../api-contract.md)는 「삭제된 댓글의 수정·삭제는 404 `CM001`」 이라고만 적는다.
+
+**정한 것** — 규칙은 [../requirements/board.md §5](../requirements/board.md)의 규칙 10 과 그 아래 문단이, 문장과 근거는 [../domain-model.md §6](../domain-model.md)의 수정 흐름이 갖는다
+- **창을 닫고 경합에서도 404 `CM001` 이다** — 판정 순서(`CM001` → `CM002`)와 거부 응답, 거부가 쓰기를 내지 않는 것은 그대로이고 바뀌는 것은 경합의 응답 하나다(200 → 404). 글 삭제가 끼어도 `CM001` 이다 — 수정은 글을 보지 않고, 순차에서도 지운 글의 댓글은 연쇄로 지워져 `CM001` 이다
+- **수단은 조건부 UPDATE 다** — 0) 잠그지 않는 확인, 1) `UPDATE comment SET content = ?, updated_at = ? WHERE id = ? AND deleted = false`, 0행이면 `CM001`. 확인하는 행과 쓰는 행이 같아 판정과 쓰기를 한 문장에 둘 수 있다 — 댓글 삭제의 전환(B-17)·첨부 삭제와 같은 모양이다. B-36 이 잠금 읽기를 쓴 것은 확인하는 행(부모)과 쓰는 행(새 답글)이 달라서다
+- **까닭** — 사용자 데이터가 실제로 어긋나는 결함이다(지운 댓글의 부활, 집계의 어긋남). 지운 댓글의 수정이 성공으로 답하는 것은 계약([../api-contract.md §4.5](../api-contract.md))과 다른 응답이다. 조건부 UPDATE 는 문장 수가 지금과 같고 마이그레이션도 새 응답 코드도 없다. 반복 읽기에서의 뜻은 MySQL 의 공식 문서다 — 실 MySQL 에서 재지 않았다고 정본에 적었다
+- **코드는 B-37 이 고친다** — 시험판에서 잰 함정 둘(clear 를 빼면 전체 컬럼 UPDATE 가 하나 더 나간다, 시각을 넣지 않으면 `updated_at` 이 그대로다)을 그 항목의 검증표와 변이표가 본다
+- **측정 항목을 세우지 않는다** — 같은 꼴의 문장인 댓글 삭제의 전환을 2026-11-19 I-07 이 실 MySQL 에서 쟀고(같은 댓글의 동시 삭제에서 204 하나), 이 문장도 그렇게 판정할 것으로 본다(추론). 세운다면 무엇을 잴지는 아래 「다루지 않는다」 가 적는다
+- **글의 같은 창은 후보로 넘긴다** — 아래 「읽은 것과 잰 것」 의 글 줄이다. 데이터는 어긋나지 않았다. [phase2-board.md §4.3](phase2-board.md)의 새 줄로 적었다
+
+**읽은 것과 잰 것**(2026-12-08 — sp-board `659bfe9` 를 클론한 사본이다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다. 사본의 `CommentService` 에 모양을 바꾸는 스위치를 두고, 사본에 더한 프로브 테스트가 Hibernate 의 `StatementInspector` 로 문장을 모으며 수정의 판정 읽기 뒤 다음 문장 직전에 다른 스레드의 실제 삭제 경로를 끼웠다 — H2. 괄호의 수는 되풀이한 횟수다)
+- **지금 코드**(읽은 것과 모은 문장) — 수정은 `findByIdAndDeletedFalse`(잠그지 않음) → 404 `CM001` → 403 `CM002` → 엔티티 변경 → 커밋 때 `update comment set content=?,deleted=?,parent_id=?,post_id=?,updated_at=?,writer_id=?,writer_nickname=? where id=?` 다. 수정 경로는 글을 보지 않는다. 순차의 지운 댓글·지운 글의 댓글은 `CM001`, 남의 댓글은 `CM002` 였고 셋 다 SELECT 하나만 냈다. 같은 내용으로 고치면 UPDATE 를 내지 않았다
+- **창**(잰 것) — 같은 댓글의 삭제를 커밋시키자 수정이 200 이었고 활성 1·`comment_count` 0 이 남았다(6/6). 글 삭제를 끼우자 200 이고 지워진 글 아래에 활성 댓글이 남았다(6/6). 삭제가 쓰고 커밋하기 전에 수정의 UPDATE 가 나가면 그 UPDATE 가 삭제의 커밋을 기다린 뒤 같았다(각 6/6 — 프로브가 그 커밋을 700 ms 미뤘고, H2 의 잠금 대기 한도는 2000 ms 였다). 반대로 수정이 먼저 쓰면 삭제가 수정의 커밋을 기다린 뒤 204 였고 끝 상태가 일관됐다(6/6). 사본의 지금 코드에서 전체 스위트는 녹색이었다 — 그 창을 보는 테스트가 없다
+- **닫는 모양**(잰 것) — 조건부 UPDATE 의 시험판에서 위 네 끼워넣기가 모두 404 `CM001` 이었고 댓글은 지운 채 내용이 그대로였다(각 8/8). H2 에 나간 문장은 `update comment c1_0 set content=?,updated_at=? where c1_0.id=? and c1_0.deleted=false` 였다. 순차 거부 셋은 여전히 SELECT 하나만 냈다. `clearAutomatically` 로 떼어 낸 사본에 새 내용을 얹은 응답은 모양이 그대로였다(답글의 `parentId` 포함). `updated_at` 은 `JpaConfig` 의 시각 제공자 값(초로 자른 값)으로 바뀌었다. 전체 스위트가 녹색이었다
+- **함정**(잰 것) — clear 를 빼면 쓰기가 조건부 UPDATE 와 전체 컬럼 더티 체킹 UPDATE 둘이었다. `updated_at` 을 싣지 않으면 그대로였다. 둘 다 응답과 끝 상태는 같았다
+- **다른 수단**(잰 것, 각 3/3 이상) — `Comment` 에 `@DynamicUpdate` 만 단 시험판은 되살리지 않았지만 수정이 200 이었고 지운 댓글의 내용이 바뀌었다. 조건을 `where` 에 둔 잠금 재확인(`PESSIMISTIC_WRITE`)과 더티 체킹의 시험판은 404 `CM001` 이었지만 문장이 하나 늘었다. `@Version` 의 시험판(사본에 `version` 컬럼을 더한 마이그레이션)은 벌크 삭제 둘이 `version` 을 올리지 않으면 그대로 되살렸고, 올리면 수정이 커밋 때 `ObjectOptimisticLockingFailureException` 이었다 — 받는 처리기가 없어 `GlobalExceptionHandler` 의 마지막 그물인 500 `C005` 다(코드 읽기). 같은 댓글을 동시에 두 번 고치면 지금은 둘 다 성공하는데 그 시험판에서는 하나가 실패했다. `@OptimisticLocking(type = ALL)` 과 `@DynamicUpdate` 의 시험판도 같은 예외였다
+- **글**(읽은 것과 잰 것, 각 15/15) — 더티 체킹으로 쓰는 자리는 댓글 수정과 글 수정·삭제다. 첨부·좋아요·조회 판정 행은 INSERT 이거나 조건부·벌크 문장으로만 바뀐다(코드 읽기). 글 수정의 `update post` 직전에 글 삭제를 커밋시키자 수정이 200 이었고 글은 지운 채 제목·본문이 바뀌었다. 같은 글의 삭제 둘을 겹치자 둘 다 204 였다. B-18 의 `@DynamicUpdate` 로 글은 되살아나지 않았고 집계도 그대로였다
+- **MySQL**(문서 — 2026-12-08 에 페이지의 원문과 대조했다) — 17.7.2.3 Consistent Nonlocking Reads 의 Note 가 「The snapshot of the database state applies to SELECT statements within a transaction, not necessarily to DML statements.」 라 적고, 다른 반복 읽기 트랜잭션의 DELETE·UPDATE 가 막 커밋된 행에 닿을 수 있다고 적으며 그 예시를 든다. 17.7.3 Locks Set by Different SQL Statements in InnoDB 는 「UPDATE ... WHERE ... sets an exclusive next-key lock on every record the search encounters. However, only an index record lock is required for statements that lock rows using a unique index to search for a unique row.」 다 — 수정의 문장은 PK 로 한 행을 고르는 둘째 문장의 경우다. 실 MySQL 은 재지 않았다
+
+**고치지 않는 자리**
+- [../api-contract.md §4.5](../api-contract.md) — 「삭제된 댓글의 수정·삭제는 404 `CM001`」 이 그대로 참이다. 경합의 응답도 이미 있는 `CM001` 이다. §4.4 의 선후도 그대로다
+- [../requirements/board.md](../requirements/board.md) §2 의 C-03 과 §12 의 수정·삭제 권한 줄 — 그대로 참이다. 규칙 10 은 답글에도 걸린다 — 답글도 댓글이다
+- [../domain-model.md §5](../domain-model.md)의 표와 §6 의 B-17 블록인용 — 그대로 참이다
+- 이 문서의 B-08 — 그날의 기록이고 B-37 이 그 완료 기준을 깨지 않는다. 위 D-48 절의 「리뷰가 범위 밖 결함을 찾았다」 줄 — 그날의 기록이다. 그 줄과 D-48 의 「고친 것」 이 [phase2-board.md §4.3](phase2-board.md)의 「마지막 줄」 이라 부른 줄은 §4.3 의 「댓글 수정이 삭제와 겹치면」 줄이다 — 이 항목이 그 뒤에 글의 창을 더했다
+- [phase2-board.md](phase2-board.md)의 B-17·B-18·B-36 — 그날의 기록이다. §4.3 의 「댓글 수정이 삭제와 겹치면」 줄의 잰 것은 `de63666` 의 사본에서 잰 그날의 기록이라 두고, B-37 이 받는다는 것과 앞 판의 맺음을 달았다
+- sp-frontend `7f75f29` 의 `src/lib/api/errorCodes.ts` — `CM001` 의 안내에 「삭제되었을 수 있습니다」 가 있다. 화면은 바뀌지 않는다
+- sp-board `659bfe9` 의 `JwtAuthenticationTest.java:104` 의 이름 — B-37 은 그 파일을 고치지 않는다. [phase2-board.md §4.3](phase2-board.md)의 그 줄대로다
+
+**다루지 않는다** — 실 MySQL 측정. 세운다면 위 D-48 절이 적은 I-17 에 한 줄을 더한다 — 두 연결에서 한쪽이 댓글을 일반 SELECT 로 읽은 뒤 다른 쪽이 그 댓글의 삭제(`post` 감소와 조건부 전환)를 커밋하고, 첫 쪽이 수정의 조건부 UPDATE 를 내 영향 행 수가 0 인지 본다. 삭제가 쓰고 커밋하기 전에 낸 경우는 기다린 뒤 0 인지도 본다. 측정이 남긴 행의 정리에 사용자 승인이 필요하다. 그 밖에 — 이미 깔린 DB 에 되살아난 댓글(지워진 글 아래의 활성 댓글 포함)이 남았는지(재지 않았다)와 그 보정, 글의 같은 창([phase2-board.md §4.3](phase2-board.md)의 새 줄), 같은 댓글을 동시에 두 번 고치는 것(나중에 커밋한 쪽이 남는다 — 바꾸지 않는다).
+
+**버린 안**
+- **`Comment` 에 바뀐 컬럼만 싣는 설정(`@DynamicUpdate`)만 단다** — 되살리지는 않지만 지운 댓글의 수정이 200 이고 응답이 `deleted: false` 다. 저장된 상태와 다른 응답이고 지운 댓글의 내용이 바뀐다(위의 잰 것)
+- **잠금 재확인 뒤 더티 체킹** — 닫지만 문장이 하나 는다. 공유 락(`PESSIMISTIC_READ`)으로 다시 읽으면 같은 댓글을 동시에 고치는 둘이 공유 락을 쥔 채 서로의 배타 락을 기다릴 것으로 본다(추론). Hibernate 6.6.53 이 `PESSIMISTIC_READ` 를 MySQL 8.0.46 에 ` for share`, H2 에 ` for update` 로 그려(`D-48`·`D-49` 가 Dialect 로 쟀다) H2 는 그것을 가르지 못한다. H2 의 READ COMMITTED 에서는 잠그지 않는 재확인도 행위 테스트를 지나 문장 모양의 테스트가 반드시 있어야 한다(`D-48`)
+- **잠금 읽기를 먼저 한다**([phase2-auth-member.md](phase2-auth-member.md) AU-22 의 계정 잠금 모양) — 거부도 그 행의 락을 잡는다(시험판에서 거부 셋이 `for update` 를 냈다). AU-22 는 여러 표와 로그인 경로를 계정 행 하나에 세우려던 것이라 여기 해당하지 않는다
+- **낙관적 락(`@Version`)** — 마이그레이션과 그 번호가 필요하고, 댓글을 바꾸는 벌크 문장(삭제의 전환, 글 삭제의 연쇄)이 모두 `version` 을 올려야 닫힌다 — 빠지면 그대로 되살린다(위의 잰 것). 경합이 500 이라 예외 매핑이 필요하고, 같은 댓글의 동시 수정이 실패로 바뀐다. `@OptimisticLocking(type = ALL)` 도 같은 예외와 같은 바뀜이다
+- **창을 그대로 두고 적어 둔다** — 사용자 데이터가 어긋나는 결함이다(위 「무엇이 문제였나」)
+- **글의 창을 함께 닫는다** — 데이터는 어긋나지 않았고, 판정 순서(공지 권한 `P003` 포함)가 다른 경로다. 후보로 넘겼다
+- **측정 항목(I-17)을 세운다** — 위 「정한 것」 의 측정 줄
+
+**고친 것**
+- [../requirements/board.md](../requirements/board.md) — §5 의 규칙 10 과 그 아래 문단
+- [../domain-model.md](../domain-model.md) — §6 의 수정 흐름(작성 흐름 뒤, §6.1 앞). `D-47` 블록인용의 「작성·삭제 경로로는 생기지 않는다」 문장에 수정 경로를 더하고 sp-board `659bfe9` 로 시점을 박았으며 앞 판을 달았다. 같은 블록인용의 「그래서 이 WARN 은 … 신호다」 의 꼬리도 그 커밋으로 박고 앞 판을 달았다
+- [phase2-board.md](phase2-board.md) — B-37, §1.1 의 표와 그림, §1.2 의 표(B-37 의 줄과, 겹치는 항목들의 칸 — 겹침은 sp-board 의 `git log --follow` 로 맞췄다), §4.1 의 첫 문단, §4.3 의 「댓글 수정이 삭제와 겹치면」 줄과 새 줄(글의 창)
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md)의 `D-49` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] [../requirements/board.md §5](../requirements/board.md)가 규칙 10(지운 댓글은 고칠 수 없다 — 경합에서도 `CM001`, 되살리지 않는다)과 그대로인 판정 순서, 바뀌는 경합의 응답을 적는다
+- [ ] [../domain-model.md §6](../domain-model.md)이 수정의 문장, 조건부 쓰기인 까닭(작성의 잠금 읽기와의 구별), 반복 읽기에서의 근거와 그것이 문서라는 것을 적는다. `D-47` 블록인용이 수정 경로를 싣고 앞 판을 적는다
+- [ ] B-37 이 [phase2-board.md](phase2-board.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고, 그 문서의 §1·§4.1·§4.3 과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1 이 그것을 싣는다. 글의 창이 §4.3 의 새 줄이다
+- [ ] 잰 것·문서·코드 읽기·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 측정을 sp-board `659bfe9` 를 클론한 사본에서 다시 한다 | 같다 |
+| 이 항목과 B-37 이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| [phase2-board.md §1.2](phase2-board.md)의 B-37 줄을 sp-board 의 `git log --follow` 와 대조한다 | B-37 이 고치는 네 파일을 고친 2차 항목이 그 줄에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 — MySQL 문서는 그 페이지와 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「따로 다룬다」·「되살」·「수정의 창」·「정하지 않았다」 로 훑는다 | 댓글 수정의 창이 열려 있는 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록(위 D-48 절, §4.3 의 그 줄의 잰 것), 그리고 글의 창이다 |
+| sp-docs 의 `git diff --cached --name-only` | `domain-model.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다. CR 이 없다 |
+
+**리뷰 1라운드**(2026-12-08) — APPROVED, minor 4·nit 1 을 커밋 전에 고쳤다. 리뷰가 사실과 B-37 의 검증표·변이표를 사본에서 칸마다 재현했다.
+- **[minor] MySQL 문서보다 센 문장** — [../domain-model.md §6](../domain-model.md)의 수정 흐름과 [phase2-board.md §4.1](phase2-board.md)이 1) 은 스냅숏이 아니라 최신 커밋 행을 본다고 단정했다. 문서는 「not necessarily」·「could affect」 로 단서를 둔다 — 스냅숏에 묶이지 않는다고 적고, 확인 뒤에 커밋된 삭제를 보고 0행일 것이라는 데에 추론을 붙였다. 17.7.3 의 인용은 첫 문장(next-key lock)뿐이었는데 PK 로 한 행을 고르는 1) 에 맞는 것은 둘째 문장이라 두 문장을 다 실었다(원문 대조 — 위 「읽은 것과 잰 것」 의 MySQL 줄도 같다)
+- **[minor] B-37 의 변이표에 ④ 를 빨갛게 하는 줄이 없었다** — 작성자 판정을 1) 뒤로 옮긴 시험판에서 ①~③·⑤·⑥ 은 녹색이고, ④ 의 남의 댓글만 `update comment` 를 냈다가 되돌려 빨갰다 — 응답은 그대로 403 `CM002` 라 B-08 의 테스트로는 잡히지 않는다(리뷰가 쟀다). 그 줄을 더하고 완료 기준의 ④ 의 몫과 블록인용을 맞췄다
+- **[minor] §4.3 의 글의 창 줄이 UPDATE 의 모양을 하나로 적었다** — 그것은 같은 초 안에 고친 모양이고, 저장된 `updated_at` 이 앞선 초면 `updated_at` 도 싣는다(리뷰가 두 모양을 각 5/5 로 쟀다). 초 경계로 갈랐다
+- **[minor] 위 「고치지 않는 자리」 가 §4.3 의 줄을 위치로 가리켰다** — 끝에서 몇째 줄이라는 말은 줄이 늘면 또 깨진다([../process/review-policy.md §8](../process/review-policy.md)). 「댓글 수정이 삭제와 겹치면」 줄이라고 내용으로 바꿨다
+- **[nit] B-37 의 ③** — 끝 상태만 단언하면 끼운 삭제의 커밋이 수정의 UPDATE 보다 먼저 된 실행도 녹색이라 ③ 이 조용히 ① 이 된다. 커밋 시각이 훅이 돌아간 시각보다 뒤라는 단언을 더했다
+- 관찰 하나도 받았다 — 더티 체킹의 UPDATE 는 갱신 대상이 아닌 `created_at` 을 빼고 싣는다. 이 항목이 쓴 자리의 표현을 「갱신할 수 있는 컬럼을 모두」 로 좁혔다. [phase2-board.md §4.3](phase2-board.md)의 `D-48` 이 적은 그대로인 문장은 두었다
 
 ---
 ## 7. 다음 단계
