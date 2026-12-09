@@ -2,8 +2,8 @@
 title: API 계약
 type: spec
 status: frozen
-version: v63
-updated: 2026-12-08
+version: v64
+updated: 2026-12-09
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
 ---
@@ -664,14 +664,14 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 | --- | --- |
 | `multipart/form-data` 가 아니다 | 415 `C006` — 매핑이 `consumes` 로 multipart 를 선언한다 |
 | `file` 파트가 없거나 비었다(0바이트) | 400 `C001` |
-| 파일이 개당 한도를, 또는 요청 전체가 요청 한도를 넘는다 | 413 `C008`(§8.1) — 한도 값은 [tech-stack.md §4.5](tech-stack.md) |
+| multipart 해석이 한도를 넘어 실패한다 — 예: 개당·요청 크기, 파트 하나의 머리(파일명·형식), 파트 수, 파일이 아닌 파트의 합(Tomcat 의 `maxPostSize` — Boot 의 `server.tomcat.max-http-form-post-size`) | 413 `C008`(§8.1) — 한도 값은 [tech-stack.md §4.5](tech-stack.md)이고, 파일이 아닌 파트의 합은 그 표에 없는 Boot 기본값(2MB)이다 |
 | 없는·삭제된 글 | 404 `P001` |
 | 그 글의 작성자가 아니다 | 403 `P002` |
 | 네 형식이 아니다 | 400 `AT002` |
-| 파일명이 규칙 밖이다 | 400 `C001` |
+| 파일명이 규칙 밖이다 | 400 `C001` — 그 파트의 머리가 파트 머리 한도를 넘을 만큼 긴 이름은 위의 413 이다 |
 | 그 글의 활성 첨부가 이미 10개다 | 409 `AT003` |
 
-판정 순서는 [requirements/board.md §11](requirements/board.md)이 적는다. 크기 위반은 컨트롤러에 닿기 전 multipart 해석 단계에서 나므로 매핑이 [conventions.md §6.1](conventions.md)에 있다. **본문이 한도를 크게 넘으면 클라이언트에 따라 413 대신 연결 중단을 볼 수 있다** — 그 크기와 까닭은 [tech-stack.md §4.5](tech-stack.md)의 `max-swallow-size` 줄이 적는다(2026-12-08 `D-52`).
+판정 순서는 [requirements/board.md §11](requirements/board.md)이 적는다. multipart 해석의 한도 위반은 컨트롤러에 닿기 전 해석 단계에서 나므로 매핑이 [conventions.md §6.1](conventions.md)에 있다. **브라우저가 싣는 꼴(파일명을 `filename` 에 UTF-8 원시 바이트로 싣는다 — `filename*` 를 쓰지 않는다)으로 보낸, 정리하기 전 255자 이하인 파일명은 — 형식이 등록된 이름이면 — 파트 머리 한도에 닿지 않는다** — 그 값을 그렇게 셈했다([tech-stack.md §4.5](tech-stack.md)의 `max-part-header-size` 줄). 그 밖의 이름은 정리하면 규칙 안이어도 413 일 수 있다 — 예: 경로 앞부분이나 제어 문자를 붙여 길게 보낸 이름, `filename*` 로 보낸 이름(퍼센트 인코딩이라 한 바이트가 세 자가 된다 — 잰 문턱은 [tech-stack.md §4.5](tech-stack.md)). 한도는 정리 전의 머리에 걸린다. 앞 판의 413 줄은 「파일이 개당 한도를, 또는 요청 전체가 요청 한도를 넘는다」 였고 크기 밖의 해석 한도(파트 머리·파트 수 등)를 적지 않았다 — 그 판의 board 는 Boot 기본값(파트 머리 512바이트)으로 규칙 안의 긴 다바이트 파일명도 413 `C008` 로 거절했다(2026-12-09 `D-53`). **본문이 한도를 크게 넘으면 클라이언트에 따라 413 대신 연결 중단을 볼 수 있다** — 그 크기와 까닭은 [tech-stack.md §4.5](tech-stack.md)의 `max-swallow-size` 줄이 적는다(2026-12-08 `D-52`).
 
 **지우기의 실패**는 없는 첨부·이미 지운 첨부·지워진 글의 첨부 404 `AT001` → 그 글의 작성자가 아니면 403 `P002` 다(§4.4). 지워진 글의 첨부는 그 글의 작성자에게도 `AT001` 이다 — 내려받기와 같은 거름이고, 판정 뒤 쓰기 전에 그 글이 지워져도 같다([domain-model.md §6.2](domain-model.md)). §4.4 의 `P001` 이 아닌 까닭은 [requirements/board.md §11](requirements/board.md)이 적는다(2026-12-08 `D-50`). 앞 판은 「없는·이미 지운 첨부(그 글이 지워졌어도 같다) 404 `AT001` → 그 글의 작성자가 아니면 403 `P002` 다」 였고 지워진 글의 활성 첨부를 적지 않았다.
 
@@ -848,7 +848,7 @@ public record FieldError(String field, String message) { }
 
 세 서비스가 `GlobalExceptionHandler`를 각자 복제하므로([adr/0007](adr/0007-shared-code-policy.md)) **셋 다 이 둘을 다룬다.** 형식 일치는 [plan/integration.md](plan/integration.md) I-04의 3자 비교에서 확인한다.
 
-**`C008` 은 2026-11-11 `D-18` 이 더했다.** 첨부 업로드(§4.7)가 처음으로 큰 요청 본문을 받는다. 한도를 넘는 multipart 는 컨트롤러에 닿기 전에 해석 단계에서 예외가 되므로 위 둘과 같은 자리의 문제다 — 다루지 않으면 마지막 그물로 떨어진다(세 서비스가 핸들러를 넣기 전 실서버에서 500 `C005` 였다. 매핑은 [conventions.md §6.1](conventions.md)). 크기 위반은 업로드만의 것이 아니므로(어느 서비스든 multipart 를 받으면 같은 예외가 난다) board 접두어가 아니라 공통 코드로 둔다. **셋 다 다룬다**는 위 문장이 `C008` 에도 적용된다 — multipart 를 받지 않는 auth·member 도 같은 핸들러를 갖는다. **받지 않아도 닿는다** — 해석은 핸들러를 고르기 전에 돌므로, 보안 필터를 지난 요청이면 경로·메서드와 무관하게 multipart 요청이 그 예외에 닿는다(토큰을 실은 없는 경로도 404 가 아니라 413 이었다. 토큰이 없으면 401 `A001` 이 먼저다). auth·member 는 multipart 한도 키를 적지 않아 Boot 기본값(개당 1MB·요청 10MB)이 운영값이다. 2026-11-20 I-10 이 세 서비스의 실서버에서 413 `C008`·400 `C001`, `fieldErrors` 빈 배열, 핸들러의 WARN 한 줄을 쟀다(`D-26`).
+**`C008` 은 2026-11-11 `D-18` 이 더했다.** 첨부 업로드(§4.7)가 처음으로 큰 요청 본문을 받는다. 한도를 넘는 multipart 는 컨트롤러에 닿기 전에 해석 단계에서 예외가 되므로 위 둘과 같은 자리의 문제다 — 다루지 않으면 마지막 그물로 떨어진다(세 서비스가 핸들러를 넣기 전 실서버에서 500 `C005` 였다. 매핑은 [conventions.md §6.1](conventions.md)). 크기 위반은 업로드만의 것이 아니므로(어느 서비스든 multipart 를 받으면 같은 예외가 난다) board 접두어가 아니라 공통 코드로 둔다. **셋 다 다룬다**는 위 문장이 `C008` 에도 적용된다 — multipart 를 받지 않는 auth·member 도 같은 핸들러를 갖는다. **받지 않아도 닿는다** — 해석은 핸들러를 고르기 전에 돌므로, 보안 필터를 지난 요청이면 경로·메서드와 무관하게 multipart 요청이 그 예외에 닿는다(토큰을 실은 없는 경로도 404 가 아니라 413 이었다. 토큰이 없으면 401 `A001` 이 먼저다). auth·member 는 multipart 한도 키를 적지 않아 Boot 기본값(개당 1MB·요청 10MB)이 운영값이다. 2026-11-20 I-10 이 세 서비스의 실서버에서 413 `C008`·400 `C001`, `fieldErrors` 빈 배열, 핸들러의 WARN 한 줄을 쟀다(`D-26`). **크기만이 아니다**(2026-12-09 `D-53`) — Spring 은 multipart 해석의 실패를 그 문장으로 가른다. 해석 실패의 예외 사슬에서 한도를 넘었다는 낱말(예: exceed·limit 와 size·length·count)을 찾으면 이 코드의 예외(`MaxUploadSizeExceededException`)로, 못 찾으면 `MultipartException` 으로 바꾼다(spring-web 6.2.19 의 `StandardMultipartHttpServletRequest.handleParseFailure`, 바이트코드 읽기). 그래서 해석이 한도를 넘어 실패하면 크기가 아니어도 이 코드다 — 예: 파트 머리, 파트 수, 파일이 아닌 파트의 합(Tomcat 의 `maxPostSize`). board 의 사본에서 그 셋과 개당·요청 크기가 모두 413 `C008` 이었다(파일이 아닌 파트의 합은 `D-53` 의 리뷰가 쟀다). 이 코드의 문장(「요청 크기가 허용 한도를 넘었습니다.」)은 파트 머리와 파일이 아닌 파트의 합의 초과에도 참이고 — 요청의 일부가 크기 한도를 넘었다 — 파트 수 초과에는 넓다. board 의 업로드는 파일 파트 하나만 보내므로 정상 클라이언트는 파트 수와 파일이 아닌 파트의 합의 한도에 닿지 않는다. board 의 값은 [tech-stack.md §4.5](tech-stack.md)가 갖고 — 파일이 아닌 파트의 합은 그 표에 없는 Boot 기본값(2MB)이다 — auth·member 의 파트 머리·파트 수는 Boot 기본값(512바이트·50)이다 — sp-auth `06ecb57`·sp-member `0798039` 의 `application.yml` 이 그 키를 적지 않는다.
 
 **`C009` 는 2026-11-11 `D-19` 가 더했다.** 요청 수 제한([security.md §10](security.md))을 넘은 요청이다. 응답에 **`Retry-After`(초)** 를 싣고 `fieldErrors` 는 빈 배열이다. 매핑은 [conventions.md §6.1](conventions.md).
 

@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v24
-updated: 2026-12-08
+version: v25
+updated: 2026-12-09
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -22,7 +22,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 단계 | 항목 | 성격 |
 | --- | --- | --- |
 | **기반** | B-14, B-15, B-16 | 스키마·엔티티·`post` 집계의 좁은 UPDATE·에러 코드·인가 규칙·설정을 먼저 끝낸다. 기능 항목이 같은 엔티티·설정 파일을 고치지 않게 한다 — [phase1.md §1.1](phase1.md)의 기반 단계와 같은 이유다 |
-| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32, B-35, B-36, B-37, B-38 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다. B-35 는 2026-12-08 `D-47` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) [../domain-model.md §6](../domain-model.md)의 표로 올린, 집계가 근거 행과 어긋난 상태를 WARN 으로 드러내는 규칙에 세 삭제 경로를 맞추는 일이다. 댓글 삭제(B-17 의 산출물)에 WARN 을 더하고 첨부(B-24)의 빠진 단언을 채운다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 이 집계가 없다. B-36 은 같은 날 `D-48` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정한, 댓글·답글 작성의 확인과 커밋 사이의 두 창(그 사이에 지워진 부모·글)이다. 1차 작성 경로(B-08·B-10)와 B-22 의 답글을 고치고 B-22 의 완료 기준 하나를 대체한다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 댓글이 없다. B-37 은 같은 날 `D-49` 가 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정한, 댓글 수정의 확인과 쓰기 사이의 창(그 사이에 지워진 댓글·글)이다. 1차 수정 경로(B-08)를 고친다. auth·member 계획에는 같은 항목이 없다 — B-36 과 같은 까닭이다. B-38 은 같은 날 `D-50` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, 지워진 글의 활성 첨부를 지우는 요청의 응답(404 `AT001`)이고 판정 뒤에 글이 지워지는 경합도 같다. B-24 의 지우기 경로를 고치고 그 경우를 204 로 고정한 B-24 의 테스트를 뒤집는다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 첨부가 없다 |
+| **결함 수정** | B-17, B-18, B-25, B-26, B-27, B-29, B-31, B-32, B-35, B-36, B-37, B-38, B-39 | B-17·B-18 은 [../domain-model.md §6](../domain-model.md)의 블록인용이 2026-11-11 코드 읽기로 지목한 1차 코드의 자리다. **완료된 1차 항목의 산출물을 고치므로** 그 항목의 완료 기준과 충돌하지 않는지 먼저 본다. B-25 는 2026-11-20 `D-24` 가 세웠다 — I-07 의 실 MySQL 측정이 B-21 의 판정에서 찾은 교착이다. B-26 은 같은 날 `D-25` 가 세웠다 — I-11 이 찾은, 정상 경합의 UNIQUE 충돌이 남기는 Hibernate ERROR 다. B-27 은 2026-11-30 `D-33` 이 세웠다 — 사용자가 2026-11-27 에 정한 운영 프로파일의 INFO 문턱과 기동 가드다. auth·member 계획의 같은 항목이 만든 두 클래스를 옮긴다. B-29 는 2026-12-04 `D-37` 이 세웠다 — 사용자가 그날 정한, 그 가드가 막는 설정의 확대다. auth·member 계획의 같은 항목이 고친 가드를 옮긴다. B-31 은 같은 날 `D-39` 가 세웠다 — 사용자가 그날 정한, jar 에서 로컬 설정을 빼는 일이고 낡은 주석도 고친다. B-32 는 2026-12-06 `D-41` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, board 가 utf8mb4 로 만든 표의 콜레이션을 새 마이그레이션에 적는 일이다. auth·member 계획의 같은 항목을 기다리지 않는다. B-35 는 2026-12-08 `D-47` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) [../domain-model.md §6](../domain-model.md)의 표로 올린, 집계가 근거 행과 어긋난 상태를 WARN 으로 드러내는 규칙에 세 삭제 경로를 맞추는 일이다. 댓글 삭제(B-17 의 산출물)에 WARN 을 더하고 첨부(B-24)의 빠진 단언을 채운다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 이 집계가 없다. B-36 은 같은 날 `D-48` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정한, 댓글·답글 작성의 확인과 커밋 사이의 두 창(그 사이에 지워진 부모·글)이다. 1차 작성 경로(B-08·B-10)와 B-22 의 답글을 고치고 B-22 의 완료 기준 하나를 대체한다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 댓글이 없다. B-37 은 같은 날 `D-49` 가 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정한, 댓글 수정의 확인과 쓰기 사이의 창(그 사이에 지워진 댓글·글)이다. 1차 수정 경로(B-08)를 고친다. auth·member 계획에는 같은 항목이 없다 — B-36 과 같은 까닭이다. B-38 은 같은 날 `D-50` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정한, 지워진 글의 활성 첨부를 지우는 요청의 응답(404 `AT001`)이고 판정 뒤에 글이 지워지는 경합도 같다. B-24 의 지우기 경로를 고치고 그 경우를 204 로 고정한 B-24 의 테스트를 뒤집는다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들에는 첨부가 없다. B-39 는 2026-12-09 `D-53` 이 세웠다 — 오케스트레이터가 그날(사용자가 맡겼다) 정본 값으로 둔 파트 머리 한도(2KB)와 짝인 파트 수 한도(10)를 `application.yml` 에 적고, 브라우저 꼴로 255자 이하로 보낸 다바이트 파일명이 413 이 되지 않는 것을 내장 Tomcat 테스트로 고정하며, 업로드 한도의 정본 값을 견주는 값 테스트를 더한다(§4.3 의 두 줄). B-15 가 둔 설정을 넓힌다. auth·member 계획에는 같은 항목이 없다 — 그 서비스들은 multipart 를 받지 않는다 |
 | **기능** | B-19 ~ B-24 | 기반 산출물을 읽고 자기 기능의 서비스·컨트롤러·DTO 와 자기 테이블의 리포지토리 문장을 만든다 |
 | **테스트 강화** | B-28, B-30, B-33, B-34 | B-28 은 B-27 이 둔 `logback-spring.xml` 의 내용 단언을 강화한다 — 앱의 동작은 그대로다. B-27 의 완료 기준과 먼저 대조한다. 2026-12-03 `D-35` 가 2026-12-02 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-30 은 그 단언에 `scan` 과 클래스패스의 파일을 더하고, H2 를 테스트에서만 쓰게 하고, 낡은 주석을 고친다 — main 코드의 동작은 그대로다. 2026-12-04 `D-38` 이 그날의 사용자 결정으로 세웠다. auth·member 계획의 같은 항목이 고친 단언을 옮긴다. B-33 은 CORS 처리가 거부한 요청의 응답(정본이 받아들인 예외)과 그 처리의 자리를 테스트로 고정하고 낡은 문장을 고친다 — main 소스에서는 주석만 고친다. 2026-12-06 `D-42` 가 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획의 같은 항목을 기다리지 않는다. B-34 는 목록 쿼리의 enum 값이 대소문자만 달라도 400 `C002` 라는 정본의 약속을 테스트로 고정하고 낡은 문장을 고친다 — main 코드는 그대로다. 2026-12-07 `D-43` 이 그날의 오케스트레이터 결정(사용자가 맡겼다)으로 세웠다. auth·member 계획에는 같은 항목이 없다 — auth 는 그 테스트가 이미 있고, member 에는 열거 쿼리 파라미터가 없다 |
 
@@ -42,6 +42,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
            B-36 작성의 확인·커밋 창 (의존 없음 — D-48 이 세웠다)
            B-37 수정의 확인·쓰기 창 (의존 없음 — D-49 가 세웠다)
            B-38 지운 글의 첨부 지우기 (의존 없음 — D-50 이 세웠다)
+           B-39 파트 머리·파트 수 한도 (의존 없음 — D-53 이 세웠다)
 기능
   글       B-18 -> B-19 카테고리 -> B-21 상세·조회수 -> B-24 내려받기·지우기·첨부 목록
   좋아요   B-20 (B-14·B-16 뒤)
@@ -61,11 +62,11 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 항목 | 의존 | 같은 파일을 고치는 항목 — 같이 돌리지 않는다 |
 | --- | --- | --- |
 | B-14 | 없음 | B-17 (`Comment`·`PostRepository`), B-18 (`Post`), B-21 (`PostRepository`), B-24 (`AttachmentRepository`), B-35·B-36 (`PostRepository`), B-37 (`Comment`), B-38 (`AttachmentRepository`) |
-| B-15 | 없음 | B-16 (`application.yml`), B-31 (`GlobalExceptionHandler`) |
-| B-16 | B-15 | B-15, B-27·B-29·B-31·B-33 (`README.md`), B-31 (`ForwardHeadersStrategyTest`), B-33·B-34 (`JwtAuthenticationTest`) |
+| B-15 | 없음 | B-16·B-19 (`application.yml`), B-31 (`GlobalExceptionHandler`), B-39 (`application.yml`·`GlobalExceptionHandler`) |
+| B-16 | B-15 | B-15, B-27·B-29·B-31·B-33 (`README.md`), B-31 (`ForwardHeadersStrategyTest`), B-33·B-34 (`JwtAuthenticationTest`), B-19·B-39 (`application.yml`) |
 | B-17 | 없음 | B-14 (`Comment` — `softDelete()` 의 주석, `PostRepository`), B-21 (`PostRepository`), B-22 (`CommentService`·`CommentRepository`·`CommentServiceTest`), B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`·`PostRepository`), B-36 (`CommentService`·`CommentRepository`·`CommentServiceTest`·`PostRepository`), B-37 (`Comment`·`CommentService`·`CommentRepository`·`CommentServiceTest`) |
 | B-18 | B-14 | B-14 (`Post`), B-19, B-21, B-24 (`PostServiceTest`), B-35·B-36 (`CommentService`·`PostRepository`), B-37 (`CommentService`) |
-| B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`), B-34 (`PostControllerTest`) |
+| B-19 | B-14, B-15, B-18 | B-18 (`PostServiceTest`), B-21, B-24 (`PostService`·`PostController`·`post/dto`·`PostServiceTest`), B-31 (`PostQueryRepository`·그 테스트·`PostControllerTest`), B-34 (`PostControllerTest`), B-15·B-16·B-39 (`application.yml`) |
 | B-20 | B-14, B-16 | B-26·B-31 (`LikeService`·`LikeServiceTest`), B-33 (`LikeServiceTest`), B-35·B-36 (`PostRepository`) |
 | B-21 | B-14, B-16, B-19 | B-14 (`PostRepository`), B-17 (`PostRepository`), B-18 (`PostServiceTest`), B-19, B-24, B-31·B-34 (`PostControllerTest`), B-33 (`LikeServiceTest`), B-35·B-36 (`CommentServiceTest`·`PostRepository`), B-37 (`CommentServiceTest`) |
 | B-22 | B-14, B-15, B-17 | B-17, B-31 (`CommentService`), B-35 (`CommentService`·`CommentServiceTest`), B-36·B-37 (`CommentService`·`CommentRepository`·`CommentServiceTest`) |
@@ -77,7 +78,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | B-28 | B-27, auth·member 계획의 설정 단언 강화 항목 둘, `D-35` | B-26·B-27·B-30 (`LogbackSpringConfigTest`·`ProdProfileTest`) |
 | B-29 | B-27, auth·member 계획의 가드 범위 항목 둘, `D-37` | B-27 (`LoggingStartupGuard`·그 두 테스트·`META-INF/spring.factories`·`README.md`), B-16·B-31·B-33 (`README.md`) |
 | B-30 | B-28, B-29, auth·member 계획의 작은 정리 항목 둘, `D-38` | B-26·B-27·B-28 (`LogbackSpringConfigTest`·`ProdProfileTest`), B-26 (`ExpectedUniqueConflictLogFilter`·그 테스트), B-31 (`build.gradle`) |
-| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`), B-35·B-36·B-37 (`CommentService`) |
+| B-31 | B-30, auth·member 계획의 jar 항목 둘, `D-39` | B-30 (`build.gradle`), B-20·B-26 (`LikeService`·`LikeServiceTest`), B-17·B-22 (`CommentService`), B-15·B-39 (`GlobalExceptionHandler`), B-23·B-24 (`AttachmentController`), B-19·B-21·B-24·B-34 (`PostControllerTest`), B-19 (`PostQueryRepository`·그 테스트), B-16 (`ForwardHeadersStrategyTest`), B-16·B-27·B-29·B-33 (`README.md`), B-33 (`LikeServiceTest`), B-35·B-36·B-37 (`CommentService`) |
 | B-32 | `D-41` | 없음 — 새 마이그레이션과 버전 단언 한 줄이다 |
 | B-33 | `D-42` | B-16·B-34 (`JwtAuthenticationTest`), B-16·B-27·B-29·B-31 (`README.md`), B-23·B-24·B-25·B-35·B-38 (`AttachmentService`·`AttachmentServiceTest`), B-20·B-21·B-31 (`LikeServiceTest`) |
 | B-34 | `D-43` | B-19·B-21·B-24·B-31 (`PostControllerTest`), B-16·B-33 (`JwtAuthenticationTest`) |
@@ -85,6 +86,7 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | B-36 | `D-48` | B-17·B-18·B-22·B-31·B-35 (`CommentService`), B-17·B-22 (`CommentRepository`), B-17·B-21·B-22·B-35 (`CommentServiceTest`), B-14·B-17·B-18·B-20·B-21·B-35 (`PostRepository`), B-37 (`CommentService`·`CommentRepository`·`CommentServiceTest`) |
 | B-37 | `D-49` | B-17·B-18·B-22·B-31·B-35·B-36 (`CommentService`), B-17·B-22·B-36 (`CommentRepository`), B-17·B-21·B-22·B-35·B-36 (`CommentServiceTest`), B-14·B-17 (`Comment`) |
 | B-38 | `D-50` | B-23·B-24·B-25·B-33·B-35 (`AttachmentService`·`AttachmentServiceTest`), B-14·B-24 (`AttachmentRepository`), B-23·B-24 (`AttachmentControllerTest`) |
+| B-39 | `D-53` | B-15·B-16·B-19 (`application.yml`), B-15·B-31 (`GlobalExceptionHandler`) |
 
 **auth·member 계획과의 의존.** board 항목은 auth·member 계획의 항목을 기다리지 않는다 — **B-27~B-31 만 예외다.** 세 서비스의 운영 문턱 항목은 auth 의 것 → member 의 것 → B-27 의 순서로 하나씩 하고, 통합 측정이 그 뒤에 잰다(오케스트레이터 2026-11-30). 뒤 항목이 앞 항목의 두 클래스를 옮기므로 B-27 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 설정 단언 강화 항목도 auth 의 것 → member 의 것 → B-28 의 순서로 하나씩 하고, 항목마다 사용자에게 물은 뒤 시작한다(`D-35`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-28 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 가드 범위 항목도 auth 의 것 → member 의 것 → B-29 의 순서로 하나씩 한다(`D-37`) — 뒤 항목이 앞 항목의 가드를 옮기므로 B-29 는 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 작은 정리 항목도 auth 의 것 → member 의 것 → B-30 의 순서로 하나씩 한다(`D-38`) — 뒤 항목이 앞 항목의 단언을 옮기므로 B-30 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. jar 항목도 auth 의 것 → member 의 것 → B-31 의 순서로 하나씩 한다(`D-39`) — 같은 블록을 넣으므로, 앞 항목의 리뷰가 그것을 고치면 따르게 B-31 은 member 의 그 항목이 `done` 이 된 뒤에 배정한다. 콜레이션 항목은 서로 기다리지 않는다(`D-41`) — 코드를 옮기지 않고 저마다 자기 표를 적는다. CORS 거부를 고정하는 항목도 서로 기다리지 않는다(`D-42`) — 저마다 자기 테스트를 쓴다. 오케스트레이터는 auth 의 것 → member 의 것 → B-33 의 순서로 배정한다. 그 밖에 걸리는 것은 통합 비교다 — 예: `C008` 매핑의 세 서비스 비교는 B-15 와 auth·member 계획의 multipart 예외 매핑 항목들(서비스마다 하나)이 모두 끝난 뒤다(§4.1).
 
@@ -241,6 +243,8 @@ related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integrati
 | 처리하지 않은 예외 | 500 `C005`, `error` (회귀) |
 
 > **예외를 직접 던져 매핑을 본다.** 한도의 집행은 컨테이너의 일이라 `MockMvc` 로 413 이 나오는지는 재지 못한다([../tech-stack.md §4.5](../tech-stack.md)의 블록인용). 컨테이너를 거친 응답은 통합이 잰다(§4.1).
+
+> **2026-12-09 `D-53` 이 [../tech-stack.md §4.5](../tech-stack.md)에 파트 머리·파트 수의 한도를 정본 값으로 더했다.** 위 「multipart·Tomcat 설정이 [../tech-stack.md §4.5](../tech-stack.md)의 값이다」 는 그날의 표(위 산출물의 세 키)로 판정했다 — 두 키는 B-39 가 적는다. 그 표에 없던 파트 머리 한도의 Boot 기본값(512바이트)이 규칙 안의 긴 다바이트 파일명을 413 `C008` 로 거절했다(`D-53` 이 sp-board `e068309` 의 사본에서 쟀다). **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ---
 
@@ -1440,11 +1444,92 @@ DELETE /attachments/{id}  한 트랜잭션
 | 2) 의 0행을 무시한다 | 녹색(쟀다) | 빨갛다 — 204, 첨부는 활성인데 집계 −1(쟀다). 있던 테스트도 B-24 의 동시 지우기 둘이 빨갛다(쟀다) | 빨갛다 — 204·WARN, 첨부는 활성이다(쟀다) | 녹색(쟀다) |
 | 글 조건을 1) 에 두고 그 0행을 `AT001` 로 던진다 | 녹색(쟀다) | 녹색(쟀다) | 빨갛다 — 1) 이 0행이라 바로 `AT001` 이고 끼운 글 삭제가 일어나지 않았다(쟀다) | 빨갛다 — 전환에 글 조건이 없다(쟀다). 있던 테스트도 B-24 의 「집계 0」 지우기 둘이 빨갛다 — `AT001` 이 된다(쟀다) |
 
+### B-39 파트 머리·파트 수 한도를 정본 값으로 — 브라우저 꼴로 255자 이하로 보낸 다바이트 파일명이 413 이 되지 않는다 [결함 수정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-board` |
+| 의존 | `D-53`(정본 개정 — [phase1.md](phase1.md)) |
+| 병렬 | §1.2 |
+| 공유 파일 | `application.yml`(B-15·B-16·B-19), `GlobalExceptionHandler`(B-15·B-31) |
+| 마이그레이션 | 없음 |
+| 참조 | [../tech-stack.md §4.5](../tech-stack.md), [../api-contract.md §4.7](../api-contract.md)·§8.1, [../requirements/board.md §11](../requirements/board.md), [../conventions.md §6.1](../conventions.md), [../process/review-policy.md §4.1](../process/review-policy.md), [phase1.md](phase1.md) D-53, 이 문서의 B-15·B-23 과 §4.3 |
+
+**2026-12-09 `D-53` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) `server.tomcat.max-part-header-size` 를 2KB 로, 짝으로 `server.tomcat.max-part-count` 를 10 으로 정본 값에 두었다([../tech-stack.md §4.5](../tech-stack.md)) — 브라우저가 싣는 꼴로 보낸, 정리하기 전 255자 이하인 파일명이 — 형식이 등록된 이름이면 — 크기 위반으로 거절되지 않게 하고([../requirements/board.md §11](../requirements/board.md)), 머리 한도를 올려 커지는 메모리 어림을 파트 수로 되돌린다. 그 한도를 넘는 요청은 413 `C008` 이다([../api-contract.md §4.7](../api-contract.md)). 잰 것과 버린 안은 D-53 이 갖는다. **바뀌는 응답은 파트 머리가 512바이트를 넘고 2KB 이하인 요청과 파트가 11~50개인 요청뿐이다** — 앞의 것은 413 대신 그 뒤의 판정을 받고, 뒤의 것은 413 `C008` 을 받는다. 핸들러의 매핑·판정 순서·개당과 요청의 크기 한도·`max-swallow-size` 는 그대로다. §4.3 의 「업로드 한도의 정본 값을 지키는 테스트가 없다」 줄도 받는다 — 값 테스트 하나다. B-15 의 완료 기준을 깨지 않는다 — B-15 의 블록인용이 적는다.
+
+**무엇이 틀렸나**(sp-board `e068309` — D-53 이 사본에서 내장 Tomcat 테스트로 쟀고 코드를 읽었다)
+- **두 키가 없어 Boot 3.5.16 의 기본값이다** — 파트 머리 512바이트, 파트 수 50. 머리가 512바이트를 넘으면 Tomcat 이 multipart 해석에서 거절하고 Spring 이 그 예외를 `MaxUploadSizeExceededException` 으로 바꿔 413 `C008` 이 된다. 한글 141자와 `.png`(머리 512바이트)는 201 이었고, 142자와 `.png`(515바이트)와 한글 255자(850바이트)는 413 `C008` 이었다
+- **스위트가 그 길을 지나지 않는다** — 255자 파일명 테스트(`AttachmentControllerTest`)는 `MockMvc` 에 ASCII 로 보낸다. `MockMvc` 는 컨테이너의 multipart 해석을 거치지 않는다([../tech-stack.md §4.5](../tech-stack.md)의 블록인용)
+- **업로드 한도의 정본 값을 견주는 테스트가 없다**(§4.3 의 그 줄) — 값이 바뀌거나 빠져도 빨개지지 않는다. 빠지면 Boot 기본값으로 뜬다(개당 1MB·요청 10MB·`max-swallow-size` 2MB — Boot 3.5.16 의 바이트코드)
+- **`GlobalExceptionHandler` 의 `MaxUploadSizeExceededException` 핸들러의 javadoc 은 개당·요청 한도만 적는다** — 크기가 아니어도 multipart 해석이 한도를 넘어 실패하면 그 예외로 온다([../api-contract.md §8.1](../api-contract.md)의 `C008` 문단)
+
+**고치는 모양** — [../tech-stack.md §4.5](../tech-stack.md)의 블록이다.
+
+```
+server:
+  tomcat:
+    max-swallow-size: 10MB      <- 그대로
+    max-part-header-size: 2KB   <- 더한다
+    max-part-count: 10          <- 더한다. 위 줄과 짝이다
+```
+
+- 주석에 출처([../tech-stack.md §4.5](../tech-stack.md))와 두 줄이 짝인 까닭을 적는다 — 머리 줄만 지우면 규칙 안의 긴 다바이트 이름이 다시 413 이 되고, 파트 수 줄만 지우면 메모리 어림이 Boot 기본값일 때의 네 배가 된다
+- 핸들러의 동작은 그대로다 — 파트 머리 초과를 따로 가르지 않는다(D-53 의 버린 안)
+
+**산출물**(sp-board `e068309` 기준)
+- `src/main/resources/application.yml` — 위 두 줄과 주석
+- 내장 Tomcat 회귀 테스트(새 클래스 — 이름과 자리는 구현이 정한다) — 아래 ①~⑤. **세 서비스 저장소의 첫 `RANDOM_PORT` 테스트다**(2026-12-09 훑기 — sp-board `e068309`·sp-auth `06ecb57`·sp-member `0798039`). 꼴은 이렇다
+  - `@SpringBootTest(webEnvironment = RANDOM_PORT)`, 테스트 프로파일 — [../tech-stack.md §4.5](../tech-stack.md)의 블록인용이 multipart 한도를 재는 수단으로 내장 Tomcat 을 띄운 테스트를 적는다
+  - **브라우저가 싣는 머리를 그대로 보낸다** — 원시 소켓(본문 바이트를 그대로 보내는 클라이언트)으로 `Content-Disposition: form-data; name="file"; filename="<UTF-8 원시 바이트>"` 와 `Content-Type: image/png` 를 싣는다([../tech-stack.md §4.5](../tech-stack.md)의 `max-part-header-size` 줄이 적은 꼴). multipart 를 대신 만드는 클라이언트는 쓰지 않는다 — 파일명을 퍼센트 인코딩하거나 `filename*` 를 더하면 머리의 바이트가 달라진다. 머리의 바이트 수(경계 줄 다음부터 빈 줄까지)를 테스트가 세어 전제로 단언한다
+  - 유효한 토큰(`TestTokenFactory`), 그 계정의 글(리포지토리로 둔다), 매직 바이트가 맞는 작은 PNG. 픽스처의 계정 대역은 다른 테스트와 겹치지 않게 고른다(`AttachmentControllerTest` 의 javadoc 과 같은 방식). 저장 루트는 테스트의 임시 디렉터리다(`@TempDir`)
+  - 바이트 수와 파트 수는 리터럴로 적는다(2,048·2,049, 10·11) — 설정에서 읽으면 그 값이 틀려도 녹색이다
+  - ② 는 경로 앞부분으로 머리를 정확히 채운 규칙 안의 이름이다(`d/` 를 979번 붙인 `a.png` — 정리하면 `a.png`). ④·⑤ 는 `file` 파트 하나에 작은 비파일 파트(예: `note0`…)를 더해 파트 수를 채운다 — 여분의 `file` 파트를 버리는 지금 동작에 기대지 않는다
+- 값 테스트(새 클래스) — `ForwardHeadersStrategyTest` 의 꼴. 바인딩된 `MultipartProperties`·`ServerProperties` 를 [../tech-stack.md §4.5](../tech-stack.md)의 값과 리터럴로 견준다 — 개당 5,242,880바이트, 요청 6,291,456바이트(6MB), `max-swallow-size` 10,485,760바이트(10MB), 파트 머리 2,048바이트(2KB), 파트 수 10. `@DynamicPropertySource` 를 쓰지 않으면 `BoardApplicationTest` 와 컨텍스트를 공유한다. **효과 테스트와 섞지 않는다** — 효과는 위 테스트가, 값은 이 테스트가 본다
+- `global/error/GlobalExceptionHandler` — `MaxUploadSizeExceededException` 핸들러의 javadoc 에 크기가 아니어도 multipart 해석이 한도를 넘어 실패하면 그 예외로 온다는 것 — 예: 파트 머리·파트 수·파일이 아닌 파트의 합. 닫힌 목록으로 적지 않는다([../api-contract.md §8.1](../api-contract.md)의 `C008` 문단 — Spring 이 해석 실패를 문장으로 가른다). 동작은 그대로다
+- `AttachmentControllerTest`·`AttachmentFilenameTest` 의 255자 테스트는 고치지 않는다 — 정리와 저장을 보는 테스트라 그대로 참이다
+
+**완료 기준**
+- [ ] **고치기 전에 아래 ①·②·⑤ 와 값 테스트가 지금 코드에서 단언의 실패로 빨간 것을 보았다** — 지금 코드는 ①·② 가 413 `C008`, ⑤ 가 201 이고, 값 테스트의 파트 머리가 512바이트·파트 수가 50 이다(D-53 이 쟀다). 컴파일·컨텍스트 기동의 실패는 세지 않는다. 결과를 보고에 적는다
+- [ ] `application.yml` 의 두 값이 [../tech-stack.md §4.5](../tech-stack.md)와 같고 주석이 출처와 짝인 까닭을 적는다
+- [ ] **두 키는 main `application.yml` 에 있고 `application-test.yml`·`application-prod.yml` 은 그 키를 적지 않는다** — 읽어서 확인하고 보고에 적는다. 테스트는 이 변이를 잡지 못한다 — 두 키를 `application-test.yml` 에만 적어도 효과·값 테스트가 모두 녹색이고, `application-prod.yml` 이 덮어써도 같다(`D-53` 의 리뷰 1라운드가 쟀다)
+- [ ] 핸들러의 매핑·로그 수준과 판정 순서가 그대로다 — B-15·B-23 의 검증표가 그대로 통과한다
+- [ ] **아래 변이마다 표의 그 줄이 빨갛고, 변이마다 단언의 실패로 빨간 줄이 하나 이상 있다** — 변이를 되돌리고 `git status`·`git diff` 로 확인한다([../process/review-policy.md §4.1](../process/review-policy.md))
+- [ ] `./gradlew test` 가 녹색이다
+
+**검증** — 새 내장 Tomcat 테스트와 값 테스트, `./gradlew test`
+
+| 케이스 | 기대 결과 |
+| --- | --- |
+| ① 한글 255자 파일명(UTF-16 255단위·UTF-8 765바이트, 머리 850바이트) | 201. 응답의 `originalFilename` 과 저장된 행이 보낸 이름이다 |
+| ② 머리가 2,048바이트인 요청 — 경로 앞부분으로 채운 규칙 안의 이름(`d/` 를 979번 붙인 `a.png`) | 201. 응답의 `originalFilename` 과 저장된 행이 `a.png` 다 — multipart 해석을 지났다 |
+| ③ 머리가 2,049바이트인 요청 — ASCII 1,964자 | 413 `C008` |
+| ④ `file` 파트 하나와 작은 비파일 파트 9개(파트 10개) | 201 |
+| ⑤ `file` 파트 하나와 작은 비파일 파트 10개(파트 11개) | 413 `C008` |
+| 값 테스트 | 다섯 값이 [../tech-stack.md §4.5](../tech-stack.md)의 바이트 값·수와 같다 |
+
+> **①~⑤ 가 필요한 까닭.** ① 은 결함의 최소 재현이다 — 머리의 UTF-8 이 풀려 이름이 그대로 저장되는 것까지 본다. ① 만으로는 850바이트를 넘는 어느 한도도 녹색이다 — ②·③ 이 머리 한도를 위아래로, ④·⑤ 가 파트 수를 위아래로 묶는다. ② 가 201 과 저장 이름을 보는 것은 해석을 지났다는 증거로 400 보다 세서다. ④·⑤ 를 비파일 파트로 채우는 것은 파트 수 한도가 파트의 종류를 가리지 않아서다 — `file` 파트를 여럿 보내면 여분을 버리는 지금 동작에 기댄다. 그래서 두 키의 변이는 효과 테스트만으로도 빨갛다(아래 변이표). 값 테스트는 효과 테스트가 보지 않는 개당·요청 크기와 `max-swallow-size` 를 위해 있다 — 그 셋의 효과는 이 항목이 보지 않는다.
+
+**변이** — 「쟀다」 는 D-53 이 이 저장소의 사본(`e068309`)에서 설정만 바꿔(테스트의 `properties`) ①~⑤ 의 요청과 바인딩된 다섯 값을 탐침으로 본 것이다 — 이 항목의 테스트가 아니라 그 탐침이 본 응답과 값이다. 줄의 빨강은 그 결과로 본 것이고 이 항목의 테스트로 다시 본다. ②·④·⑤ 는 `D-53` 의 리뷰 1라운드 뒤의 꼴(경로로 채운 이름, 비파일 파트)로 다시 쟀다 — `application.yml` 에서 기존 세 값을 빼는 줄은 사본의 그 파일에서 세 줄을 지우고 쟀다. 「리뷰도 쟀다」 는 그 리뷰가 같은 방법으로 잰 것이다. 고친 모양(2KB·10)에서는 다섯 요청과 값이 모두 기대대로였다(쟀다).
+
+| 변이 | ①·② | ③ | ④·⑤ | 값 |
+| --- | --- | --- | --- | --- |
+| 지금 코드 — 두 줄이 없다 | 빨갛다 — 둘 다 413 `C008`(쟀다) | 녹색(쟀다) | ⑤ 빨갛다 — 201(쟀다) | 빨갛다 — 512바이트·50(쟀다) |
+| 파트 머리 줄을 뺀다 | 빨갛다 — 둘 다 413 `C008`(쟀다) | 녹색(쟀다) | 녹색(쟀다) | 빨갛다(쟀다) |
+| 파트 수 줄을 뺀다 | 녹색(쟀다) | 녹색(쟀다) | ⑤ 빨갛다 — 201(쟀다) | 빨갛다(쟀다) |
+| 파트 머리를 1KB 나 2,047바이트로 | ② 빨갛다 — 413 `C008`(쟀다) | 녹색(쟀다) | 녹색(쟀다) | 빨갛다(쟀다) |
+| 파트 머리를 2,049바이트·4KB·−1(한도 없음)로 | 녹색(쟀다) | 빨갛다 — 400 `C001`(쟀다) | 녹색(쟀다) | 빨갛다(쟀다) |
+| 파트 수를 9 로 | 녹색(쟀다) | 녹색(쟀다) | ④ 빨갛다 — 413 `C008`(쟀다) | 빨갛다(쟀다) |
+| 파트 수를 11·−1 로 | 녹색(쟀다) | 녹색(쟀다) | ⑤ 빨갛다 — 201(쟀다) | 빨갛다(쟀다) |
+| 기존 세 값을 바꾼다 — 개당 4MB·요청 10MB·`max-swallow-size` 2MB | 녹색(쟀다) | 녹색(쟀다) | 녹색(쟀다) | 빨갛다(쟀다. 리뷰도 쟀다) |
+| 기존 세 값을 `application.yml` 에서 뺀다 — Boot 기본값(1MB·10MB·2MB)이 된다 | 녹색(쟀다) | 녹색(쟀다) | 녹색(쟀다) | 빨갛다(쟀다) |
+
+두 키를 `spring.servlet.multipart` 아래에 적는 변이는 컨텍스트가 뜨지 않았다 — `MultipartProperties` 가 모르는 키를 받지 않는다(쟀다). 단언의 빨강이 아니어서 위 완료 기준이 세지 않는다. −1 은 Boot 가 그대로 넘긴다(쟀다) — 파트 머리는 Tomcat 이 한도를 두지 않고, 파트 수는 Tomcat 의 `maxParameterCount`(Boot 의 `server.tomcat.max-parameter-count`, 기본 10,000)가 상한으로 남는다(파트 10,000개는 201, 10,001개는 413 `C008` — `D-53` 의 리뷰 3라운드가 쟀다). 두 키를 `application-test.yml` 에만 적거나 `application-prod.yml` 이 덮어쓰는 변이는 효과·값 테스트가 모두 녹색이다(리뷰가 쟀다) — 위 완료 기준의 읽어서 하는 확인이 그 자리를 맡는다.
+
 ## 4. 넘기는 것
 
 ### 4.1 통합 계획이 I 항목으로 세울 측정 대상
 
-[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). **B-35 도 없다**(2026-12-08 `D-47`) — WARN 의 조건은 전환의 영향 행 수로 앱이 가른다. 같은 댓글을 동시에 지울 때 전환이 1행인 요청이 하나라는 것은 아래 첫 줄의 측정이다 — 2026-11-19 I-07 에서 204 가 하나였다([../domain-model.md §6](../domain-model.md)의 블록인용). **B-36 도 없다**(2026-12-08 `D-48`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 근거인 잠금 읽기의 뜻은 MySQL 의 공식 문서이고, 락 집합과 순서는 아래 「동시 답글, 같은 부모에 대한 답글 작성과 부모 삭제」 줄을 2026-11-19 I-07 이 잰 때와 같을 것으로 본다(추정 — 부모 행의 공유 락은 그때도 INSERT 의 FK 검사가 잡았다. 문서 — [../domain-model.md §6](../domain-model.md)의 작성 흐름). 정본은 실 MySQL 에서 재지 않았다고 적는다([../requirements/board.md §12](../requirements/board.md)). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-48 이 적는다. **B-37 도 없다**(2026-12-08 `D-49`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 문장은 `deleted = false` 를 조건으로 건 UPDATE 하나이고, 반복 읽기에서 그 문장이 확인의 스냅숏에 묶이지 않는다는 근거는 MySQL 의 공식 문서다 — 문서는 DML 이 막 커밋된 행에 닿을 수 있다고 적고 예시를 든다. 그래서 확인 뒤에 커밋된 삭제를 보고 0행일 것으로 본다(추론). 같은 꼴의 문장인 댓글 삭제의 전환은 아래 첫 줄의 측정(2026-11-19 I-07)에서 204 가 하나였다 — 이 문장도 그렇게 판정할 것으로 본다(추론). 정본은 실 MySQL 에서 재지 않았다고 적는다([../domain-model.md §6](../domain-model.md)의 수정 흐름). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-49 가 적는다. **B-38 도 없다**(2026-12-08 `D-50`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 문장은 그 글의 `deleted = false` 를 `IN` 부분질의로 실은 전환이고, 반복 읽기에서 그 부분질의가 락을 거는 읽기라는 근거는 MySQL 의 공식 문서다 — 문서는 그 꼴(`UPDATE t ... WHERE col IN (SELECT ... FROM s ...)`)에서 s 의 행에 공유 next-key 락을 건다고 적는다. 그래서 판정 뒤에 커밋된 글 삭제를 보고 0행일 것으로 본다(추론). 정본은 실 MySQL 에서 재지 않았다고 적는다([../domain-model.md §6.2](../domain-model.md)). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-50 이 적는다. 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
+[phase2.md §5.4](phase2.md)가 실 MySQL·실서버에서 재라고 한 것 중 board 의 것이다 — §5.4 밖에서 온 줄은 줄 머리에 그렇게 적는다. **이 계획은 항목으로 세우지 않는다** — 통합 계획([phase2-frontend-integration.md](phase2-frontend-integration.md))이 I 항목으로 세운다. 「뒤」 는 그 측정이 뜻을 갖는 B 항목이다. **B-29 는 넘긴 것이 없다**(2026-12-04 `D-37`) — 가드의 등록·순서·메시지와 멈춘 기동의 출력은 I-16 이 같은 장치로 쟀고, 더하는 이름과 판정은 테스트가 고정한다. **B-31 도 없다**(같은 날 `D-39`) — 코드의 동작이 그대로이고 jar 의 내용은 그 항목이 사본에서 본다. **B-32 도 없다**(2026-12-06 `D-41`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 이 PC 의 DB 에서 바뀌는 것이 없다는 것은 소스 읽기이고 재지 않았다([../tech-stack.md §4.1](../tech-stack.md)). **B-35 도 없다**(2026-12-08 `D-47`) — WARN 의 조건은 전환의 영향 행 수로 앱이 가른다. 같은 댓글을 동시에 지울 때 전환이 1행인 요청이 하나라는 것은 아래 첫 줄의 측정이다 — 2026-11-19 I-07 에서 204 가 하나였다([../domain-model.md §6](../domain-model.md)의 블록인용). **B-36 도 없다**(2026-12-08 `D-48`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 근거인 잠금 읽기의 뜻은 MySQL 의 공식 문서이고, 락 집합과 순서는 아래 「동시 답글, 같은 부모에 대한 답글 작성과 부모 삭제」 줄을 2026-11-19 I-07 이 잰 때와 같을 것으로 본다(추정 — 부모 행의 공유 락은 그때도 INSERT 의 FK 검사가 잡았다. 문서 — [../domain-model.md §6](../domain-model.md)의 작성 흐름). 정본은 실 MySQL 에서 재지 않았다고 적는다([../requirements/board.md §12](../requirements/board.md)). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-48 이 적는다. **B-37 도 없다**(2026-12-08 `D-49`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 문장은 `deleted = false` 를 조건으로 건 UPDATE 하나이고, 반복 읽기에서 그 문장이 확인의 스냅숏에 묶이지 않는다는 근거는 MySQL 의 공식 문서다 — 문서는 DML 이 막 커밋된 행에 닿을 수 있다고 적고 예시를 든다. 그래서 확인 뒤에 커밋된 삭제를 보고 0행일 것으로 본다(추론). 같은 꼴의 문장인 댓글 삭제의 전환은 아래 첫 줄의 측정(2026-11-19 I-07)에서 204 가 하나였다 — 이 문장도 그렇게 판정할 것으로 본다(추론). 정본은 실 MySQL 에서 재지 않았다고 적는다([../domain-model.md §6](../domain-model.md)의 수정 흐름). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-49 가 적는다. **B-38 도 없다**(2026-12-08 `D-50`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 닫는 문장은 그 글의 `deleted = false` 를 `IN` 부분질의로 실은 전환이고, 반복 읽기에서 그 부분질의가 락을 거는 읽기라는 근거는 MySQL 의 공식 문서다 — 문서는 그 꼴(`UPDATE t ... WHERE col IN (SELECT ... FROM s ...)`)에서 s 의 행에 공유 next-key 락을 건다고 적는다. 그래서 판정 뒤에 커밋된 글 삭제를 보고 0행일 것으로 본다(추론). 정본은 실 MySQL 에서 재지 않았다고 적는다([../domain-model.md §6.2](../domain-model.md)). 세운다면 무엇을 잴지는 [phase1.md](phase1.md)의 D-50 이 적는다. **B-39 도 없다**(2026-12-09 `D-53`) — 오케스트레이터가 그날 측정 항목을 세우지 않기로 정했다. 한도는 내장 Tomcat 이 집행하고, B-39 의 테스트가 같은 `application.yml` 로 내장 Tomcat 을 띄워 본다. 브라우저가 싣는 머리는 소스 읽기다([../tech-stack.md §4.5](../tech-stack.md)). 아래 B-27 의 줄의 가드 표는 그날의 표라 `D-37` 의 행이 없다.
 
 | 측정 대상 | 근거 | 뒤 |
 | --- | --- | --- |
@@ -1495,9 +1580,9 @@ DELETE /attachments/{id}  한 트랜잭션
 - **표의 콜레이션이 게시글 `keyword` 검색에도 걸린다 — B-32 가 받는다**(2026-11-20 `D-26`, 근거 I-08. 2026-12-06 `D-41`). 오케스트레이터가 2026-12-06 에(사용자가 맡겼다) 지금의 값을 바꾸지 않고 마이그레이션에 적기로 정했다([../tech-stack.md §4.1](../tech-stack.md)) — 검색의 비교는 그대로이고, 검색에 미치는 영향은 여전히 재지 않았다. 앞 판은 이렇게 적었다 — 표가 서버의 기본 콜레이션 `utf8mb4_0900_ai_ci` 를 받아 대소문자뿐 아니라 악센트 등도 같게 본다([../tech-stack.md §4.1](../tech-stack.md)). 검색에 미치는 영향은 재지 않았다. 후보는 [phase2-auth-member.md §5.3](phase2-auth-member.md)의 콜레이션 줄이 갖는다
 - **auth·member 계획의 새 후보 둘이 board 에도 걸린다**(2026-12-07 `D-44` 가 남긴 관찰). [phase2-auth-member.md §5.3](phase2-auth-member.md)의 「401 응답에 `WWW-Authenticate` 가 없다」 와 「`iss` 가 계약값이 아닌 토큰을 auth·board 는 받는다」 줄이다 — board 의 401 에도 그 헤더가 없었고, board 도 `iss` 만 다른 토큰을 인증 경로에서 유효한 토큰처럼 처리했다(sp-board `8995120` 의 사본, [phase1.md](phase1.md)의 D-44). 후보는 그 두 줄이 갖는다
 - **sp-board `JwtAuthenticationTest` 의 메서드 이름이 단언보다 세다**(2026-12-07 B-34 의 리뷰가 남긴 관찰). `8995120` 의 `JwtAuthenticationTest.java:104` 의 `유효_토큰으로_글_작성_경로를_통과한다` 는 표시 이름이 「401 이 아니다」 이고 단언도 그것뿐이라, 그 경로의 규칙을 닫아도 녹색이다([phase1.md](phase1.md)의 D-43 이 잰 변이). 다음에 그 파일을 고치는 항목의 몫이다 — 그것만으로 항목을 세우지 않는다
-- **업로드 한도의 정본 값을 지키는 테스트가 없다**(2026-12-07 `D-45` 가 남긴 관찰). [../tech-stack.md §4.5](../tech-stack.md)의 `spring.servlet.multipart.max-file-size`·`max-request-size` 와 `server.tomcat.max-swallow-size` 는 정본 값이고 `application.yml` 에 있다. sp-board `8995120` 의 테스트에는 그 값을 읽어 정본과 견주는 것이 없다 — 테스트 트리를 세 키의 이름과 값, Boot 가 그 값을 담는 설정 객체(`MultipartProperties`·`ServerProperties`)와 `DataSize` 로 훑었다(코드 읽기). B-15 의 완료 기준은 그 설정이 §4.5 의 값이기를 요구하지만 검증표에 그 값을 보는 줄이 없다. 그래서 값이 바뀌거나 빠져도 빨개지는 테스트가 없다 — 빠지면 Boot 의 기본값으로 뜬다(개당 한도는 1MB, 같은 표). 같은 표의 `server.forward-headers-strategy` 는 `ForwardHeadersStrategyTest` 가 보고, auth·member 의 요청 수 제한 값은 서비스마다 `RateLimitConfigTest` 가 `application.yml` 에서 읽어 본다([../tech-stack.md §4.6](../tech-stack.md)). 기동 가드는 정본이 요구하지 않는다 — 그 절의 요청 수 제한 가드는 정본 값 일반의 규칙이 아니다. 견줄 테스트를 둘지는 정하지 않았다
+- **업로드 한도의 정본 값을 지키는 테스트가 없다 — B-39 가 받는다**(2026-12-07 `D-45` 가 남긴 관찰. 2026-12-09 `D-53`). 오케스트레이터가 그날 B-39 에 넣기로 정했다 — 바인딩된 설정 객체를 [../tech-stack.md §4.5](../tech-stack.md)의 값과 리터럴로 견주는 값 테스트 하나이고 효과 테스트와 섞지 않는다. 앞 판은 이렇게 적었다 — [../tech-stack.md §4.5](../tech-stack.md)의 `spring.servlet.multipart.max-file-size`·`max-request-size` 와 `server.tomcat.max-swallow-size` 는 정본 값이고 `application.yml` 에 있다. sp-board `8995120` 의 테스트에는 그 값을 읽어 정본과 견주는 것이 없다 — 테스트 트리를 세 키의 이름과 값, Boot 가 그 값을 담는 설정 객체(`MultipartProperties`·`ServerProperties`)와 `DataSize` 로 훑었다(코드 읽기). B-15 의 완료 기준은 그 설정이 §4.5 의 값이기를 요구하지만 검증표에 그 값을 보는 줄이 없다. 그래서 값이 바뀌거나 빠져도 빨개지는 테스트가 없다 — 빠지면 Boot 의 기본값으로 뜬다(개당 한도는 1MB, 같은 표). 같은 표의 `server.forward-headers-strategy` 는 `ForwardHeadersStrategyTest` 가 보고, auth·member 의 요청 수 제한 값은 서비스마다 `RateLimitConfigTest` 가 `application.yml` 에서 읽어 본다([../tech-stack.md §4.6](../tech-stack.md)). 기동 가드는 정본이 요구하지 않는다 — 그 절의 요청 수 제한 가드는 정본 값 일반의 규칙이 아니다. 견줄 테스트를 둘지는 정하지 않았다
 - **댓글 수정이 삭제와 겹치면 지운 댓글이 되살아난다 — B-37 이 받는다**(2026-12-08 `D-48` 의 리뷰가 찾았다. 같은 날 `D-49`). 오케스트레이터가 그날(사용자가 맡겼다) 닫기로 정했다 — 수정은 `deleted = false` 를 조건으로 건 UPDATE 하나이고 0행이면 404 `CM001` 이다([../requirements/board.md §5](../requirements/board.md)의 규칙 10, [../domain-model.md §6](../domain-model.md)의 수정 흐름). 측정 항목은 세우지 않는다. 다음은 `D-48` 이 적은 그대로다 — 수정은 댓글을 엔티티로 고쳐 더티 체킹으로 저장하는데, `Comment` 에 바뀐 컬럼만 싣는 설정이 없어 그 UPDATE 가 모든 컬럼을 싣는다 — `update comment set content=?,deleted=?,parent_id=?,post_id=?,updated_at=?,writer_id=?,writer_nickname=? where id=?`(sp-board `de63666` 의 사본, H2). 그 UPDATE 직전에 다른 스레드가 같은 댓글을 지우고 커밋하자 수정이 예외 없이 끝났고 댓글이 활성으로 돌아왔다 — 활성 1·`comment_count` 0 이라 근거 행과 어긋난 상태다([../domain-model.md §6](../domain-model.md)의 표). 그 자리에 글 삭제를 끼우면 지워진 글 아래에 활성 댓글이 남았다(`comment_count` 1). 둘 다 3/3 이고 `D-48` 이 다시 쟀다. 실 MySQL 은 재지 않았다 — 그 UPDATE 는 읽어 둔 값을 그대로 쓰므로 반복 읽기에서도 같을 것으로 본다(추정). 같은 꼴의 선례는 B-18 이다 — `Post` 에 `@DynamicUpdate` 를 달아 글 수정·삭제가 읽어 둔 집계를 다시 쓰지 않게 했다. 사본에서 `Comment` 에 같은 설정을 달자 UPDATE 가 `deleted` 를 싣지 않게 되어 — 저장된 `updated_at` 과 같은 초 안에 고치면 `update comment set content=? where id=?`, 그보다 뒤면 `set content=?,updated_at=?`(감사 시각은 초로 자른다, D-48 의 리뷰가 쟀다) — 댓글이 되살아나지 않았지만, 지운 댓글의 수정은 그대로 예외 없이 끝났다(`D-48` 이 쟀다). 앞 판은 이 줄을 이렇게 맺었다 — 정하지 않았다(닫을지와 그 수단, 그 경합에서 수정이 받을 응답). B-36 은 다루지 않는다 — 작성 경로의 항목이다
 - **글 수정·삭제가 글 삭제와 겹치면 지운 글에 쓰고 성공으로 답한다**(2026-12-08 `D-49` 가 찾았다). 글 수정·삭제는 판정 읽기(`PostReader`)를 잠그지 않고, 글을 엔티티로 고쳐 더티 체킹으로 저장한다. 사본(sp-board `659bfe9`, H2)에서 글 수정의 `update post` 직전에 다른 스레드가 실제 삭제 경로로 그 글을 지우고 커밋하자 수정이 예외 없이 끝났고(200), 글은 지운 채로 제목·본문이 바뀌었다 — 그 UPDATE 는 저장된 `updated_at` 과 같은 초 안에 고치면 `update post set content=?,title=? where id=?`, 그보다 뒤면 `update post set content=?,title=?,updated_at=? where id=?` 였다(D-49 의 리뷰가 두 모양을 각 5/5 로 쟀다). 같은 자리에 ADMIN 의 삭제를 끼운 글 삭제는 둘 다 예외 없이 끝났다(204). 두 경합 모두 15/15 다. 순차에서는 지운 글의 수정·삭제가 404 `P001` 이다([../api-contract.md §4.4](../api-contract.md)). **데이터는 어긋나지 않았다** — B-18 의 `@DynamicUpdate` 로 그 UPDATE 가 `deleted` 와 집계를 싣지 않아 글이 되살아나지 않았고, 지운 글은 404 라 바뀐 제목·본문이 보이지 않는다. 같은 모양의 수단은 댓글 수정(B-37)의 조건부 UPDATE 다 — `… where id = ? and deleted = false` 가 0행이면 404 `P001`. **정하지 않았다** — 닫을지와 그 수단, 그 경합에서 받을 응답. B-37 은 다루지 않는다 — 댓글 수정의 항목이다
 - **조회수 판정의 창은 정본에 없다**(2026-12-08 `D-50` 이 남긴 관찰, 코드 읽기). 상세 조회는 404 판정·조회수 판정·응답의 읽기를 트랜잭션을 나눠 차례로 끝낸다. sp-board `5da76ab` 의 `PostService.java:190`~`:192` 의 주석이 그 사이에 글 삭제가 커밋되면 판정 행과 +1 이 지워진 글에 남을 수 있고 응답은 404 `P001` 이라고 적는다 — 판정은 글의 삭제 여부를 다시 보지 않는다. 글 삭제 뒤에도 그 글에 쓰는 경로다. [../requirements/board.md §9](../requirements/board.md)·[../domain-model.md §4.5](../domain-model.md)·[../api-contract.md §4.8](../api-contract.md)에는 그 창이 없다. 재지 않았다. **정하지 않았다** — 정본에 적을지와 닫을지
 - **답글 수정의 성공 응답을 보는 테스트가 없다**(2026-12-08 B-37 의 리뷰가 남긴 관찰. `D-50` 의 리뷰 1라운드 뒤에 적었다). 응답의 `parentId` 값을 단언하는 것은 `CommentControllerTest` 의 작성 테스트뿐이다 — sp-board `5da76ab` 의 `:189`·`:762`·`:789`. 답글을 고쳐 200 을 받는 테스트가 없다 — 수정의 성공 테스트는 최상위 댓글을 고치고, 답글의 수정은 남의 답글의 403(`:1027`)뿐이다(코드 읽기). 다음에 그 파일을 고치는 항목의 몫이다 — 그것만으로 항목을 세우지 않는다
-- **다바이트 문자로 된 긴 파일명의 업로드가 413 `C008` 이다 — F-15 착수 전에 정한다**(2026-12-08 `D-52` 의 리뷰가 찾았다). 리뷰가 sp-board `e068309` 의 사본에서 내장 Tomcat 으로 쟀다 — 1KiB 파일, 유효한 토큰, 본문을 다 보낸 뒤 읽는 원시 소켓. 한글이 든 134자 파일명(UTF-8 394바이트, 파트 머리 479바이트)은 크기 판정을 지났고(없는 글이라 404 `P001`), 154자(454바이트, 파트 머리 539바이트)와 255자(757바이트, 파트 머리 842바이트)는 413 `C008` 이었다. ASCII 255자(파트 머리 340바이트)는 지났다. **원인**(읽은 것) — Tomcat 10.1.55 의 `MultipartStream` 은 파트의 머리가 파트 머리 한도를 넘으면 「Header section has more than %s bytes (maybe it is not properly terminated)」 의 `SizeLimitExceededException` 을 던지고(바이트코드), board 는 413 `C008` 을 냈다 — sp-board `e068309` 에서 그 코드는 `MaxUploadSizeExceededException` 의 핸들러에서만 나므로 그 예외가 크기 위반으로 넘어왔다. 그 한도는 Boot 3.5.16 의 `server.tomcat.max-part-header-size` 이고 기본값이 512바이트다(`ServerProperties.Tomcat` 의 바이트코드). sp-board `e068309` 의 `application.yml` 은 그 키를 적지 않고, [../tech-stack.md §4.5](../tech-stack.md)의 표에도 그 키가 없다. **어긋나는 정본** — [../requirements/board.md §11](../requirements/board.md)은 정리한 파일명을 1~255자로 받고, [../api-contract.md §4.7](../api-contract.md)은 파일명이 규칙 밖이면 400 `C001`, 413 `C008` 은 파일이나 요청이 크기 한도를 넘을 때라고 적는다 — 규칙 안의 파일명이 크기 위반으로 거절된다. sp-board `e068309` 의 255자 파일명 테스트는 `MockMvc` 에 ASCII 로 보내 이 길을 지나지 않는다 — `MockMvc` 는 컨테이너의 multipart 해석을 거치지 않는다([../tech-stack.md §4.5](../tech-stack.md)의 블록인용). **F-15 에 걸린다** — 화면이 개당 한도로 먼저 거른 뒤 받는 서버의 413 `C008` 은 이 경우일 가능성이 크고, 그때 F-15 의 「`C008` 을 파일 크기 한도로」 안내는 원인을 지어낸다([phase2-frontend-integration.md §5](phase2-frontend-integration.md)). **정하지 않았다** — 한도를 올릴지(그 값), 계약에 적을지, 화면의 `C008` 문장을 바꿀지
+- **다바이트 문자로 된 긴 파일명의 업로드가 413 `C008` 이다 — B-39 가 받는다**(2026-12-08 `D-52` 의 리뷰가 찾았다. 2026-12-09 `D-53`). 오케스트레이터가 그날(사용자가 맡겼다) `server.tomcat.max-part-header-size` 를 2KB 로, 짝으로 `server.tomcat.max-part-count` 를 10 으로 정본 값에 두었다([../tech-stack.md §4.5](../tech-stack.md)) — 브라우저가 싣는 꼴로 보낸, 정리하기 전 255자 이하인 파일명이 — 형식이 등록된 이름이면 — 크기 위반으로 거절되지 않는다. 그 한도를 넘는 머리는 그대로 413 `C008` 이고 계약에 적었다([../api-contract.md §4.7](../api-contract.md), [../requirements/board.md §11](../requirements/board.md)). 화면의 `C008` 안내는 그대로다 — F-15 는 끝 이름만 싣고 서버 의존에 B-39 를 둔다([phase2-frontend-integration.md](phase2-frontend-integration.md)). 측정 항목은 세우지 않는다. 잰 것과 버린 안은 [phase1.md](phase1.md)의 D-53 이 갖는다. 앞 판은 이렇게 적었다 — 리뷰가 sp-board `e068309` 의 사본에서 내장 Tomcat 으로 쟀다 — 1KiB 파일, 유효한 토큰, 본문을 다 보낸 뒤 읽는 원시 소켓. 한글이 든 134자 파일명(UTF-8 394바이트, 파트 머리 479바이트)은 크기 판정을 지났고(없는 글이라 404 `P001`), 154자(454바이트, 파트 머리 539바이트)와 255자(757바이트, 파트 머리 842바이트)는 413 `C008` 이었다. ASCII 255자(파트 머리 340바이트)는 지났다. **원인**(읽은 것) — Tomcat 10.1.55 의 `MultipartStream` 은 파트의 머리가 파트 머리 한도를 넘으면 「Header section has more than %s bytes (maybe it is not properly terminated)」 의 `SizeLimitExceededException` 을 던지고(바이트코드), board 는 413 `C008` 을 냈다 — sp-board `e068309` 에서 그 코드는 `MaxUploadSizeExceededException` 의 핸들러에서만 나므로 그 예외가 크기 위반으로 넘어왔다. 그 한도는 Boot 3.5.16 의 `server.tomcat.max-part-header-size` 이고 기본값이 512바이트다(`ServerProperties.Tomcat` 의 바이트코드). sp-board `e068309` 의 `application.yml` 은 그 키를 적지 않고, [../tech-stack.md §4.5](../tech-stack.md)의 표에도 그 키가 없다. **어긋나는 정본** — [../requirements/board.md §11](../requirements/board.md)은 정리한 파일명을 1~255자로 받고, [../api-contract.md §4.7](../api-contract.md)은 파일명이 규칙 밖이면 400 `C001`, 413 `C008` 은 파일이나 요청이 크기 한도를 넘을 때라고 적는다 — 규칙 안의 파일명이 크기 위반으로 거절된다. sp-board `e068309` 의 255자 파일명 테스트는 `MockMvc` 에 ASCII 로 보내 이 길을 지나지 않는다 — `MockMvc` 는 컨테이너의 multipart 해석을 거치지 않는다([../tech-stack.md §4.5](../tech-stack.md)의 블록인용). **F-15 에 걸린다** — 화면이 개당 한도로 먼저 거른 뒤 받는 서버의 413 `C008` 은 이 경우일 가능성이 크고, 그때 F-15 의 「`C008` 을 파일 크기 한도로」 안내는 원인을 지어낸다([phase2-frontend-integration.md §5](phase2-frontend-integration.md)). **정하지 않았다** — 한도를 올릴지(그 값), 계약에 적을지, 화면의 `C008` 문장을 바꿀지

@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v105
-updated: 2026-12-08
+version: v106
+updated: 2026-12-09
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -5526,6 +5526,115 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-08 이다. CR 이 없다 |
 
 **리뷰 1라운드**(2026-12-08) — APPROVED, minor 5·nit 2 를 커밋 전에 고쳤다. 리뷰가 sp-board `e068309` 의 사본에서 탐침을 같은 PC·같은 JDK 로 재현했다. 다 보낸 뒤 읽는 클라이언트의 예외를 연결 리셋에서 연결 중단으로 고쳤다 — 리뷰의 재현에서는 쓰기와 이어진 읽기가 매번 WSAECONNABORTED 였고 이 항목의 실행에서는 쓰기가 WSAECONNRESET·읽기가 WSAECONNABORTED 였다. Chromium 의 추론에 중단이면 응답을 읽어 보지 않는다는 갈래를 더했다(결론은 그대로다). Tomcat 의 근거를 10.1.55 의 바이트코드와 11.0.21 의 소스로 밝혔다. 「maxSwallowSize exceeded」 가 남는 요청을 본문을 계속 보낸 요청으로 좁히고, 이 항목의 보내며 읽는 클라이언트가 응답 뒤에도 보냈다는 것을 적었다. F-15 의 검증에 한도의 두 줄의 크기를 테스트에 리터럴로 적으라는 문장을 더했고, 이 절의 완료 기준을 F-15 의 실제 배치대로 고쳤다. nit 둘은 `endRequest` 의 조건(오류 상태)과 「그 표」 가 가리키는 표다. **리뷰가 찾은 것** — 다바이트 문자로 된 긴 파일명의 업로드가 413 `C008` 이다(Boot 의 `server.tomcat.max-part-header-size` 기본값 512바이트). 이 항목은 정하지 않고 [phase2-board.md §4.3](phase2-board.md)에 새 후보로, [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 F-15 에 걸린다는 줄로 적었다 — F-15 착수 전에 정한다.
+
+### D-53 브라우저 꼴로 255자 이하로 보낸 다바이트 파일명이 413 이 되지 않는다 — 파트 머리 한도를 정본 값으로 두고 B-39 를 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-board.md §4.3](phase2-board.md)의 「다바이트 문자로 된 긴 파일명의 업로드가 413 `C008` 이다」 줄이다(2026-12-08 `D-52` 의 리뷰가 찾았다). 코드는 B-39 가 고친다 |
+| 참조 | [../tech-stack.md §4.5](../tech-stack.md), [../api-contract.md §4.7](../api-contract.md)·§8.1, [../requirements/board.md §11](../requirements/board.md)·§4, [../conventions.md §6.1](../conventions.md), [../security.md §8](../security.md), [phase2-board.md](phase2-board.md)의 B-15·B-23·B-39 와 §4.1·§4.3, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-15 와 §5, [../process/review-policy.md §8.1](../process/review-policy.md), D-30·D-45·D-52 |
+
+**오케스트레이터가 2026-12-09 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** `server.tomcat.max-part-header-size` 를 2KB 로, 짝으로 `server.tomcat.max-part-count` 를 10 으로 [../tech-stack.md §4.5](../tech-stack.md)의 정본 값에 둔다. 그 한도를 넘는 요청은 413 `C008` 이고 계약에 적는다. 코드는 B-39([phase2-board.md](phase2-board.md))가 고치고 `D-45` 가 남긴 관찰(업로드 한도의 정본 값을 지키는 테스트가 없다)도 받는다. F-15 의 안내는 그대로이고, 서버 의존에 B-39 를, 산출물에 끝 이름만 싣는 줄을 둔다. 측정 항목은 세우지 않는다.
+
+**무엇이 문제였나.** board 는 multipart 파트 하나의 머리를 Boot 기본값인 512바이트까지만 받았다 — sp-board `e068309` 의 `application.yml` 이 그 키를 적지 않는다. 브라우저는 파일명을 원시 바이트로 머리에 싣고 UTF-8 에서 한글은 한 자가 3바이트라, 한글 142자와 `.png`(머리 515바이트)부터 413 `C008` 이었다. [../requirements/board.md §11](../requirements/board.md)은 정리한 이름을 1~255자로 받고, [../api-contract.md §4.7](../api-contract.md)은 규칙 밖의 이름을 400 `C001` 로, 413 `C008` 을 파일·요청이 크기 한도를 넘을 때로 적었다 — 규칙 안의 긴 이름이 크기 위반으로 거절됐다. 스위트의 255자 파일명 테스트는 `MockMvc` 에 ASCII 로 보내 이 길을 지나지 않았다. F-15 의 정의는 업로드의 413 `C008` 을 파일 크기 한도로 안내하므로 이 경우에는 원인을 지어낸다([phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 그 줄이 적었다).
+
+**정한 것** — 값과 셈은 [../tech-stack.md §4.5](../tech-stack.md)가, 응답은 [../api-contract.md §4.7](../api-contract.md)·§8.1 과 [../requirements/board.md §11](../requirements/board.md)이 갖는다
+- **파트 머리 한도 2KB** — 브라우저가 싣는 머리는 76바이트에 이름과 형식의 바이트를 더한 것이다. 브라우저 꼴로(UTF-8 원시 바이트, `filename*` 없이) 보낸 정리하기 전 255자 이하인 이름은 코드 포인트로 읽어도 1,020바이트 이하이고, 형식이 등록된 이름이면 255자 이하라(RFC 6838 §4.2 의 문법 — File API 는 형식의 길이를 두지 않는다) 1,351바이트를 넘지 않는다. 그 밖의 이름은 정리하면 규칙 안이어도 넘을 수 있다 — 예: 경로 앞부분이나 제어 문자를 붙여 그보다 길게 보낸 이름, `filename*` 로 보낸 이름(퍼센트 인코딩이라 한 바이트가 세 자가 된다). 한도는 정리 전의 머리에 걸린다. 1KB 는 코드 포인트로 읽은 이모지 255개(머리 1,105바이트)에 모자라고, 4KB 는 파트 수 10 과 짝지어도 기본값의 어림보다 크다(4,096×10 > 512×50 — 아래 줄)
+- **파트 수 한도 10 — 짝이다** — 업로드는 파트 하나다. Tomcat 문서는 multipart 의 메모리를 파트 머리 한도 × 파트 수 × 연결 수 × 2 로 어림한다. 머리만 2KB 로 올리면 그 어림이 네 배가 되고, 파트 수를 10 으로 두면 기본값의 어림보다 작다(2,048×10 < 512×50). 메모리는 재지 않았다
+- **한도를 넘는 머리는 413 `C008` 이다 — 계약에 적는다** — 413 줄을 multipart 해석이 한도를 넘어 실패한 경우로 넓히고 예를 든다 — 개당·요청 크기, 파트 머리, 파트 수, 파일이 아닌 파트의 합(Tomcat 의 `maxPostSize` — Boot 의 `server.tomcat.max-http-form-post-size`, [../tech-stack.md §4.5](../tech-stack.md)에 없는 Boot 기본값 2MB). **닫힌 목록으로 적지 않는다** — Spring 이 해석 실패를 그 문장에서 한도의 낱말을 찾아 가르므로(`handleParseFailure`) 넘으면 이 코드가 되는 한도가 더 있을 수 있다. 규칙 밖의 이름 줄과 판정 순서에 파트 머리 한도가 앞선다는 것을 적는다. 이 코드의 문장(「요청 크기가 허용 한도를 넘었습니다.」)은 파트 머리와 파일이 아닌 파트의 합의 초과에도 참이고 파트 수 초과에는 넓다 — 정상 클라이언트는 파일 파트 하나만 보내 닿지 않는다([../api-contract.md §8.1](../api-contract.md)의 `C008` 문단)
+- **화면의 `C008` 안내는 그대로다** — 파일 선택기의 끝 이름으로는 2KB 에 닿지 않을 것으로 본다(추정 — OS 의 이름 길이 한도를 읽지 않았다). F-15 는 끝 이름만 싣는다 — Chromium 은 디렉터리로 고른 파일의 상대 경로를 이름으로 싣고, 긴 경로는 413 이었다(아래 잰 것). F-15 의 서버 의존에 B-39 를 둔다 — 실서버에서 브라우저 꼴로 255자 이하로 보낸 이름이 413 이 되지 않으려면 필요하다. 화면의 단위 테스트와 e2e 는 스텁이라 그것에 기대지 않는다
+- **코드는 B-39 가 고친다** — `application.yml` 두 줄, 내장 Tomcat 회귀 테스트(세 서비스 저장소의 첫 `RANDOM_PORT` 테스트), 정본 값을 견주는 값 테스트(`D-45` 의 관찰), 핸들러 javadoc 의 한 문장
+- **측정 항목을 세우지 않는다** — 한도는 내장 Tomcat 이 집행하고 B-39 의 테스트가 같은 `application.yml` 로 그것을 띄워 본다
+
+**읽은 것과 잰 것**(2026-12-09 — sp-board `e068309` 를 클론한 사본이다. 서비스·실 MySQL·WSL·브라우저를 쓰지 않았다. 사본에 일회성 `@SpringBootTest(webEnvironment = RANDOM_PORT)` 테스트를 넣어 테스트 프로파일(H2)로 돌렸다 — 원시 소켓으로 머리의 바이트를 그대로 보냈고, 유효한 USER 토큰으로 그 계정의 글에 1KiB PNG 를 올렸다. 핸들러 앞에 둔 탐침용 예외 해석기가 예외의 사슬을 적었다. 괄호 안에 단위 없이 적은 수는 파트 머리의 바이트다)
+- **기본값에서**(잰 것) — 머리 512바이트는 지났고 513바이트는 413 `C008` 이었다 — 빈 줄까지 센다. 한글 130자+`.png`(479)·141자+`.png`(512)·ASCII 255자(340)는 201 에 이름이 그대로 저장됐고, 한글 142자+`.png`(515)·150자+`.png`(539)·251자+`.png`(842)·255자(850)는 413 `C008` 이었다 — `D-52` 의 리뷰가 잰 넷(479·539·842·340)과 같다. 토큰이 없으면 머리 850바이트도 401 `A001` 이었다 — 인증이 먼저다. 파트 50개는 201, 51개는 413 `C008` 이었다
+- **한도를 바꾸어**(잰 것 — 1KB·2KB·4KB) — 머리가 한도와 같으면 지나고 한 바이트 더하면 413 이었다(넷 다). 2KB 에서 한글 255자(850), 같은 이름에 `application/octet-stream`(865)·65자의 형식(906), 이모지 127개+`a`(594)는 201 이었다. 이모지 255개(1,105)는 1KB 에서 413, 2KB 에서 400 `C001` 이었다 — 지금 코드는 UTF-16 단위로 세어 510자다. 규칙 밖의 한글 256자(853)는 1KB 부터, 600자(1,885)는 2KB 부터 400 `C001` 이었고, 700자(2,185)는 2KB 에서 413·4KB 에서 400 이었다. 한글 255자를 `filename*` 로만 보내면 머리가 2,386바이트, `filename` 과 함께 보내면 3,164바이트라 4KB 에서만 지났다 — Spring 은 `filename*` 를 풀어 저장했다. `filename` 안의 퍼센트 인코딩은 풀지 않았다(한글 28자가 252자의 `%EA%B0%80…` 로 저장됐다)
+- **2KB 와 파트 수 10 을 함께**(잰 것) — 한글 255자는 201, `dir/` 를 붙인 한글 255자는 201(끝 이름으로 저장), 1,320바이트의 경로를 붙인 한글 255자(2,170)는 413 `C008` 이었다. 파트 10개는 201, 11개는 413 `C008` 이었다. 받침 있는 한글 85음절을 NFD 로 보내면(255자·765바이트) 201 에 NFD 그대로 저장됐고 86음절(258자)은 400 `C001` 이었다. 이름의 `"` 를 브라우저처럼 `%22` 로 바꿔 보내면 `a%22b%22.png` 로 저장됐다
+- **예외의 사슬**(잰 것과 바이트코드) — 넷 다 `MaxUploadSizeExceededException`(최대 크기 −1) ← `IllegalStateException` ← Tomcat 의 예외로 핸들러에 닿았다. 파트 머리는 `SizeLimitExceededException` 의 「Header section has more than %s bytes (maybe it is not properly terminated)」(실제 크기는 늘 한도+1 로 적힌다), 요청 한도도 같은 클래스의 「the request was rejected because its size (%s) exceeds the configured maximum (%s)」, 개당 한도는 `FileSizeLimitExceededException`, 파트 수는 `FileCountLimitExceededException` 이었다. Tomcat 10.1.55 의 `Request.parseParts` 가 크기·파트 수의 예외를 `IllegalStateException` 으로 감싸고, spring-web 6.2.19 의 `StandardMultipartHttpServletRequest.handleParseFailure` 가 사슬의 `toString()` 에서 한도의 낱말(예: exceed·limit 와 size·length·count)을 찾아 그 예외로 바꾼다 — 이 넷만이 아니다. 리뷰가 잰 파일이 아닌 파트의 합은 사슬이 짧다 — `MaxUploadSizeExceededException` ← Tomcat 이 직접 던진 `IllegalStateException`(그 문장을 담는다)의 두 고리이고 감싼 fileupload 예외가 없다. `Request.parseParts` 가 해석 중의 크기·파트 수 예외는 `IllegalStateException` 으로 감싸고, 해석을 마친 뒤의 `maxPostSize` 검사는 그 예외를 바로 던진다(바이트코드 — 아래 「다루지 않는다」). 핸들러는 예외를 보지 않고 WARN 한 줄을 남긴다
+- **기본값과 집행**(바이트코드) — Boot 3.5.16 의 `ServerProperties.Tomcat` 이 파트 머리 512바이트·파트 수 50·`max-swallow-size` 2MB, `MultipartProperties` 가 개당 1MB·요청 10MB 다. Tomcat 10.1.55 의 `Connector` 도 512·50 이다. `MultipartStream.readHeaders` 가 머리를 바이트마다 세어 한도를 넘는 순간 위 예외를 던진다. Spring 은 파일명을 `ContentDisposition` 으로 읽는다 — `filename*` 는 RFC 5987 로 풀고 `filename` 의 퍼센트 인코딩은 풀지 않는다. sp-auth `06ecb57`·sp-member `0798039` 의 `application.yml`·`application-prod.yml` 은 multipart·Tomcat 한도 키를 적지 않는다
+- **브라우저**(읽은 것 — 2026-12-09 에 읽은 Chromium main 의 `third_party/blink/renderer/platform/network/form_data_encoder.cc`·`third_party/blink/renderer/core/html/forms/form_data.cc`, Firefox main 의 `dom/html/HTMLFormSubmission.cpp`, HTML 표준의 multipart/form-data 인코딩 알고리즘, RFC 7578 §4.2) — 두 엔진 모두 파일 파트에 `Content-Disposition: form-data; name="<이름>"; filename="<파일명>"` 과 `Content-Type: <형식>` 만 싣는다. 파일명은 인코딩한 바이트 그대로이고 `"`·CR·LF 만 `%22`·`%0D`·`%0A` 로 바꾼다 — 표준이 「The user agent must not perform any other escapes.」 라 적는다. `filename*` 는 쓰지 않는다 — RFC 7578 이 그 파라미터를 「MUST NOT be used」 라 적는다. 형식이 비면 `application/octet-stream` 이다. Chromium 의 스크립트 `FormData` 는 UTF-8 이다. Chromium 은 `webkitRelativePath` 가 있으면 그것을, `append` 의 셋째 인자가 있으면 그것을 파일명으로 싣는다. Firefox 는 설정(`StaticPrefs::dom_webkitBlink_dirPicker_enabled`)이 켜져 있으면 상대 경로를 싣는다. Firefox 의 `FormData` 인코딩과 Safari 는 읽지 않았다
+- **Tomcat 문서**(읽은 것 — 2026-12-09, 10.1 의 HTTP 커넥터 설정과 보안 공지) — `maxPartHeaderSize`(기본 512)·`maxPartCount`(기본 50)의 설명과 「As a guide, the memory required is maxPartHeaderSize x maxPartCount x maxConnections x 2 (due to the implementation).」. 두 한도는 10.1.42 의 DoS 공지 둘(CVE-2025-48976·CVE-2025-48988)이 들였다 — 그 공지는 `maxPartCount` 의 기본을 10 이라 적고 10.1.55 는 50 이다. 바뀐 때는 읽지 않았다
+- **스위트**(읽은 것) — sp-board `e068309` 의 255자 파일명 테스트(`AttachmentControllerTest`·`AttachmentFilenameTest`)는 ASCII 이고 `MockMvc`·단위 테스트다. sp-board `e068309`·sp-auth `06ecb57`·sp-member `0798039` 에 `RANDOM_PORT` 테스트가 없다. 「자」 는 코드가 UTF-16 단위로 센다 — `AttachmentFilename` 의 javadoc 이 정본이 단위를 정하지 않았다고 적는다
+- **B-39 의 변이**(잰 것) — 위 사본에서 B-39 의 ①~⑤ 와 바인딩된 다섯 값을 설정 변이마다 돌렸다 — B-39 의 변이표가 적는다
+
+**고치지 않는 자리**
+- [../conventions.md §6.1](../conventions.md) — 매핑 표와 「크기 한도 위반은 **컨트롤러를 고르기 전**, `DispatcherServlet` 이 요청을 multipart 로 해석하는 단계에서 난다」 는 그대로 참이다. 파트 머리·파트 수도 같은 예외로 온다는 것은 [../api-contract.md §8.1](../api-contract.md)의 `C008` 문단이 적는다
+- [../security.md §8](../security.md)의 「큰 요청으로 디스크·메모리를 채운다」 줄 — 통제 칸의 「multipart 한도」 가 두 한도를 품는다([../tech-stack.md §4.5](../tech-stack.md))
+- [../requirements/board.md §4](../requirements/board.md)의 첨부 파일 줄(「파일명 1~255자(§11)」) — §11 을 가리킨다
+- [phase2-board.md](phase2-board.md)의 B-15 — 판정을 뒤집지 않고 블록인용을 달았다. B-23 — 255자 테스트는 정리와 저장을 보는 것이라 그대로 참이고, 완료 기준의 판정 순서에 적힌 「multipart·크기(`C001`·`C008`)」 는 앞 판의 단계 이름이다 — done 항목의 기준이고 거짓이 아니다. §4.1 의 「한도를 넘는 업로드가 실서버에서 계약대로 응답하는가」 줄 — 그날의 측정 대상이다. §2.1 의 공유 지점 표 — `D-20` 이 세운 항목(B-14~B-24)의 지도이고 뒤에 세운 항목은 더하지 않았다. 겹침은 §1.2 가 적는다
+- [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-15 의 `meanings`·완료 기준·검증표 — 안내가 그대로다. I-09·I-10 — 그날의 항목 정의다
+- 이 문서의 D-52 절 — 그날의 기록이다(「255자 파일명이어도 1KB 안팎 — 추정」 은 이번에 850바이트로 쟀다)
+
+**다루지 않는다**
+- **「자」 의 단위** — [../requirements/board.md §11](../requirements/board.md)은 단위를 정하지 않았고 sp-board `e068309` 의 코드는 UTF-16 단위로 센다. 2KB 가 UTF-16 단위·코드 포인트 두 읽기를 다 덮으므로 이 결정에 필요 없다. sp-board `e068309` 에서는 제목 등의 `@Size` 도 같은 단위로 센다(`AttachmentFilename` 의 javadoc) — 프로젝트 전체의 질문이라 한 자리만 정하지 않는다. macOS 의 브라우저가 한글 이름을 NFD 로 싣는지는 재지 않았다 — 싣는다면 받침 있는 한글은 85음절에서 255자가 된다(위 잰 것)
+- **실제 브라우저의 머리** — 소스 읽기다. sp-frontend 의 e2e(Playwright, Chromium)가 업로드 요청을 스텁으로 받으므로 그 본문을 볼 수 있을지는 확인하지 않았다
+- **파일이 아닌 파트의 합의 한도**(Tomcat 의 `maxPostSize` — Boot 의 `server.tomcat.max-http-form-post-size`, Boot 3.5.16 의 기본값 2MB — 바이트코드) — 정본 값으로 올리지 않는다. board 의 업로드는 파일이 아닌 파트를 쓰지 않으므로 정상 클라이언트가 닿지 않는다. 넘으면 413 `C008` 이다 — Tomcat 10.1.55 의 `Request.parseParts` 가 해석을 마친 뒤 파일명이 없는 파트마다 이름의 바이트 + 1 + 크기 + 1 을 더해 그 한도를 넘으면 「The multi-part request contained parameter data (excluding uploaded files) that exceeded the limit for maxPostSize set on the associated connector」 의 `IllegalStateException` 을 던진다(바이트코드). `D-53` 의 리뷰 1라운드가 2KB·10 에서 `note` 파트 2,097,146바이트는 201, 2,097,147바이트는 413 `C008` 을 쟀다 — 기본값에서는 2,100,000바이트가 413, 1,000,000바이트가 201 이었다. 기본값의 같은 경계(2,097,146·2,097,147)는 리뷰 2라운드가 쟀다
+
+**버린 안**
+- **파트 머리 초과만 400 `C001` 로 가른다** — 혼자서는 결함을 고치지 못한다 — 한글 142자와 `.png` 부터의 규칙 안 이름이 코드만 바뀐 채 거절된다. 가르려면 Tomcat 내부 패키지의 예외 클래스와 영어 메시지(또는 그 한도 값)에 기대야 하고, 요청 한도와 클래스가 같다(위 「예외의 사슬」). [../conventions.md §6.1](../conventions.md)은 세 서비스가 같은 표를 구현하라고 하므로 세 서비스의 항목과 비교 측정이 든다. 머리 초과가 파일명 탓이 아닐 수도 있다(형식·경로)
+- **규칙을 UTF-8 255바이트로 좁힌다** — 512바이트 안에 들어 설정을 바꾸지 않아도 되지만, 한글 이름이 85자로 좁아지고 한글 약 143자 이상의 이름은 여전히 413 이다 — 규칙 밖의 이름이 400 이 아니라 413 이 되어 화면의 안내가 틀린 채 남는다. 요구사항·`AttachmentFilename`·테스트와 화면의 셈이 바뀐다
+- **한도를 올리고 머리 초과도 400 으로 가른다** — 400 으로 가르는 비용이 그대로이고, 더하는 것은 손으로 만든 요청뿐이다 — 브라우저 꼴로 255자 이하로 보낸 이름은 한도를 올리는 것만으로 413 에 닿지 않는다
+- **화면만 거른다** — 서버가 규칙 안의 긴 다바이트 이름을 거절하는 것이 그대로이고, 컨테이너의 바이트 한도를 화면에 옮겨야 한다
+- **1KB·4KB·한도 없음** — 위 「정한 것」 의 첫 줄. 한도 없음(−1)이면 Tomcat 이 머리를 모으는 버퍼에 상한이 없다(`MultipartStream.readHeaders` — 바이트코드)
+- **파트 수를 그대로(50) 둔다** — 위 「정한 것」 의 둘째 줄
+- **측정 항목을 세운다** — 위 「정한 것」 의 마지막 줄
+
+**고친 것**
+- [../tech-stack.md](../tech-stack.md) §4.5 — 블록의 두 줄, 표의 두 줄(`server.tomcat.max-part-header-size`·`server.tomcat.max-part-count`)
+- [../api-contract.md](../api-contract.md) — §4.7 의 올리기의 실패 표(413 줄과 파일명 줄)와 그 아래 문단(앞 판을 적었다), §8.1 의 `C008` 문단
+- [../requirements/board.md](../requirements/board.md) — §11 의 파일명 줄, 판정 순서 문단과 그 뒤의 새 문단(앞 판을 적었다)
+- [phase2-board.md](phase2-board.md) — B-39, B-15 의 블록인용, §1.1 의 표와 그림, §1.2 의 표(B-39 의 줄과, 두 파일의 겹침 칸 — 겹침은 sp-board 의 `git log --follow` 로 맞췄다. `application.yml` 의 B-19 겹침도 빠져 있었다), §4.1 의 첫 문단, §4.3 의 두 줄(앞 판을 적었다)
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림, §1.2 의 F-15 줄, F-15 의 의존·참조·머리 문단·산출물·완료 기준, §5 의 줄(앞 판을 적었다)
+- [../docs/checklist.md](../docs/checklist.md)의 `D-53` 줄과 머리의 범위는 오케스트레이터가 커밋 때 고친다. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] [../tech-stack.md §4.5](../tech-stack.md)의 블록과 표가 두 키를 정본 값으로 갖고, 표가 값의 셈, 기본값이 규칙 안의 긴 이름을 거절한 것, 브라우저의 머리 꼴(읽은 것), 한도를 넘는 머리의 응답, 짝인 까닭(메모리 어림 — 재지 않았다)을 적는다
+- [ ] [../api-contract.md §4.7](../api-contract.md)의 413 줄이 multipart 해석이 한도를 넘은 실패를 열린 꼴(예를 든다)로 적고, 파일명 줄과 그 아래 문단이 파트 머리 한도가 앞선다는 것, 한도에 닿지 않는 이름의 조건(브라우저 꼴, 정리하기 전 255자 이하, 등록된 형식)과 그 밖의 예(경로·제어 문자, `filename*`), 앞 판을 적는다. §8.1 의 `C008` 문단이 수를 세지 않고 Spring 의 분류 규칙과 문장이 참인 범위를 적는다
+- [ ] [../requirements/board.md §11](../requirements/board.md)의 파일명 줄과 판정 순서가 파트 머리 한도를 적고 앞 판을 적는다
+- [ ] B-39 가 [phase2-board.md](phase2-board.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고, 그 문서의 §1·§4.1·§4.3 과 B-15 의 블록인용, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1·F-15·§5 가 그것을 싣는다. §4.3 의 두 줄과 §5 의 줄이 닫히고 앞 판이 남는다
+- [ ] 잰 것·바이트코드·소스 읽기·추정이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 「읽은 것과 잰 것」 의 탐침과 B-39 의 변이를 sp-board `e068309` 를 클론한 사본에서 다시 한다 | 같다 |
+| Tomcat 10.1.55 의 `MultipartStream`·`Request`·`Connector`, Boot 3.5.16 의 `ServerProperties$Tomcat`·`MultipartProperties`, spring-web 6.2.19 의 `StandardMultipartHttpServletRequest`·`ContentDisposition` 을 `javap -c` 로 본다 | 위 「예외의 사슬」·「기본값과 집행」 과 같다 |
+| 이 항목과 고친 문서가 든 코드 저장소의 문장과 이름을 그 커밋의 `git show` 와 대조한다 | 그 문장·이름이 그 커밋에 있다 |
+| [phase2-board.md §1.2](phase2-board.md)의 B-39 줄을 sp-board 의 `git log --follow` 와 대조한다 | B-39 가 고치는 두 파일을 고친 2차 항목이 그 줄에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 — 웹 문서는 그 페이지와 | 원문에 있다. 인용이 아니라 이름·강조·안인 것은 뺀다 |
+| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| sp-docs 를 「max-part」·「파트 머리」·「1~255자」·「F-15 착수 전」·「크기 위반」·「규칙 안」·「네 한도」·「255자 이하」·「닿지 않」·「되지 않」·「655」 로 훑는다 | 브라우저 꼴로 255자 이하로 보낸 파일명이 413 으로 거절되는 것으로, 그 꼴 밖의 이름(정리하면 규칙 안인 이름, `filename*` 로 보낸 이름)까지 한도에 닿지 않는 것으로, 413 `C008` 이 되는 한도가 닫힌 목록인 것으로, 또는 파트 머리 한도가 정해지지 않은 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록, 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md`·`tech-stack.md` 다 — [../docs/checklist.md](../docs/checklist.md)는 오케스트레이터가 커밋 때 더한다 |
+| 이 항목이 고친 문서의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-09 다. CR 이 없다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-09 — CHANGES_REQUESTED, major 2·minor 2·nit 6). 리뷰가 sp-board `e068309` 의 사본에서 위 「읽은 것과 잰 것」 과 B-39 의 변이표 열세 가지를 재현했다. 막힌 것은 정본의 문장 둘이다.
+- **[major] 413 이 되는 한도를 넷으로 닫아 적었다** — 다섯째가 있다. 파일이 아닌 파트의 합의 한도(Tomcat 의 `maxPostSize`)도 넘으면 413 `C008` 이다 — 리뷰가 `note` 파트 2,097,146바이트 201, 2,097,147바이트 413 을 쟀다(위 「다루지 않는다」). [../api-contract.md §4.7](../api-contract.md)의 413 줄과 [../requirements/board.md §11](../requirements/board.md)의 판정 순서를 해석이 한도를 넘어 실패한 경우로 열고 예를 드는 꼴로, §8.1 의 `C008` 문단을 수 대신 Spring 의 분류 규칙으로 고쳤다. 위 「정한 것」·「완료 기준」 과 B-39 의 javadoc 산출물도 같은 꼴이다. 그 값은 정본 값으로 올리지 않았다(위 「다루지 않는다」)
+- **[major] 규칙 안의 파일명이 파트 머리 한도에 닿지 않는다고 적은 문장이 §11 의 규칙으로 읽으면 거짓이었다** — 규칙은 경로 앞부분과 제어 문자를 버린 뒤 세는데 한도는 정리 전의 머리에 걸린다. 리뷰가 쟀다(2KB·10) — 1,320바이트의 경로를 붙인 한글 255자(머리 2,170)와 U+0001 1,200개를 붙인 한글 255자(정리하면 255자, 머리 2,050)는 413 이었고 U+0001 1,000개(1,850)는 201 이었다. 조건을 보낸 그대로(정리하기 전) 255자 이하인 이름과 등록된 형식으로 좁혔다 — [../api-contract.md §4.7](../api-contract.md)의 굵은 문장, [../requirements/board.md §11](../requirements/board.md)의 파일명 줄과 판정 순서 뒤 문단, [../tech-stack.md §4.5](../tech-stack.md)의 셈 문장과 413 의 예다. 같은 뜻을 넓게 적은 계획의 문장(이 절의 제목·「정한 것」·「버린 안」, B-39 의 제목·머리 문단, [phase2-board.md](phase2-board.md)의 §1.1·§4.3, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1.1·§1.2)도 「255자 이하로 보낸」 으로 좁혔다
+- **[minor] B-39 의 변이표에 기존 세 값의 줄이 없었다** — 바꾸는 줄(개당 4MB·요청 10MB·`max-swallow-size` 2MB — 리뷰가 쟀다)과 사본의 `application.yml` 에서 빼는 줄을 더했다. 둘 다 ①~⑤ 는 녹색이고 값 테스트만 빨갰다(`D-53` 이 다시 쟀다)
+- **[minor] F-15 의 머리 문단이 위의 `meanings` 를 가리켰다** — 그 줄은 아래 산출물에 있다. 산출물의 「업로드의 `meanings`」 줄로 고쳤다
+- **[nit]** F-15 에 끝 이름 산출물의 짝인 완료 기준을 더했다 — jsdom 은 Chromium 의 multipart 인코딩을 하지 않으므로 화면 테스트로는 보지 않는다. 형식 이름의 상한에 「형식이 등록된 이름이면」 을 붙였다 — File API 는 형식의 길이를 두지 않는다(리뷰가 `a.png` 에 2,000자의 형식을 실어 머리 2,081바이트로 413 을 쟀다). 위 「정한 것」 의 4KB 를 「파트 수 10 과 짝지어도 기본값의 어림보다 크다」 로 고쳤다. B-39 의 ② 를 경로 앞부분으로 머리를 2,048바이트로 채운 규칙 안의 이름(`d/` 를 979번 붙인 `a.png` — 201, `a.png` 로 저장)으로, ④·⑤ 를 `file` 파트 하나와 비파일 파트로 바꾸고 변이표를 그 꼴로 다시 쟀다(`D-53`). 위 「다루지 않는다」 의 현재형 코드 진술 둘에 `e068309` 를 박았다
+- **관찰을 받았다** — 두 키를 `application-test.yml` 에만 적거나 `application-prod.yml` 이 덮어쓰면 효과·값 테스트가 모두 녹색이다(리뷰가 쟀다). B-39 의 완료 기준에 두 키의 자리를 읽어서 확인하는 줄을 더했다
+- 판은 올리지 않았다 — 같은 항목이다
+
+**리뷰 2라운드 뒤에 고친 것**(2026-12-09 — CHANGES_REQUESTED, major 1·nit 2). 1라운드의 고침과 측정·B-39·F-15·형식은 리뷰가 확인했다.
+- **[major] 보장 문장에 인코딩의 범위가 빠졌다** — 1라운드에 조건을 정리 전의 길이로 바꾸면서 범위 말(브라우저가 싣는 꼴의)이 빠져 `filename*` 로 보낸 이름에서 거짓이 되었다. 리뷰가 2KB·10 에서 다시 쟀다 — `filename*` 로만 보낸 한글 217자(머리 2,044)는 201 에 풀린 이름 그대로 저장되었고 218자(2,053)는 413 `C008` 이었다. 범위를 브라우저 꼴(파일명을 `filename` 에 UTF-8 원시 바이트로 싣고 `filename*` 를 쓰지 않는다)로 좁히고, 그 밖의 이름을 열린 예(경로나 제어 문자를 붙여 길게 보낸 이름, `filename*` 로 보낸 이름)로 적었다 — [../api-contract.md §4.7](../api-contract.md)의 굵은 문장, [../requirements/board.md §11](../requirements/board.md)의 파일명 줄과 판정 순서 뒤 문단, [phase2-board.md](phase2-board.md)의 §4.3 의 닫는 줄과 B-39 의 머리 문단, 위 「정한 것」 의 첫 줄과 「완료 기준」·「검증」 이다. 같은 낱말을 쓴 제목과 줄(이 절과 B-39 의 제목, [phase2-board.md](phase2-board.md)의 §1.1, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 §1.1·§1.2, 위 「정한 것」·「버린 안」)은 「브라우저 꼴로 255자 이하로 보낸」 으로 맞췄다. [../tech-stack.md §4.5](../tech-stack.md)의 셈 문장은 브라우저 꼴의 셈 안이라 참이었다 — 맺는 말에 「브라우저 꼴로」 를 붙였다
+- **[nit] 655자부터라는 문턱에 조건이 없었다** — 그 값은 확장자 없는 한글 이름에 `image/png` 를 붙여 손으로 만든 요청의 것이다(리뷰가 654자 2,047바이트 400, 655자 2,050바이트 413 을 다시 쟀다). [../requirements/board.md §11](../requirements/board.md)에서는 수를 빼고 [../tech-stack.md §4.5](../tech-stack.md)를 가리켰다. 그 표에는 잰 조건과, 브라우저 꼴의 문턱(`.png` 를 붙인 한글 이름에 `image/png` 면 654자에 `.png` 를 붙인 이름부터, 확장자가 없어 `application/octet-stream` 이 실리면 650자부터)이 셈이라는 것을 적었다
+- **[nit] 위 「예외의 사슬」 이 파일이 아닌 파트의 합도 같은 사슬이라 적었다** — 같지 않다. 그 초과는 `MaxUploadSizeExceededException` ← Tomcat 이 직접 던진 `IllegalStateException` 의 두 고리이고 감싼 fileupload 예외가 없다 — `Request.parseParts` 는 해석 중의 크기·파트 수 예외를 `new IllegalStateException(e)` 로 감싸고, 해석 뒤의 `maxPostSize` 검사는 그 예외를 그대로 던진다(바이트코드). 그렇게 고쳤다
+- **관찰 둘을 받았다** — 위 「다루지 않는다」 의 `maxPostSize` 경계의 출처를 나눠 적었다 — 2KB·10 의 정확한 경계는 리뷰 1라운드가, 기본값의 정확한 경계는 리뷰 2라운드가 쟀고, 1라운드의 기본값은 2,100,000바이트 413·1,000,000바이트 201 이었다. [phase2-board.md](phase2-board.md)의 B-23 완료 기준의 「multipart·크기(`C001`·`C008`)」 를 위 「고치지 않는 자리」 에 적었다
+- **스스로 훑었다** — 이 항목이 더한 글을 「255자 이하」·「닿지 않」·「되지 않」·「거절되지 않」·「보낸 그대로」·「규칙 안」·「655」·「같은 사슬」·「기본값에서도」·「네 한도」·「넷」·「filename*」 로 훑었다. 규칙 안의 이름 전부로 읽힐 수 있는 결함 서술 다섯을 긴 이름으로 좁혔다 — 위 「무엇이 문제였나」·「버린 안」 의 화면 줄·「완료 기준」, B-39 의 고치는 모양, [../tech-stack.md §4.5](../tech-stack.md)의 기본값 줄이다. 남은 것은 결함을 적은 과거형, 테스트 이름의 설명, 앞 판의 인용, 1라운드의 기록이다
+- 판은 올리지 않았다 — 같은 항목이다
+
+**리뷰 3라운드** — APPROVED(blocker·major 0, minor 1·nit 5). 앞 리뷰어가 사용 한도로 중간에 멈춰 새 리뷰어가 처음부터 다시 했다. B-39 의 ①~⑤·다섯 값·변이표를 사본에서 다시 쟀고 표와 같았다. 브라우저 꼴의 문턱([../tech-stack.md §4.5](../tech-stack.md)에 셈으로 적었던 것 — `.png` 와 `image/png` 면 653자 400·654자 413, `application/octet-stream` 이면 649자 400·650자 413)도 쟀고 셈과 같았다. 오케스트레이터가 커밋 전에 고쳤다:
+
+- **[minor] B-39 변이표가 파트 수 −1 을 한도 없음으로 적었다** — 파트 머리에는 참이고 파트 수에는 거짓이다. Tomcat 은 파트 수 −1 에서도 `maxParameterCount`(Boot 기본 10,000)를 상한으로 둔다 — 파트 10,000개 201, 10,001개 413 `C008`(리뷰가 쟀다, `Request.parseParts` 바이트코드). 변이표의 그 줄과 표 아래 문단을 고쳤다
+- **[nit] `filename*` 의 218자 문턱에 형식 조건이 없었다** — `image/png` 에서만 맞는 값이다(`application/octet-stream` 은 216자, 형식 줄이 없으면 221자부터 413 — 리뷰가 쟀다). [../tech-stack.md §4.5](../tech-stack.md)에 조건을 붙이고 [../api-contract.md §4.7](../api-contract.md)은 수를 빼고 tech-stack 을 가리킨다
+- **[nit] tech-stack §4.5 의 「이 한도를 넘는 머리」 의 예가 닫힌 목록으로 읽혔다** — 「예:」 를 붙였다. 셈으로 적었던 브라우저 꼴의 문턱에 리뷰가 잰 것을 적었다
+- **[nit] 위 「예외의 사슬」 의 Spring 분류 낱말이 규칙 전부로 읽혔다** — 「예:」 를 붙였다
+- **[nit] B-39 의 「메모리 어림이 네 배」 에 기준이 없었다** — Boot 기본값일 때의 네 배로 적었다
+- **[nit] B-39 머리 문단·[phase2-board.md](phase2-board.md) §4.3 의 닫는 줄·[phase2-frontend-integration.md](phase2-frontend-integration.md) §1.2 의 F-15 줄이 보장에서 「형식이 등록된 이름이면」 을 뺐다** — 넣었다
 
 ---
 ## 7. 다음 단계
