@@ -2,8 +2,8 @@
 title: 작업 계획
 type: index
 status: rule
-version: v5
-updated: 2026-11-12
+version: v6
+updated: 2026-12-12
 read_when: "작업 계획의 구조를 이해하거나, 상태를 어디에 적는지 확인할 때"
 related: [phase1.md, phase2.md, integration.md, ../process/dev-workflow.md]
 ---
@@ -69,10 +69,10 @@ related: [phase1.md, phase2.md, integration.md, ../process/dev-workflow.md]
 - [ ] <ID> <이름> · 상태 <todo|doing|review|blocked|done>
 ```
 
-`blocked`는 줄 끝에 `· 사유: ...`를 붙인다. 커밋 해시는 적지 않는다 — 작업 항목 하나가 커밋 하나이므로 `git log`가 기록이다. 사유는 다음 작업자가 이어받을 수 있을 만큼 구체적으로 적는다([../process/dev-workflow.md §4](../process/dev-workflow.md)).
+`blocked`는 줄 끝에 `· 사유: ...`를 붙인다. 커밋 해시는 적지 않는다 — 작업 항목 하나가 커밋 하나이므로 `git log`가 기록이다. 사유는 다음 작업자가 이어받을 수 있을 만큼 구체적으로 적는다([../process/dev-workflow.md §5](../process/dev-workflow.md)).
 
 ## 작업 시작 규칙
 
-1. 담당 저장소의 `docs/checklist.md`에서 `doing` 항목을 먼저 찾는다
-2. 없으면 순서상 다음 `todo`를 고른다. **의존 항목이 모두 `done`이어야 한다** — 예외는 [../process/dev-workflow.md §3.1](../process/dev-workflow.md)이 적는다
+1. 담당 저장소의 `docs/checklist.md`에서 `doing`·`review` 항목을 먼저 찾는다
+2. 없으면 순서상 다음 `todo`를 고른다. **의존 항목이 모두 `done`이어야 한다** — 예외는 그 항목을 정의한 계획 문서가 적는다([../process/dev-workflow.md §3.1](../process/dev-workflow.md))
 3. 절차는 [../process/dev-workflow.md](../process/dev-workflow.md)를 따른다

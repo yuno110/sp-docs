@@ -2,8 +2,8 @@
 title: 코드 컨벤션
 type: spec
 status: rule
-version: v38
-updated: 2026-12-04
+version: v39
+updated: 2026-12-12
 read_when: "코드를 작성하거나 리뷰할 때. 패키지를 새로 만들 때"
 related: [tech-stack.md, adr/0007-shared-code-policy.md, process/dev-workflow.md]
 ---
@@ -217,7 +217,7 @@ public class PostService {
 
 복제본 파일 상단에 정본 위치를 주석으로 남긴다.
 
-**복제본을 고치면 세 서비스를 함께 고치고 `tools/check_copies.py` 를 돌린다** — 위 표의 첫 열에서 「—」 앞에 백틱으로 적은 이름마다 세 벌이 같은지 견주고, 첫 열이 「이름들 — 설명」 의 꼴이 아닌 행이 있으면 실패한다. 언제 돌리는지는 [process/dev-workflow.md §3.5](process/dev-workflow.md)가 적는다.
+**복제본을 고치면 세 서비스를 함께 고치고 `tools/check_copies.py` 를 돌린다** — 위 표의 첫 열에서 「—」 앞에 백틱으로 적은 이름마다 세 벌이 같은지 견주고, 첫 열이 「이름들 — 설명」 의 꼴이 아닌 행이 있으면 실패한다. 누가 언제 돌리는지는 §7.3 이 적는다.
 
 > 앞 판의 머리는 「복제 대상 (약 75줄)」 이었다. `D-33` 이 로깅의 두 클래스를 더해 그 양이 맞지 않아 뺐다. 복제량에 걸린 재검토 조건은 [adr/0007](adr/0007-shared-code-policy.md)에 있다 — 두 클래스를 더한 한 벌이 그때의 조건을 넘어 2026-12-03 에 재검토했고, 복제를 유지하며 조건을 다시 정했다(`D-36`).
 
@@ -234,6 +234,20 @@ public record ApiResponse<T>(boolean success, T data, ErrorResponse error) { }
 - **JWT 검증·발급 코드** — 직접 만들지 않고 Spring 표준을 쓴다([tech-stack.md §2](tech-stack.md))
 - **요청 수 제한기**(2026-11-11 `D-19`) — auth·member 가 각자 쓴다. 규칙(대상·한도)이 서비스마다 다르고 복제본의 정본 주석으로 묶을 만한 공통 모양이 없다. **같아야 하는 것은 동작이다** — 키·창·응답·`Retry-After`·버킷 카운터는 [security.md §10](security.md)이 고정한다
 - **UNIQUE 충돌 로그의 필터**(2026-11-24 `D-31`) — logback 의 TurboFilter 클래스를 서비스가 각자 쓴다. 맞추는 제약 이름의 목록이 서비스마다 다르다(§8.1 의 표). **같아야 하는 것은 동작이다** — 맞추는 로거·수준·이름과 그 밖을 그대로 두는 것은 §8.1 이, 설정 파일의 요건은 [tech-stack.md §4.8](tech-stack.md)이 고정한다
+
+### 7.3 세 벌 검사 — 누가 언제 돌리나
+
+**§7.1 의 복제 대상을 고친 항목은 세 벌이 같은지도 본다.** 구현 워커와 리뷰 워커가 모두 돌린다. 문서 저장소에서는 `python tools/check_copies.py` 이고, 코드 저장소에서는 그 저장소 `CLAUDE.md` 의 「정본 문서」 가 적는 `$DOCS`(문서 저장소)로 부른다.
+
+```bash
+python "$DOCS/tools/check_copies.py"
+```
+
+세 벌이 다르거나 빠졌으면 종료 코드 1 이다. **세 서비스에 차례로 넣는 동안에는 마지막 서비스의 항목 전까지 어긋난 것이 정상이다** — 어긋난 이름이 지금 넣는 것뿐인지, 앞 서비스에서 옮겼으면 그 파일과 같은지(`whole file same as`)를 본다. 첫 서비스의 항목은 아직 넣지 않은 둘이 서로 같은지(`whole file same as`)도 본다 — 다르면 넣기 전부터 어긋나 있던 것이고, 그대로 옮기면 한쪽에만 있던 수정이 덮인다. 마지막 서비스의 항목은 종료 코드 0 이어야 한다. 지금 넣는 것 말고 어긋난 것이 있거나 한 벌의 코드 줄이 기준을 넘었으면 보고에 적는다 — [adr/0007-shared-code-policy.md](adr/0007-shared-code-policy.md)의 재검토 조건이다.
+
+도구는 `sp-docs` 와 나란한 세 폴더의 작업 트리를 읽는다. 다른 자리의 워크트리에서 고친 것은 보지 못한다. 그때는 나란한 폴더에 합친 뒤 돌린다 — 앞서 낸 종료 0 은 고친 것을 본 결과가 아니다.
+
+> 2026-12-12 `D-56` 이 이 절차를 `process/dev-workflow.md` §3.5 에서 이 절로 옮겼다 — `process/` 가 harness 의 사본이 되어 이 프로젝트의 절차를 담지 못한다. 명령의 `../sp-docs` 는 `$DOCS` 로 바꿨다 — 워크트리에서 `../sp-docs` 는 없는 자리다.
 
 ## 8. 로깅
 
@@ -469,11 +483,12 @@ AU-09 리뷰에서 27곳을 전부 열어 측정한 결과다.
 메시지
 
 ```
-<type>(<scope>): <요약>
+<type>(<scope>): <요약> (<작업 항목 ID>)
 ```
 
 - `type`: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`
 - `scope`: `member`, `auth`, `post`, `comment`, `global`, `docs`
+- 요약 끝에 작업 항목 ID 를 괄호로 붙인다
 - 본문에는 무엇을 왜 바꿨는지 적는다. 비밀 값·개인정보를 넣지 않는다
 
-예: `feat(post): 게시글 목록 QueryDSL 동적 검색 추가`
+예: `feat(post): 게시글 목록 QueryDSL 동적 검색 추가 (B-06)`

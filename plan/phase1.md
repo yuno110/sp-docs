@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v107
-updated: 2026-12-09
+version: v108
+updated: 2026-12-12
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -4258,6 +4258,8 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - [ ] 돌리는 절차(누가·언제·차례로 넣는 동안)는 [../process/dev-workflow.md §3.5](../process/dev-workflow.md)에만 있고 다른 문서는 그것을 가리킨다
 - [ ] 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지키고 `tools/check_refs.py` 를 통과한다
 
+> **2026-12-12 `D-56` 이 세 벌 검사의 절차를 [../conventions.md §7.3](../conventions.md)으로 옮겼다** — `process/` 가 harness 의 사본이 되어 이 프로젝트의 절차를 담지 못한다. 이 절의 `process/` 가리킴은 그날의 기록이다. 지금은 그 절차가 conventions §7.3 에만 있고 다른 문서가 그것을 가리킨다(아래 D-56).
+
 **검증**
 
 | 확인 | 기대 |
@@ -5721,6 +5723,127 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **[nit] B-40 의 산출물이 `본인_글_삭제는_soft_delete_다` 의 javadoc(저장 수단으로 `Post.softDelete()` 를 든다)을 빠뜨렸다** — 더했다
 - **[nit] 흐름의 괄호 「(수정은 `deleted` 를, 둘 다 집계를 싣지 않는다)」 에 동사가 빠졌다** — 「싣지 않고」 를 넣었다
 - 관찰 하나를 받았다 — B-40 의 「삭제의 1) 의 clear 는 켜도 같을 것으로 본다(추론)」 를 리뷰가 켠 꼴로 쟀다(같았다, 전체 스위트 녹색)
+
+### D-56 하네스를 harness v0.2.2 로 갱신한다 — 사본 교체, 개정 대상 목록, 정본 찾기, 리뷰 사례 부록 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs`·`yuno110/sp-auth`·`yuno110/sp-member`·`yuno110/sp-board`·`yuno110/sp-frontend` — 저장소마다 커밋 하나다. 위 D-07 처럼 이 항목이 코드 저장소의 변경과 검증까지 갖는다 |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리) |
+| 참조 | harness v0.2.2(`c5bad78` — 이 PC 의 `C:\work\harness` 이고 원격이 없다)의 `README.md`·`core/`·`docs-root/`·`repo/`·`docs-repo/`·`tools/check_harness.py`, [../process/review-policy.md §8](../process/review-policy.md), [../review-cases.md §1](../review-cases.md), [../conventions.md §7.3](../conventions.md) |
+
+**사용자가 2026-12-12 에 정했다 — 하네스를 harness v0.2.2 로 갱신한다.** harness 는 이 프로젝트의 하네스를 범용으로 뽑아낸 것이다. 사본(`AGENTS.md`, `process/`, `tools/check_refs.py`)은 harness 의 바이트 그대로 두고, 틀은 손으로 합친다 — 무엇을 어떻게 바꿨는지는 아래 「고친 것」 이 적는다. 같은 날 사용자가 정한 것 — `sp-docs` 에 `CLAUDE.md` 를 둔다, 리뷰 뒤의 minor 를 오케스트레이터가 직접 고쳐 커밋하는 운영을 멈춘다, 체크리스트에 커밋 해시를 적지 않는다, 코드 저장소 `CLAUDE.md` 의 아래 자리를 고친다. 나머지는 사용자가 맡긴 결정으로 오케스트레이터가 정했다(아래 「정한 것」 의 괄호).
+
+**무엇이 문제였나**
+- **워크트리에서 정본을 못 찾았다.** 코드 저장소의 `CLAUDE.md` 가 정본을 `../sp-docs` 로 찾았는데, 워커가 `../wt/…` 워크트리에서 일하면 그 자리에 문서 저장소가 없다
+- **`tools/check_refs.py` 가 조용히 통과했다.** 개정 대상이 코드에 박혀 있었고, 라벨에 `§` 가 없는 링크의 대상을 보지 않았고, 한글·공백 이름의 문서가 판 검사에서 빠졌고, `+version:` 으로 시작하는 줄만 있으면 판을 올리지 않아도 통과했고, git 이 없으면 `SKIPPED` 를 찍고 종료 코드 0 이었다
+- **절차 문서끼리 어긋났다.** 체크리스트의 커밋 해시(`plan/README.md` 와 `process/orchestration.md` 는 적지 않는다고 했는데 코드 체크리스트 셋의 줄 형식과 sp-member·sp-board 의 `CLAUDE.md` 는 적는다고 했다), 흐름도의 「커밋 & 푸시」 다음의 `done`, 「리뷰 워커는 읽기만 한다」 와 변이의 요구, 사유 규칙을 가리키는 절 번호
+- **커밋 신원이 사용자의 결정과 달랐다.** 옛 `process/dev-workflow.md` §3.10 은 저장소별 로컬 설정이었고, 사용자는 2026-12-07 에 전역 설정을 쓰기로 정했다
+
+**정한 것**
+- **사본을 바꾼다**(사용자 — 2026-12-12 의 갱신 결정) — 다섯 저장소의 `AGENTS.md`, `process/` 셋, `tools/check_refs.py` 를 harness 의 것과 바이트로 같게 둔다. 여기서 고치지 않는다 — 바꿔야 하면 harness 에서 고쳐 다시 옮긴다. `process/` 의 판은 사본의 판(`v1`)이 된다
+- **개정 대상은 `revision-targets.txt` 가 정한다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — front matter 를 가진 정본 문서다. `process/` 사본과 front matter 가 없는 `docs/checklist.md` 는 넣지 않는다. 지금 관행과 같고 도구가 그 관행을 지킨다(아래 「읽은 것과 잰 것」)
+- **사본에서 빠지는 이 프로젝트의 문장을 옮긴다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 리뷰 사례는 [../review-cases.md](../review-cases.md), 세 벌 검사의 절차는 [../conventions.md §7.3](../conventions.md)이다. `F-08`·`AU-16` 의 의존 예외는 [phase2-frontend-integration.md §1.1](phase2-frontend-integration.md)·§1.4 가 이미 적는다. 옛 자리와 새 자리의 표는 [../review-cases.md §1](../review-cases.md)이다
+- **위 D-36 의 넷째 완료 기준을 이 항목이 대신한다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 세 벌 검사의 절차는 이제 [../conventions.md §7.3](../conventions.md)에만 있고 [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md)·[../conventions.md §7.1](../conventions.md)·`tools/check_copies.py` 가 그것을 가리킨다. D-36 절에 날짜를 단 블록인용을 남겼다
+- **코드 저장소의 `CLAUDE.md` 는 정본을 주 체크아웃에서 찾는다**(사용자 — 2026-12-12 에 그 정본 찾기 문단을 승인했다) — `git worktree list` 의 첫 줄(주 체크아웃)의 부모에서 `sp-docs` 를 찾고, 배치 표시 「(문서 저장소를 따로 두는 배치)」 를 단다. harness `repo/CLAUDE.md` 의 꼴이다
+- **sp-docs 에 `CLAUDE.md` 를 둔다**(사용자) — harness `docs-repo/CLAUDE.md` 를 채웠다. 코드 저장소의 파일을 고치는 `D-xx` 는 그 정의가 코드 저장소의 변경과 검증까지 적은 것뿐이라고 적었다
+- **체크리스트에 커밋 해시를 적지 않는다**(사용자) — 코드 체크리스트 셋의 줄 형식에서 `· 커밋 …` 을 뺐다. 앞 항목 줄들의 `· 커밋 …` 은 그날의 기록으로 둔다. 비어 있던 마지막 칸 셋(sp-auth `AU-33`, sp-member `M-24`, sp-board `B-40`)만 채웠다
+- **리뷰 뒤의 minor 를 오케스트레이터가 직접 고쳐 커밋하지 않는다**(사용자) — 사본 [../process/orchestration.md §5.4](../process/orchestration.md)대로 커밋하는 것은 리뷰한 대상과 체크리스트 줄이다. minor 는 후속으로 넘기거나 수정 워커와 새 리뷰 라운드로 고친다. 이 프로젝트의 예외로 적지 않는다
+- **`CLAUDE.md` 의 어긋난 자리를 고친다**(사용자 — sp-member 「작업 시작」 넷째 줄은 2026-12-07 에 먼저 승인했다) — 「금지 사항 전체는 … §3」 을 §4 로(auth·member·board). 상태 갱신의 「`done` 으로 바꾸(고 커밋 해시를 적)는다」 를 오케스트레이터가 리뷰 `APPROVED` 뒤 커밋 때 `done` 을 적고 해시는 적지 않는다로(auth·member·board). sp-frontend 의 「한쪽을 고치면 나머지도 고친다」 를 harness 의 사본이라 직접 고치지 않는다로, sp-frontend 머리에 `@AGENTS.md` 불러오기. sp-member 의 「작업 시작」 넷째 줄의 절 번호(「§5」)를 뺀다 — 1차 후의 `M-12`·`M-13` 은 §6 에 있다
+- **코드 주석은 확실히 끊긴 것만 다시 가리킨다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 다섯 저장소의 코드에서 `§4.1`·`review-policy`·`review-cases` 를 모두 뽑아 같은 주석 블록의 명시 가리킴과 나란히 놓고, 가리킨 문장·사실이 그 문서에 있는지 대조했다. 사본 [../process/review-policy.md §4.1](../process/review-policy.md)에 없는 사례·이력·Spring 의 사실(예: `PageImpl` 의 보정, 변이 A·B·C 의 표와 집계, 옛 판이 숫자를 틀린 이력, Spring Data 리포지터리에서 `callRealMethod()` 를 쓸 수 없는 것)을 가리키던 주석은 [../review-cases.md](../review-cases.md)로 돌렸다. 원칙(예: 실패할 수 없는 단언, 경계를 관측한다, 양성 대조)을 가리키는 주석은 그대로 사본 §4.1 을 가리키고, 그런 블록의 맨 「(§4.1)」 은 파일을 밝혔다. 사본과 어긋난 구절은 뺐다 — sp-member `MemberServiceTest` 의 「중요한 변이 하나를 잡는 것 이상을 요구하지 않는다」(사본 §4.1 은 성질을 깨는 방법을 여럿 떠올리게 한다). 인용한 글자는 사본에 맞췄다 — sp-frontend 의 「0을 믿기 전에 패턴의 양성 대조를 세운다」
+- **코드 저장소에 새 항목을 세우지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 이 항목이 저장소마다 커밋 하나를 한다. 코드 체크리스트에는 줄을 더하지 않고 줄 형식과 빈 칸만 고친다
+- **커밋 신원은 사본이 정한다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 사본 [../process/dev-workflow.md §3.10](../process/dev-workflow.md)의 전역 설정이다. `CLAUDE.md` 에 적지 않는다
+- **푸시**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 사용자의 상시 지시(항목마다 커밋하고 푸시한다)가 사본이 말하는 「요청한 범위」 다. 따로 적지 않는다
+
+**읽은 것과 잰 것**(2026-12-12 — 조사는 다섯 저장소를 클론한 scratchpad 의 사본에서, 적용 뒤의 측정은 저장소에서 쟀다. 부모 커밋은 sp-docs `ad0a4bf`·sp-auth `06ecb57`·sp-member `0798039`·sp-board `e5c0748`·sp-frontend `982815a` 다)
+- **워크트리**(잰 것) — 클론한 sp-auth 의 `../wt/` 워크트리 안에서 `../sp-docs` 는 없었다. 새 정본 찾기 블록은 워크트리와 주 체크아웃 모두에서 `sp-docs/README.md` 를 찾았고, 문서 저장소가 없는 클론에서는 `ls` 가 실패했다
+- **옛 도구의 맹점**(잰 것) — 클론한 sp-docs 에서 라벨에 `§` 가 없는 깨진 링크, 본문에만 `version:` 줄을 더한 개정, 한글·공백 이름의 문서의 개정, git 이 없는 사본을 하나씩 만들었다. 옛 도구는 넷 다 통과시켰고 새 도구는 넷 다 실패로 냈다
+- **지금 정본**(잰 것) — 새 도구가 `§` 없는 링크까지 모두 보고도 대상 없는 링크와 없는 절을 내지 않았다. 사본으로 바꾼 뒤에도 같다 — 사본의 절 번호가 옛 판과 같다
+- **판 올리기의 관행**(잰 것) — sp-docs 의 2026-10-21 뒤 커밋 가운데 front matter 를 가진 문서를 고친 커밋은 모두 그 문서의 `version` 을 정확히 1 올렸다. `process/`·`plan/`·`README.md` 도 그랬다
+- **끊기는 가리킴**(읽은 것) — 옛 `process/` 의 절을 가리키는 자리는 정본과 코드 주석에 많고, 절 번호가 사본에도 있어 도구는 잡지 않는다. 가리킨 문장이 사본에서 빠지는 자리를 앞뒤 문장으로 가렸다 — 현행 규칙의 것은 고쳤고(아래 「고친 것」), 완료 항목의 기록은 두었다(아래 「고치지 않는 자리」). 코드 주석은 위 「정한 것」 의 대조로 하나씩 가렸다
+- **테스트 수**(잰 것) — D-56 의 부모 커밋(sp-auth `06ecb57`·sp-member `0798039`·sp-board `e5c0748`)에서 `gradlew.bat test` 의 결과 XML 이 sp-auth 973·sp-member 535·sp-board 924 건이고 실패·오류·건너뜀이 0 이다
+
+**고치지 않는 자리**
+- **완료 항목의 기록** — 옛 `process/` 의 절(예: §3.1·§3.5·§4.1)을 가리키는 plan/ 의 완료 항목 줄 — 그날의 기록이다. 그 절이 가졌던 이 프로젝트의 문장이 간 자리는 [../review-cases.md §1](../review-cases.md)이 적는다. 찾는 법: 정본 루트에서 `git grep -n -E 'dev-workflow\.md[^)]*§ ?3\.[15]|review-policy\.md[^)]*§ ?4' -- . ':!process'` — 걸린 줄이 완료 항목의 기록이거나, 사본의 같은 절에 그 문장이 있는 현행 규칙(예: [README.md](README.md)의 작업 시작 규칙)이면 그대로다
+- **원칙을 가리키는 코드 주석** — 사본 [../process/review-policy.md §4.1](../process/review-policy.md)에 그 원칙이 있다
+- **앞 판부터 가리킨 문서가 일부만 받치는 주석** — sp-board 의 「두 요건」([../review-cases.md §3](../review-cases.md) 은 꽉 찬 페이지만 적는다 — `CommentServiceTest`·`PostQueryRepositoryTest`·`PostControllerTest`)과 sp-member `MemberServiceTest` 의 M-05 이력(어느 판의 리뷰 정책에도 없다). 옛 판에서도 같았고 이 항목이 끊은 것이 아니다
+- **1차 계획의 워크트리 문단** — 이 문서 §1.3 의 「리뷰 워커는 읽기만 하므로 충돌이 구조적으로 불가능하고」 는 1차 계획의 기록이다. 지금 규칙은 사본 [../process/orchestration.md §4.3](../process/orchestration.md)(리뷰 워커가 넣은 변이와 그 되돌림의 확인)이다
+- **`AGENTS.md` 의 불변식 번호** — 사본에서도 같아 코드 주석의 「불변식 9」 같은 가리킴이 그대로 참이다
+- **코드 체크리스트의 상태 표**(「리뷰 APPROVED + 커밋·푸시 완료」) — 사용자의 상시 지시로 항목마다 푸시하므로 그대로 참이다
+- **`CLAUDE.md` 의 그 밖의 문장** — 고친 자리는 위 「정한 것」 의 것뿐이다
+
+**다루지 않는다**
+- **로컬 `user.name`·`user.email`** — 다섯 저장소가 전역과 같은 값을 로컬에도 갖는다. 실제 신원이 바뀌지 않고, 지우는 것은 설정 변경이라 이 항목 밖이다(오케스트레이터가 정했다 — 사용자가 맡겼다)
+- **harness 쪽의 결함** — 조사에서 찾은 것은 harness 를 맡은 세션에 넘겼다. 사본이라 여기서 고치지 않는다
+
+**버린 안**
+- **사본을 손으로 합쳐 이 프로젝트의 문장을 남긴다** — harness 의 검사(`check_harness.py`)가 다르다고 낸다. harness 는 사본을 바이트 그대로 두게 한다
+- **코드 저장소마다 새 항목(`AU`·`M`·`B`·`F`)을 세운다** — 사본의 「항목 하나 = 커밋 하나」 에 맞지만, 바뀌는 것이 지시 파일·사본·체크리스트 머리와 주석뿐이다
+- **개정 대상을 옛 판이 글로 적은 문서로만 둔다** — 관행보다 좁아 도구가 지키지 않는 문서가 남는다
+- **리뷰 사례를 `conventions.md` 로 옮긴다** — 측정의 기록이 섞인 사례라 규칙 문서와 갈래가 다르다
+
+**고친 것**
+- sp-docs
+  - 사본 — `AGENTS.md`, `process/dev-workflow.md`·`process/orchestration.md`·`process/review-policy.md`, `tools/check_refs.py`
+  - 새 파일 — `revision-targets.txt`, [../review-cases.md](../review-cases.md), `CLAUDE.md`
+  - [../README.md](../README.md) — 배치 표시, 「여기에 열거하지 않는다」 를 「저장소 구성」 표를 가리키는 문장으로, 「작업별 읽을 문서」 의 세 줄(리뷰·판정·정본 개정, 리뷰 사례, 아키텍처 금지 사항)과 「문서 갈래」 의 부록, front matter 의 예외, 문서 규칙의 두 줄
+  - [README.md](README.md) — 사유 규칙의 절 번호(§4 → §5), 예외가 있는 자리, 작업 시작의 `review`
+  - [../conventions.md](../conventions.md) — §7.3(세 벌 검사), §7.1 의 가리킴, §10 커밋 형식의 항목 ID
+  - [../adr/0007-shared-code-policy.md](../adr/0007-shared-code-policy.md) — 세 벌 검사를 가리키는 두 자리
+  - `tools/check_copies.py` — docstring 의 두 줄(절차의 자리, 출력이 ASCII 라는 것)
+  - 이 문서 — 이 절과 위 D-36 절의 블록인용
+  - [../docs/checklist.md](../docs/checklist.md) — `D-56` 줄(`review`)과 머리의 범위·생긴 까닭
+- sp-auth·sp-member·sp-board·sp-frontend
+  - `AGENTS.md`(사본)
+  - `CLAUDE.md` — 위 「정한 것」 의 자리
+  - `docs/checklist.md`(sp-frontend 는 빼고) — 줄 형식과 마지막 빈 칸. sp-member 는 머리가 가리키는 항목의 자리도(1차 후의 `M-12`·`M-13` 은 §6)
+  - 코드 주석 — sp-board 의 `CommentRepository`·`CommentServiceTest`·`PostControllerTest`·`PostQueryRepositoryTest`·`PostServiceTest`·`PhysicalCommitRecorder`, sp-auth 의 `AccountServiceTest`, sp-member 의 `MemberServiceTest`, sp-frontend 의 `e2e/controls.spec.ts`·`src/test/internalCopy.test.ts`. 가리키는 곳을 바꿨고, sp-member 의 한 구절은 사본과 어긋나 뺐고, sp-frontend 는 인용한 글자를 사본에 맞췄다(위 「정한 것」)
+
+**완료 기준**
+- [ ] harness 의 `tools/check_harness.py` 가 sp-docs(`--layout docs`)와 코드 저장소 넷(`--layout code`)에서 모두 `OK` 다
+- [ ] 사본이 harness 의 것과 `cmp` 로 같고 CR 이 없다
+- [ ] `git add -A` 뒤에 `tools/check_refs.py` 가 종료 코드 0 이다 — 이름을 바꾼 문서는 스테이징해야 보이므로 스테이징한 뒤에 돌린다
+- [ ] 클론한 사본에서 새 도구가 라벨에 `§` 가 없는 깨진 링크와 판을 올리지 않은 개정을 종료 코드 1 로 낸다
+- [ ] `tools/check_copies.py` 가 종료 코드 0 이다 — §7.3 이 §7.1 의 표 읽기를 깨지 않았다
+- [ ] 정본의 현행 규칙(완료 항목의 기록 말고)에 옛 `process/` 의 빠진 문장을 가리키는 자리가 없다 — 위 「고치지 않는 자리」 의 찾는 법으로 훑는다
+- [ ] 사본으로 바꾸며 끊긴 코드 주석의 가리킴이 없다(위 「정한 것」 의 대조)
+- [ ] 코드 저장소 넷에서 임시 워크트리를 만들어 새 정본 찾기 블록이 `sp-docs/README.md` 를 찾고, 끝나면 `git worktree remove` 로 지운다
+- [ ] sp-auth·sp-member·sp-board 의 `gradlew.bat test` 가 D-56 의 부모 커밋과 같은 수로 모두 녹색이다 — 한 번에 하나씩 돌린다
+- [ ] sp-frontend 의 `pnpm typecheck`·`pnpm test:run` 이 녹색이다. 브라우저 테스트는 돌리지 않는다 — 화면 코드가 바뀌지 않는다
+- [ ] `CLAUDE.md` 는 위 「정한 것」 의 자리만 바뀌었다
+- [ ] 다섯 저장소의 루트에 JVM 크래시 파일과 `__pycache__` 가 없다
+- [ ] 잰 것과 읽은 것이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| harness 의 `tools/check_harness.py`(sp-docs 는 `--layout docs`, 코드 저장소는 `--layout code`) | 다섯 모두 `OK`, 종료 코드 0 |
+| 사본을 harness 의 것과 `cmp` 로 견주고 CR 을 센다 | 같다. CR 0 |
+| `git add -A` 뒤 `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 클론한 사본에 `§` 없는 깨진 링크 하나와 판을 올리지 않은 개정 하나를 넣고 `tools/check_refs.py` | 종료 코드 1, 둘 다 나온다 |
+| `python -X utf8 tools/check_copies.py` | 종료 코드 0 |
+| 정본을 위 「찾는 법」 으로 훑는다 | 걸린 것은 완료 항목의 기록, 이 항목이 옛 자리를 적은 곳(이 절, [../review-cases.md §1](../review-cases.md)의 표, [../conventions.md §7.3](../conventions.md)의 블록인용), 그리고 사본의 같은 절에 그 문장이 있는 자리(예: [README.md](README.md)의 작업 시작 규칙)다 |
+| 다섯 저장소의 코드에서 `§4.1`·`review-policy`·`review-cases` 를 뽑아 같은 주석 블록의 명시 가리킴과 나란히 읽는다 | 사본으로 바꾸며 끊긴 가리킴이 없다. 맨 「§4.1」 은 같은 블록의 명시 가리킴으로 문서가 하나로 정해진다 |
+| 코드 저장소마다 임시 워크트리에서 새 정본 찾기 블록을 돌린다 | `sp-docs/README.md` 를 찾는다. 워크트리를 지운 뒤 `git worktree list` 는 주 체크아웃 하나다 |
+| sp-auth·sp-member·sp-board 의 `gradlew.bat test` | 종료 코드 0, 결과 XML 의 테스트 수가 D-56 의 부모 커밋과 같고 실패·오류·건너뜀 0 |
+| sp-frontend 의 `pnpm typecheck`·`pnpm test:run` | 종료 코드 0 |
+| 다섯 저장소의 `git diff --cached --stat` | 위 「고친 것」 의 파일뿐이다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-12 다. CR 이 없다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-12 — 판정은 CHANGES_REQUESTED(major 1·minor 1·nit 8)다. 검사 도구·사본의 바이트·워크트리·테스트 수는 맞았다)
+- **코드 주석의 다시 가리키기가 덜 됐다**(major) — 사본 §4.1 에 없는 사실(옛 판이 숫자를 틀린 이력, 파생 쿼리의 블록인용, 「애초에 아무것도 쓰이지 않아서」, Spring Data 리포지터리에서 `callRealMethod()` 를 쓸 수 없는 것)을 아직 §4.1 로 가리켰고, 다시 가리킨 블록 안에 파일을 밝히지 않은 「(§4.1)」 이 남았다. 위 「정한 것」 의 대조로 다섯 저장소의 코드를 다시 훑어 고쳤다 — sp-member 와 sp-frontend 가 「고친 것」 에 들었다
+- **이 절이 정본에 아직 없는 항목을 가리켰다**(minor) — 의존 줄과 「다루지 않는다」·「버린 안」 에서 지웠다
+- nit — 위 D-36 블록인용의 「아래」 를 「위」 로. 검증 표의 「찾는 법」 의 기대와 찾는 범위(plan/ 만 보지 않는다). 「정한 것」 의 결정마다 누가 정했는지. 틀의 열거를 떼고 「고친 것」 을 가리킨다. 코드 저장소 `CLAUDE.md` 의 「이 파일의 `sp-docs/…` 는 `$DOCS/…` 다」. 테스트 수의 시점(부모 커밋). 이 문서 §1.3 의 문장을 「고치지 않는 자리」 에. 아키텍처 금지 사항의 자리를 [../README.md](../README.md)의 「작업별 읽을 문서」 에
+- 판은 더 올리지 않았다 — 같은 항목 안이다
+
+**리뷰 2라운드 뒤에 고친 것**(2026-12-12 — 판정은 APPROVED(minor 1·nit 5)다. 워커가 고치고 짧은 재리뷰를 받는다)
+- **완료 기준과 검증 표가 범위를 넘게 단정했다**(minor) — 「사본으로 바꾸며 끊긴 코드 주석의 가리킴이 없다」 로 좁히고, 앞 판부터 가리킨 문서가 일부만 받치는 주석을 「고치지 않는 자리」 에 적었다
+- nit — 「찾는 법」 검증 행의 기대에 이 항목이 옛 자리를 적은 곳을 더했다. 「1단계」·「2단계」 를 조사와 적용 뒤의 측정으로 쓰고 부모 커밋을 박았다. 위 D-36 블록인용의 열거를 뺐다. sp-member 체크리스트 머리에 1차 후 항목의 자리를 더했다. [../review-cases.md](../review-cases.md)의 read_when 과 첫 문단이 §6 을 덮는다
+- 판은 더 올리지 않았다 — 같은 항목 안이다
+
+**재리뷰 뒤에 고친 것**(2026-12-12 — 판정은 APPROVED(minor 1)이고 범위 밖 관찰이 하나다)
+- 완료 기준과 검증 표의 「이 항목이 바꾼 가리킴은 가리킨 문장·사실이 그 문서에 있다」 를 지웠다 — sp-board 의 「두 요건」 주석까지 덮어 「고치지 않는 자리」 와 어긋났다(minor). 「완료 항목의 기록」 의 문서 열거를 「plan/ 의 완료 항목 줄」 로 바꿨다(관찰)
 
 ---
 ## 7. 다음 단계

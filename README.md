@@ -2,8 +2,8 @@
 title: simple 프로젝트 문서
 type: index
 status: rule
-version: v5
-updated: 2026-11-12
+version: v6
+updated: 2026-12-12
 read_when: "이 프로젝트에서 어떤 작업이든 시작하기 전. 어떤 문서를 읽어야 하는지 정할 때"
 related: [plan/README.md, process/dev-workflow.md]
 ---
@@ -11,7 +11,7 @@ related: [plan/README.md, process/dev-workflow.md]
 
 게시판·회원 백엔드 시스템(MSA)의 정본 문서다. 사람과 AI 워커가 같은 문서를 읽는다는 전제로 쓴다.
 
-이 저장소는 **문서만** 둔다. 코드는 다른 저장소들에 있다 — 서비스는 [overview.md §2](overview.md)의 표가, 프론트엔드는 그 아래 문단이 적는다. **여기에 열거하지 않는다**(저장소가 늘 때마다 낡는다 — 앞 판이 `sp-member`·`sp-board` 둘만 적어 auth 분리 뒤로 거짓이었다).
+**(문서 저장소를 따로 두는 배치)** 이 저장소는 **문서만** 둔다. 코드는 아래 「저장소 구성」 표의 저장소들에 있다 — 서비스가 무엇을 맡는지는 [overview.md §2](overview.md)의 표가, 프론트엔드는 그 아래 문단이 적는다. 저장소가 늘면 그 표에 줄을 더한다.
 
 ## 저장소 구성
 
@@ -64,6 +64,7 @@ related: [plan/README.md, process/dev-workflow.md]
 | 구현·테스트·커밋 절차 | [process/dev-workflow.md](process/dev-workflow.md) |
 | 프로젝트 범위·용어 확인 | [overview.md](overview.md) |
 | 서비스 경계·통신·데이터 일관성 | [architecture.md](architecture.md) |
+| 아키텍처 금지 사항 | [architecture.md §5](architecture.md) |
 | **왜 서비스가 셋인가, 가입이 왜 3단계, 탈퇴가 왜 2단계인가** | [adr/0012](adr/0012-auth-as-separate-service.md) |
 | 버전·의존성·로컬 환경 구성 | [tech-stack.md](tech-stack.md) |
 | 엔티티·컬럼·인덱스 | [domain-model.md](domain-model.md) |
@@ -74,7 +75,8 @@ related: [plan/README.md, process/dev-workflow.md]
 | 게시판 기능 요구사항 | [requirements/board.md](requirements/board.md) |
 | 성능·장애 격리·테스트 기준 | [nfr.md](nfr.md) |
 | 결정의 이유 확인 | [adr/README.md](adr/README.md) |
-| 리뷰·판정 | [process/review-policy.md](process/review-policy.md) |
+| 리뷰·판정·정본 개정 | [process/review-policy.md](process/review-policy.md) |
+| 리뷰의 이 프로젝트 사례(트랜잭션 경계·페이징의 변이, 측정 도구의 함정, 워커 종료 도구) | [review-cases.md](review-cases.md) |
 | 워커 분배·병렬 구간 | [process/orchestration.md](process/orchestration.md) |
 | 2차 범위 확인 | [plan/phase2.md](plan/phase2.md) |
 
@@ -83,7 +85,7 @@ related: [plan/README.md, process/dev-workflow.md]
 | 성격 | 문서 | 독자의 질문 |
 | --- | --- | --- |
 | 값 | `api-contract.md`, `domain-model.md`, `tech-stack.md` | 정확히 무엇인가 |
-| 설명 | `overview.md`, `architecture.md`, `security.md`, `nfr.md` | 어떻게 동작하는가 |
+| 설명 | `overview.md`, `architecture.md`, `security.md`, `nfr.md`, `review-cases.md` | 어떻게 동작하는가 |
 | 이유 | `adr/` | 왜 그렇게 정했는가 |
 | 절차 | `process/` | 어떻게 하는가 |
 | 요구사항 | `requirements/` | 무엇을 만드는가 |
@@ -93,7 +95,7 @@ related: [plan/README.md, process/dev-workflow.md]
 
 ## front matter
 
-모든 문서의 첫머리에 둔다.
+모든 문서의 첫머리에 둔다. 체크리스트(`docs/checklist.md`)는 상태만 담는 살아 있는 목록이라, `AGENTS.md`·`CLAUDE.md` 는 에이전트가 읽는 지시 파일이라 예외다.
 
 ```yaml
 ---
@@ -115,3 +117,5 @@ related: [상대 경로 목록]
 - 표는 5열 이하로 두고 좌우 스크롤이 생기면 표를 쓰지 않는다.
 - 비밀 값(키, 비밀번호, 토큰)을 적지 않는다.
 - 진행 상태는 항목을 담당하는 저장소의 `docs/checklist.md`에만 적는다(`D-xx` 는 이 저장소의 것이다). 그 밖의 문서에는 상태를 적지 않는다.
+- 개정 대상 문서는 `revision-targets.txt`에 적고, 개정 규칙은 [process/review-policy.md §8](process/review-policy.md)을 따른다.
+- `AGENTS.md`, `process/`, `tools/check_refs.py` 는 harness 에서 옮긴 사본이다. 여기서 고치지 않는다.

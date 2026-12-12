@@ -1,0 +1,19 @@
+# 개정 대상 문서 목록 (tools/check_refs.py 가 읽는다)
+# 한 줄에 정본 루트 기준 경로 하나. 폴더는 / 로 끝낸다. # 뒤는 주석이다.
+# 여기 적힌 문서를 고치면 front matter 의 version 을 정확히 1 올려야 한다(process/review-policy.md §8).
+# 적힌 항목은 실제로 있어야 한다 — 없는 항목이 있으면 도구가 실패한다(오타면 그 문서가 영영 검사되지 않으므로).
+# process/ 는 harness 에서 옮긴 사본이라 넣지 않는다. docs/checklist.md 는 front matter 가 없는 상태 목록이라 넣지 않는다.
+# front matter 를 가진 정본 문서를 새로 만들면 그때 여기에 줄을 더한다.
+README.md
+api-contract.md
+domain-model.md
+tech-stack.md
+overview.md
+architecture.md
+security.md
+nfr.md
+conventions.md
+review-cases.md
+requirements/
+adr/
+plan/
