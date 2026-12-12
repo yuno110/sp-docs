@@ -2,7 +2,7 @@
 title: 코드 컨벤션
 type: spec
 status: rule
-version: v39
+version: v40
 updated: 2026-12-12
 read_when: "코드를 작성하거나 리뷰할 때. 패키지를 새로 만들 때"
 related: [tech-stack.md, adr/0007-shared-code-policy.md, process/dev-workflow.md]
@@ -197,7 +197,7 @@ public class PostService {
 
 > **auth는 동작은 맞지만 그 단언이 없다.** `log.error`를 쓰고 있으나 `log.warn`으로 바꾸는 변이를 잡는 테스트가 없다. auth의 1차 항목이 모두 끝났으므로 지금 고치지 않고, **[plan/integration.md](plan/integration.md) I-04가 세 서비스의 로그 수준을 비교하는 것으로 그 공백을 받는다** — 거기가 auth에 대한 유일한 게이트다. `GlobalExceptionHandler`를 다음에 손대는 사람이 단언을 더하면 그때 닫힌다.
 
-> **`A001`·`A002`·`A003`은 이 표에 없다.** 인증 실패는 `GlobalExceptionHandler`에 닿기 전에 Security 필터 체인이 처리하므로, `AuthenticationEntryPoint`·`AccessDeniedHandler`가 낸다([api-contract.md §8.5](api-contract.md)의 경계). 보안 기반 항목(AU-04·M-04·B-04)의 몫이다.
+> **`A001`·`A002`·`A003`은 이 표에 없다.** 필터 체인이 거부한 인증 실패는 `GlobalExceptionHandler`에 닿기 전이라 `AuthenticationEntryPoint`가 낸다 — 필터의 인가 거부는 `AccessDeniedHandler`다([api-contract.md §8.5](api-contract.md)의 경계). 보안 기반 항목(AU-04·M-04·B-04)의 몫이다. **그 코드가 표의 첫 줄(`BusinessException`)로 오는 자리도 있다** — 인자 해석(`@CurrentAccount`·`@CurrentMember`·`@OptionalCurrentMember`)이 토큰을 거부하면 `BusinessException`으로 던지고, auth 의 재발급도 본문의 Refresh Token 을 거부하면 같은 코드로 던진다. **필터와 인자 해석의 거부에는 `WWW-Authenticate`를 싣고 재발급이 본문을 거부한 것에는 싣지 않는다** — 값과 까닭은 [api-contract.md §8.5](api-contract.md)의 「`WWW-Authenticate`」 다(2026-12-12 `D-55`). 코드와 그 값의 대응표는 서비스마다 `ErrorCode`가 갖는다. **첫 줄의 처리기 안에서 가르고 처리기를 늘리지 않는다** — 핸들러 집합은 위 「세 서비스가 이 표를 똑같이 구현한다」 대로 같다. auth 는 같은 코드의 두 거부를 예외의 종류로 가른다 — 인자 해석이 `BusinessException`의 하위형을 던진다. 코드는 AU-34·M-25·B-41 이 고친다. 앞 판은 둘째 문장이 「인증 실패는 `GlobalExceptionHandler`에 닿기 전에 Security 필터 체인이 처리하므로, `AuthenticationEntryPoint`·`AccessDeniedHandler`가 낸다」 였고 첫 줄로 오는 자리를 말하지 않았다.
 
 ## 7. 공통 코드 정책
 

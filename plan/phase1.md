@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v108
+version: v109
 updated: 2026-12-12
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -5723,6 +5723,108 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **[nit] B-40 의 산출물이 `본인_글_삭제는_soft_delete_다` 의 javadoc(저장 수단으로 `Post.softDelete()` 를 든다)을 빠뜨렸다** — 더했다
 - **[nit] 흐름의 괄호 「(수정은 `deleted` 를, 둘 다 집계를 싣지 않는다)」 에 동사가 빠졌다** — 「싣지 않고」 를 넣었다
 - 관찰 하나를 받았다 — B-40 의 「삭제의 1) 의 clear 는 켜도 같을 것으로 본다(추론)」 를 리뷰가 켠 꼴로 쟀다(같았다, 전체 스위트 녹색)
+
+### D-55 토큰 인증이 거부한 401 에 `WWW-Authenticate` 를 싣는다 — 로그인·재발급의 본문 검증이 낸 401 과 403 에는 싣지 않고, AU-34·M-25·B-41 을 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-44 가 [phase2-auth-member.md §5.3](phase2-auth-member.md)에 남긴 「401 응답에 `WWW-Authenticate` 가 없다」 줄이다 — board 는 [phase2-board.md §4.3](phase2-board.md)의 「auth·member 계획의 새 후보 둘이 board 에도 걸린다」 줄이 그 줄을 가리킨다. 코드는 AU-34(sp-auth)·M-25(sp-member)·B-41(sp-board)이 고친다 |
+| 참조 | [../api-contract.md §8.5](../api-contract.md)·§2.1·§7, [../conventions.md §6.1](../conventions.md)·§7.1·§7.2, [../security.md §1.1](../security.md)·§6, [../tech-stack.md §2.1](../tech-stack.md)·§4.7, [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-42·D-43·D-44·D-46 |
+
+**오케스트레이터가 2026-12-12 에 정했다 — 사용자가 이 후보의 결정을 맡겼다.** 2026-12-09 의 1단계 조사가 권고한 안을 채택한다 — 토큰 인증이 거부한 401 에만 코드가 정한 챌린지를 싣고, 로그인·재발급의 본문 검증이 낸 401 과 403 에는 싣지 않는다. 코드는 AU-34·M-25·B-41 이 고친다. 측정 항목은 세우지 않는다.
+
+**무엇이 문제였나.** 세 서비스의 401 에 `WWW-Authenticate` 가 없다. RFC 9110 §15.5.2 는 401 에 그 헤더를 요구하고(「The server generating a 401 response MUST send a WWW-Authenticate header field」), RFC 6750 §3 도 자격증명이 없거나 접근을 여는 토큰이 없는 요청의 응답에 요구한다. 2026-12-07 `D-44` 가 세 서비스의 사본에서 쟀고, 정본은 그 헤더를 말하지 않았다.
+
+**정한 것** — 규칙·값·싣지 않는 401 과 까닭은 [../api-contract.md §8.5](../api-contract.md)의 「`WWW-Authenticate`」 가 갖는다
+- **싣는 401 은 토큰 인증이 거부한 것이다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 필터가 낸 401 과, 핸들러의 인자 해석(`@CurrentAccount`·`@CurrentMember`·`@OptionalCurrentMember`)이 토큰을 거부한 401 이다. 헤더는 하나다
+- **값은 코드가 정한다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — `A001` 은 `Bearer realm="sp"`, `A002`·`A003` 은 `Bearer realm="sp", error="invalid_token"`. `realm` 의 `sp` 는 정본 값이다. `error_description`·`error_uri` 를 싣지 않는다 — 본문의 코드보다 사유를 더 드러내지 않는다. 예외의 종류가 아니라 코드를 따르므로 값 없는 `Bearer`·`b64token` 문법 위반(`A001`)에는 `error` 가 없다
+- **대응표는 `ErrorCode` 에 둔다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 서비스마다 `ErrorCode` 가 코드와 챌린지의 대응을 갖고, 필터의 진입점이 인증 실패에서(`SecurityErrorResponder` 의 `commence` — 인가 실패는 싣지 않는다), 예외 처리기(`GlobalExceptionHandler`)가 인자 해석의 거부에서 그것을 읽는다([../conventions.md §6.1](../conventions.md)). auth 는 재발급의 거부도 같은 코드의 `BusinessException` 이라 인자 해석의 예외를 그 하위형으로 던져 가른다. member·board 는 그 코드의 `BusinessException` 을 던지는 자리가 인자 해석뿐이라(코드 읽기) 코드로 가른다. **가르는 자리는 있던 `handleBusinessException` 이고 처리기를 늘리지 않는다** — 핸들러 집합은 세 서비스가 같다([../conventions.md §6.1](../conventions.md)). 이것은 리뷰 1라운드 뒤에 오케스트레이터가 정했다
+- **싣지 않는 401 — 정본이 받아들인 예외다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 로그인의 `AU003`·`AU005` 와, 재발급이 본문의 Refresh Token 을 거부한 `A001`~`A003` 이다. 두 요청은 자격증명을 본문으로 받고 Access Token 을 싣지 않으므로([../api-contract.md §2.1](../api-contract.md)) `Bearer` 챌린지가 맞지 않고 맞는 스킴이 없다. 두 요청에 실린 Access Token 을 필터가 거부한 401 은 싣는다
+- **403 에는 싣지 않는다 — 정본이 받아들인 예외다**(오케스트레이터가 정했다 — 사용자가 맡겼다. 예외로 적는 것은 리뷰 1라운드 뒤에 정했다) — RFC 6750 §3 은 접근을 여는 토큰이 없는 요청에도 그 헤더를 요구하고 §3.1 은 권한이 모자란 토큰의 거부를 403 의 `insufficient_scope` 로 둔다. 이 계약의 403 은 토큰을 거부한 것이 아니다 — 검증된 토큰의 권한·소유·프로필 상태를 거부했거나(예: `A004`·`P002`·`S002`), 토큰과 무관하게 거부했다(예: 로그인의 `AU006`, 지금 코드에서 member 의 내부 API 키 거부). 그 판정은 OAuth 의 scope 가 아니어서 `insufficient_scope` 가 가리킬 것이 없고, 클라이언트는 본문의 코드로 가른다. 같은 응답 쓰기를 member 의 `/internal/**` 의 키 거부도 지난다 — `InternalApiKeyFilter` 가 `SecurityErrorResponder` 의 인가 실패를 부른다(코드 읽기)
+- **CORS 의 노출 헤더와 화면은 바꾸지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 화면은 401 을 본문의 코드로 가르고 이 헤더를 읽지 않는다(아래 「읽은 것과 잰 것」). 노출하지 않으므로 교차 출처의 스크립트는 이 헤더를 읽지 못한다
+- **코드 항목 셋 — AU-34·M-25·B-41**([결함 수정], 오케스트레이터가 정했다 — 사용자가 맡겼다). 저마다 자기 서비스의 대응표·진입점·처리기를 고치고 코드를 옮기지 않는다 — 셋 다 [../conventions.md §7.1](../conventions.md)의 복제 대상이 아니다. 그래서 서로 기다리지 않고, 오케스트레이터가 auth → member → board 의 순서로 배정한다 — 이 순서는 위 D-42 를 따른 이 개정의 제안이다. 화면·통합 항목은 없다
+- **측정 항목을 세우지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 헤더는 필터의 진입점과 예외 처리기가 쓰고 MockMvc 도 그 둘을 지난다. MockMvc 는 본문 뒤에 단 헤더도 받으므로, 진입점이 본문을 쓰기 전에 싣는지는 세 정의의 내장 서버 줄이 본다(리뷰 3라운드 뒤) — 통합 항목이 아니라 내장 Tomcat 의 테스트이고, [phase2-board.md](phase2-board.md)의 B-39 가 둔 선례다. 띄운 서비스에서는 재지 않았다
+
+**함께 고치는 작은 것**(1단계 조사에서 본 것이다)
+- **세 코드 항목이 고친다** — AU-34·M-25 는 `SecurityConfigTest` 의 「단순 요청」(위 D-43 이 남긴 관찰)과 「같은 계획 §5.3 이 정본 개정으로 넘겼다」(위 D-44 가 남긴 관찰)를, AU-34 는 메일 헬스 지표의 끄기를 묶는 health 테스트의 javadoc(위 D-46 이 남긴 관찰)을, B-41 은 `JwtAuthenticationTest` 의 메서드 이름(B-34 의 리뷰가 남긴 관찰)을 고친다. 무엇이 틀렸는지는 세 정의가 적는다
+- **이 항목이 고친다** — [phase2-auth-member.md §5.3](phase2-auth-member.md)의 sp-member `CLAUDE.md` 「작업 시작」 줄을 닫았다. 아래 D-56 이 그 절 번호를 뺐다(sp-member `22762b8`) — 그대로 두면 M-25 가 고칠 것으로 읽힌다
+
+**읽은 것과 잰 것**(2026-12-12 — sp-auth `4d93b99`·sp-member `22762b8`·sp-board `2d1b138` 을 클론한 사본과 MockMvc 다. Spring Security 6.5.11. 서비스를 띄우지 않았다. 사본마다 요청을 보내고 응답의 상태·코드·`WWW-Authenticate`·`Access-Control-Expose-Headers` 와 핸들러를 골랐는지를 적는 프로브 테스트를 더했다)
+- **지금 동작**(잰 것) — 세 서비스의 401 과 403 어디에도 `WWW-Authenticate` 가 없었다. 보낸 것은 인증 경로에 토큰 없음·값 없는 `Bearer`·`b64token` 문법 위반·JWT 아님·서명 변조·만료(member 는 `role` 열거 밖도), 무인증 경로에 JWT 아님, 인자 해석이 거부하는 토큰(auth 의 `@CurrentAccount` 에 `role` 열거 밖, board 의 `@CurrentMember`·`@OptionalCurrentMember` 에 `role` 열거 밖·숫자가 아닌 `sub`), auth 의 재발급 본문 거부(`A001`·`A002`·`A003` 과 세션 없는 `A002`)와 로그인의 `AU003`, 그리고 403(유효한 토큰의 `/actuator/beans`, auth·member 의 업무 `A004`, member 의 키 없는 `/internal/**`)이다. 필터의 401 은 핸들러를 고르지 않았고, 인자 해석과 재발급·로그인의 본문 검증이 낸 401 은 `BusinessException` 이 처리기에 닿았다. 허용 오리진의 401 에 `Access-Control-Expose-Headers` 는 auth·member 가 `Retry-After` 였고 board 는 없었다. 위 D-44 가 잰 것과 같다 — 그 뒤 세 저장소의 진입점·인자 해석·처리기에서 동작을 바꾼 커밋이 없다(board 의 처리기는 javadoc 만 바뀌었다 — `git diff`)
+- **시험판**(잰 것) — 세 사본의 `ErrorCode` 에 대응표를 두고 `SecurityErrorResponder` 의 인증 실패가 그것을 싣게 했다 — 인가 실패는 표를 보지 않는다. auth 는 `CurrentAccountArgumentResolver` 가 `BusinessException` 의 하위형을 던지고 `handleBusinessException` 이 그 하위형일 때만 실었고(리뷰 1라운드 앞의 시험판은 처리기를 따로 두었다 — 같은 요청의 응답이 같았다), member·board 는 `handleBusinessException` 이 코드로 실었다. 위 요청에서 필터와 인자 해석의 401 이 정한 값 하나를 실었고, 재발급·로그인의 본문 검증이 낸 401 과 403 에는 없었다. 세 사본의 전체 스위트(sp-auth 973·sp-member 535·sp-board 924건에 프로브 하나씩)가 녹색이었다 — 지금 테스트는 그 헤더를 보지 않는다. 리뷰 2라운드 뒤의 시험판에서도 같았다
+- **변이**(잰 것, 시험판에서) — 인자 해석의 거부에 싣지 않으면(auth 는 하위형이 아닌 `BusinessException` 을 던지고, member·board 는 처리기가 싣지 않는다) 인자 해석의 401 에만 헤더가 없었다(세 사본 — member 는 처리기에 그 예외를 직접 던졌다). auth 의 처리기가 코드로 실으면 재발급의 본문 거부에 모두 실렸다(잰 것은 `refreshToken` 없음·JWT 아님·만료·세션 없음과, 리뷰 1라운드 뒤에 더한 `sub` 해석 실패다). 401 이면 모두 실으면 로그인의 `AU003` 에 `Bearer realm="sp"` 가 실렸다. 403 의 변이는 리뷰 2라운드 뒤에 세 자리로 나눠 세 사본에서 다시 쟀다 — 진입점의 인가 실패가 `insufficient_scope` 를 실으면 진입점의 403(`/actuator/beans`, member 는 키 없는 `/internal/**` 도)에만, 처리기가 403 인 `BusinessException` 에 실으면 처리기의 403(auth·member 의 업무 `A004` 와, member·board 의 처리기에 직접 던진 `A004`·board 의 `P002`)에만 실렸다. 대응표에 `A004` 를 넣으면 auth 에서는 HTTP 의 어느 응답도 바뀌지 않았고(처리기는 하위형에만 싣고 인가 실패는 표를 보지 않는다 — 대응표를 훑은 출력에만 드러났다), member·board 는 처리기가 코드로 실어 처리기의 `A004` 에 실렸다(board 는 처리기에 던진 `A004` 에만 — `P002` 에는 없었다). `A001` 에 `error="invalid_token"` 을 더하면 토큰 없음·값 없는 `Bearer`·문법 위반의 401 이 달라졌다(auth). 리뷰 1라운드 뒤에 auth 에서 더 쟀다 — 필터가 로그인·재발급 경로의 401 에 싣지 않으면 두 경로에 거부되는 Access Token 을 실은 401 에만 헤더가 없었고, `invalidToken()` 이 하위형을 만들면 재발급의 본문 거부 가운데 세션 없음에만 실렸다(`refreshToken` 없음·JWT 아님·`sub` 해석 실패에는 없었다). 세 정의의 변이 표가 이것을 옮긴다
+- **Spring 의 Bearer 진입점**(잰 것 — auth 시험판에서 필터의 헤더를 `BearerTokenAuthenticationEntryPoint` 의 기본 설정에 맡겼다. 그 안은 처리기를 고치지 않으므로 대응표를 끄고 처리기도 싣지 않게 두었다) — 토큰 없음은 맨 `Bearer` 였다. 값 없는 `Bearer`·문법 위반은 본문이 `A001` 인데 `Bearer error="invalid_token", error_description="Bearer token is malformed", error_uri="https://tools.ietf.org/html/rfc6750#section-3.1"` 이었다. 디코더가 거부한 토큰은 `error_description` 에 디코더의 문장을 실었다 — 예: 서명 변조는 「Signed JWT rejected: Invalid signature」, 만료는 만료 시각. 인자 해석의 401 에는 헤더가 없었다. realm 은 `setRealmName` 으로 줄 수 있다(`javap`)
+- **CORS 의 노출 헤더**(읽은 것) — auth·member 의 `SecurityConfigTest` 의 `cors_설정값이_정본과_일치한다` 가 노출 헤더를 `Retry-After` 하나로 고정한다. board 의 `JwtAuthenticationTest` 의 같은 이름의 테스트는 노출 헤더를 보지 않는다 — B-41 에 그 줄을 넣은 까닭이다
+- **화면**(읽은 것, sp-frontend `91740b2`) — 401 의 복구는 본문의 코드로 가른다(`src/lib/api/client.ts`). `WWW-Authenticate` 를 읽는 코드가 없다(저장소를 그 이름으로 훑었다)
+- **RFC**(읽은 것, rfc-editor.org) — RFC 9110 §15.5.2·§11.6.1·§15.5.4, RFC 6750 §3·§3.1. 인용은 [../api-contract.md §8.5](../api-contract.md)의 새 절과 아래 「버린 안」 이 한다
+
+**버린 안**
+- **Spring 의 Bearer 진입점에 헤더를 맡긴다** — 1단계 조사가 버린 안이다. 기본 설정은 토큰이 없는 401 에 맨 `Bearer` 를 낸다 — RFC 6750 §3 은 「This scheme MUST be followed by one or more auth-param values.」 라 적는다(realm 을 주면 피한다). 그보다 디코더의 실패 문장을 `error_description` 으로 내 [../api-contract.md §8.5](../api-contract.md)가 가르지 않는 사유를 드러내고, `A001` 의 두 꼴에 본문과 다른 `error="invalid_token"` 을 내며, 핸들러의 인자 해석이 낸 401 을 덮지 않는다(위 「Spring 의 Bearer 진입점」). 본문은 여전히 `SecurityErrorResponder` 가 써야 한다
+- **401 이면 모두 싣는다** — 로그인·재발급의 본문 검증에 `Bearer` 챌린지를 실으면 Access Token 을 실으라는 뜻이 되어 [../api-contract.md §2.1](../api-contract.md)의 「로그인과 재발급에는 `Authorization` 을 싣지 않는다」 와 어긋난다
+- **403 에도 싣는다(`insufficient_scope`)** — RFC 6750 §3·§3.1 을 따르는 안이다. 이 계약의 403 은 scope 의 거부가 아니고 토큰과 무관한 거부도 섞여 그 속성이 가리킬 것이 없다 — 위 「정한 것」 의 403 줄
+- **지금대로 두고 정본의 예외로 적는다** — 위 D-42 의 CORS 403 과 달리 클라이언트가 받아 읽는 401 이고, 시험판은 서비스마다 대응표·진입점·처리기의 몇 줄과 auth 의 하위형 하나였다
+
+**고치지 않는 자리**
+- [../api-contract.md §8.5](../api-contract.md)의 표와 블록인용, 「무인증 경로에 실린 토큰」 — 코드는 그대로다. 겹침 토큰의 응답이 단일 사유의 응답과 바이트로 같다는 `D-05` 의 측정은 그날의 것이고, 값이 코드만 따르므로 이 항목 뒤에도 같은 코드의 두 응답은 같은 헤더를 싣는다(추론)
+- [../security.md](../security.md) — 401 의 헤더를 말하지 않는다. §1.1 의 노출 헤더 표와 §6 의 키 거부는 그대로 참이다
+- [../requirements/member.md §12.1](../requirements/member.md)의 로그인 단계와 [../requirements/board.md §9.1](../requirements/board.md) — 상태와 코드만 적어 그대로 참이다
+- [../tech-stack.md §2.1](../tech-stack.md)이 서비스가 쓰는 것으로 든 「인증 실패 응답」 — 그대로 참이다
+- 위 D-44 절의 「`WWW-Authenticate` 는 잰 응답 어디에도 없었다」 와 그 관찰을 후보로 넘긴 문장들 — 그날의 기록이다
+- sp-member `InternalApiKeyFilter` 의 javadoc(「이 키는 WWW-Authenticate 로 재시도를 유도할 인증 스킴이 아니다」) — 403 을 고른 까닭이고 그대로 참이다
+
+**다루지 않는다** — 실서버 측정, 브라우저가 `Bearer` 챌린지에 보이는 반응(재지 않았다 — 화면은 본문의 코드만 본다), `iss` 의 후보([phase2-auth-member.md §5.3](phase2-auth-member.md)의 「`iss` 가 계약값이 아닌 토큰을 auth·board 는 받는다」 줄 — 그대로 남는다).
+
+**고친 것**
+- [../api-contract.md](../api-contract.md) — §8.5 의 「`WWW-Authenticate`」 를 새로 두었다. §2.1 에 그 절을 가리키는 문장과, 위 D-44 의 「클라이언트는 둘을 가를 수 없다」 를 본문의 코드로 좁힌 것
+- [../conventions.md](../conventions.md) — §6.1 의 `A001`·`A002`·`A003` 블록인용(첫 줄로 오는 자리와 헤더, 앞 판 표기)
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-34·M-25, §1, §5.1 의 넘긴 것 문단, §5.3 의 네 줄(`WWW-Authenticate`, 「단순 요청」, health 테스트, sp-member `CLAUDE.md`)
+- [phase2-board.md](phase2-board.md) — B-41, §1, §4.1 의 첫 문단, §4.3 의 두 줄(새 후보 둘, `JwtAuthenticationTest` 의 메서드 이름)
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md) — `D-55` 줄(`review`)과 머리의 범위·생긴 까닭. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] 규칙·값·싣지 않는 401 과 까닭은 [../api-contract.md §8.5](../api-contract.md)에만 있고, §2.1·[../conventions.md §6.1](../conventions.md)·계획은 그 절을 가리킨다 — 그 자리의 짧은 요약과 검증표의 글자는 그 절과 어긋나지 않는다
+- [ ] 정본·계획에 401 의 `WWW-Authenticate` 를 정하지 않은 것으로 읽히는 현재형이 없다 — 코드가 오기 전까지의 사실은 코드 표지와 함께 적는다
+- [ ] 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md)) — 헤더를 쓰는 세 자리(진입점의 인증 실패·인가 실패, 처리기)와 대응표마다, 싣는 것과 싣지 않는 것을 본다. 진입점이 본문을 쓰기 전에 싣는지는 내장 서버의 줄이 본다
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 단계 표·그림·의존 표와 순서 문단. 두 서버 계획에서 새 항목의 겹치는 칸은 저장소마다 `git log --follow` 와 맞는다
+- [ ] 잰 것·읽은 것·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| harness 의 `tools/check_harness.py --layout docs` 를 sp-docs 에서 | 종료 코드 0 |
+| 「읽은 것과 잰 것」 의 측정을 세 저장소를 클론한 사본에서 다시 한다 | 같다 |
+| RFC 9110·RFC 6750 의 인용을 원문과 대조한다 | 원문에 있다 |
+| 이 항목과 세 정의가 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 두 서버 계획의 §1.2 에서 새 항목의 줄과 겹치는 칸을 저장소마다 `git log --follow` 와 대조한다 | 세 정의가 고칠 파일을 고친 2차 항목이 그 칸에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| sp-docs 를 `WWW-Authenticate`·「챌린지」·`realm` 으로 훑는다 | 그 헤더를 정하지 않은 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록이다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`conventions.md`·`docs/checklist.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md` 다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-12 다. CR 이 없다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-12 — 판정은 CHANGES_REQUESTED(major 3·minor 3·nit 2)다. 리뷰가 sp-auth `4d93b99` 의 사본에서 로그인·재발급에 거부되는 Access Token 을 실어 필터의 401 `A002`·`A003` 을 쟀다)
+- **필터가 거부한 로그인·재발급의 401 을 AU-34 가 놓쳤다**(major) — 완료 기준의 「재발급·로그인의 401 과 403 은 그대로다」 가 그 401 까지 그대로 두라고 읽혔고 두 줄이 모두 `Authorization` 없이 보냈다. 완료 기준을 본문 검증이 낸 401 로 좁히고, 거부되는 토큰을 실은 로그인·재발급의 줄과 경로로 가르는 변이를 더했다. 같은 오독을 부르는 제목·[../docs/checklist.md](../docs/checklist.md)의 줄·[../api-contract.md §2.1](../api-contract.md)의 문장도 「본문 검증이 낸 401」 로 좁혔다
+- **AU-34 가 처리기를 따로 둘 수 있다고 적었다**(major) — [../conventions.md §6.1](../conventions.md)의 핸들러 집합과 어긋난다. 오케스트레이터가 정했다 — 있던 `handleBusinessException` 안에서 가르고 처리기를 늘리지 않는다. AU-34·M-25·B-41 의 산출물과 로그 줄·변이, 위 「정한 것」·「시험판」, [../conventions.md §6.1](../conventions.md)을 맞췄고 auth 의 시험판을 그 꼴로 다시 쟀다
+- **403 의 근거가 RFC 9110 의 MAY 뿐이었다**(major) — RFC 6750 §3·§3.1 은 권한이 모자란 토큰에도 헤더를 요구한다. 결정은 그대로 두고(오케스트레이터) [../api-contract.md §8.5](../api-contract.md)와 위 「정한 것」·「버린 안」 에 정본이 받아들인 예외로 적었다
+- minor — 403 의 종류를 좁혔다(토큰과 무관한 거부 — 로그인의 `AU006`, member 의 내부 API 키). AU-34 의 재발급 줄을 본문을 거부하는 자리마다 한 경우로 나누고 그 변이를 더했다. [../api-contract.md §2.1](../api-contract.md)의 D-44 문장을 본문의 코드로 좁혔다
+- nit — `SHOULD NOT` 의 절을 RFC 6750 §3.1 로 고쳤다. [phase2-frontend-integration.md](phase2-frontend-integration.md) §1.1 의 칸을 [phase2-auth-member.md](phase2-auth-member.md) §1.1 의 칸과 맞췄다
+- 스스로 훑어 더한 것 — AU-34 의 인자 해석 `A001`(`CurrentAccountArgumentResolver.java:42`)은 HTTP 로 닿지 않아 리졸버를 직접 부르는 줄과 처리기 줄을 더했다. 로그 줄을 세 정의가 함께 쓰게 했고, M-25·B-41 은 처리기 줄을 `GlobalExceptionHandlerTest` 에 둔다. [phase2-board.md](phase2-board.md) §1.1 의 칸도 같은 꼴로 맞췄다
+- 판은 더 올리지 않았다 — 같은 항목 안이다
+
+**리뷰 2라운드 뒤에 고친 것**(2026-12-12 — 판정은 CHANGES_REQUESTED(major 1·minor 2·nit 1)다. 1라운드의 여덟은 고쳐졌다고 확인됐다. 리뷰가 member 의 시험판에서 대응표에 `A004` 를 넣은 변이와, 처리기가 403 인 `BusinessException` 에 싣는 변이에서 새 줄이 모두 녹색인 것을 쟀다)
+- **처리기가 낸 403 에 헤더가 붙는 변이를 잡는 줄이 없었다**(major) — 403 줄은 진입점의 인가 실패만 지났다. 오케스트레이터가 정했다 — 처리기의 403 줄과 대응표의 값 줄을 둘 다 더한다. 세 정의의 검증표에 두 줄을, 변이 표에 403 의 세 변이(진입점·처리기·대응표)를 두고 세 사본에서 쟀다 — auth 에서 대응표에 `A004` 를 넣은 변이는 HTTP 의 어느 응답도 바꾸지 않아 값 줄만 잡는다. 위 「읽은 것과 잰 것」 의 변이 줄과 완료 기준을 맞췄다
+- **AU-34 의 「빨강을 보인다」 가 하위형을 부르는 새 줄과 맞물리지 않았다**(minor) — `4d93b99` 에는 하위형이 없어 그 줄이 컴파일되지 않는다. 고치기 전을 새 줄이 부르는 이름만 먼저 둔 코드(하위형 클래스와 아무 코드에도 챌린지를 돌려주지 않는 대응표)로 적었다 — 그래야 리졸버·처리기·대응표의 새 줄도 고치기 전의 빨강을 보인다. 변이로 보이는 쪽은 고치기 전의 빨강이 아니라 다른 증거라 고르지 않았다. M-25·B-41 은 대응표만 먼저 둔다
+- **AU-34 의 §1.1 칸이 처리기의 401 을 통째로 읽히게 했다**(minor) — 「토큰 인증이 거부한 401 — … 처리기가 낸 것 —」 의 꼴로 맞췄다. [phase2-board.md](phase2-board.md) §1.1 의 칸도 같은 꼴로 맞췄다
+- nit — AU-34 의 진입점 위임 변이에서 처리기가 싣지 않던 시험판 조건의 구절을 뺐다. 위 「Spring 의 Bearer 진입점」 줄에 그 조건을 적었다
+- 스스로 훑어 더한 것 — [../api-contract.md §8.5](../api-contract.md)의 첫 문장을 「401 에만」 으로 좁혔다 — 그 밖의 응답에 싣지 않는 것이 규칙에서 읽힌다. 위 「정한 것」 의 대응표 줄에 진입점은 인증 실패에서만 표를 읽는다는 것을, 완료 기준에 헤더를 쓰는 자리마다 싣는 것과 싣지 않는 것을 본다는 것을 적었다. AU-34 의 변이 표에서 처리기가 하위형에도 싣지 않는 행을 따로 떼고 「재지 않았다」 로 적었다(앞 판은 다른 변이의 「쟀다」 에 붙어 있었다). 대응표의 값 줄을 둘 자리로 있던 `ErrorCodeTest` 를 권하고, 두 서버 계획의 공유 파일과 §1.2 의 겹치는 칸에 그 파일을 더했다(AU-13·M-14·B-15 — `git log --follow`)
+- 판은 더 올리지 않았다 — 같은 항목 안이다
+
+**리뷰 3라운드 뒤에 고친 것**(2026-12-12 — 판정은 CHANGES_REQUESTED(major 1)다. 2라운드의 넷과 그 밖은 고쳐졌다고 확인됐다. 라운드 상한에 걸렸고, 사용자가 같은 날 정했다 — 상한의 예외로 이 한 건을 고치고 짧은 확인 뒤 커밋한다)
+- **진입점이 본문을 쓴 뒤에 헤더를 달아도 세 검증표가 잡지 못했다**(major) — 검증 줄이 모두 MockMvc 였고, `SecurityErrorResponder` 는 본문을 `objectMapper.writeValue(response.getWriter(), …)` 로 직접 쓴다(sp-auth `4d93b99` 의 `SecurityErrorResponder.java:69`~`:77`, member·board 도 같은 꼴이다). 리뷰 3라운드가 세 사본에서 쟀다 — 그 변이에서 MockMvc 의 줄은 모두 녹색이었고, 내장 서버(`@SpringBootTest(webEnvironment = RANDOM_PORT)` 와 `java.net.http`)의 줄만 빨갰다. 처리기(`ResponseEntity`)의 경로는 해당하지 않는다. AU-34 의 검증표에 내장 서버 줄(새 테스트 클래스)과 변이 표에 그 행을, 산출물에 「본문을 쓰기 전에 싣는다」 를 더했고, M-25·B-41 이 경로만 바꿔 따른다. 위 「측정 항목을 세우지 않는다」 와 두 서버 계획의 같은 까닭([phase2-auth-member.md](phase2-auth-member.md) §5.1, [phase2-board.md](phase2-board.md) §4.1), 완료 기준을 맞췄다. 통합 항목은 세우지 않는다 — B-39 가 내장 Tomcat 테스트를 둔 선례다
+- 새로 재지 않았다. 판은 더 올리지 않았다 — 같은 항목 안이다
 
 ### D-56 하네스를 harness v0.2.2 로 갱신한다 — 사본 교체, 개정 대상 목록, 정본 찾기, 리뷰 사례 부록 [정본 개정]
 

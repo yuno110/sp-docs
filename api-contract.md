@@ -2,8 +2,8 @@
 title: API 계약
 type: spec
 status: frozen
-version: v64
-updated: 2026-12-09
+version: v65
+updated: 2026-12-12
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
 ---
@@ -65,7 +65,9 @@ related: [domain-model.md, security.md, requirements/member.md, requirements/boa
 
 재발급의 응답 본문은 **로그인과 같은 `TokenResponse`**다(§9.2). 재발급 거부는 만료만 `A003`이고 나머지는 전부 `A002`다(§8.5) — 세션 없음·저장값 불일치·탈퇴 계정을 가르지 않는다.
 
-**로그인과 재발급에는 `Authorization` 을 싣지 않는다**(2026-12-07 `D-44`). 실린 `Bearer` 토큰은 무인증 경로에서도 검증되므로(§8.5) 거부되는 토큰을 실은 요청은 핸들러에 닿기 전에 401 이다. 재발급은 대개 Access Token 이 만료된 뒤에 부르므로 특히 그렇다 — 그 토큰을 실으면 필터가 401 `A003` 으로 끊어 본문의 Refresh Token 을 읽지 않는다. 위 재발급 거부의 `A003`(Refresh Token 의 만료)과 코드가 같아 클라이언트는 둘을 가를 수 없다.
+**로그인과 재발급에는 `Authorization` 을 싣지 않는다**(2026-12-07 `D-44`). 실린 `Bearer` 토큰은 무인증 경로에서도 검증되므로(§8.5) 거부되는 토큰을 실은 요청은 핸들러에 닿기 전에 401 이다. 재발급은 대개 Access Token 이 만료된 뒤에 부르므로 특히 그렇다 — 그 토큰을 실으면 필터가 401 `A003` 으로 끊어 본문의 Refresh Token 을 읽지 않는다. 위 재발급 거부의 `A003`(Refresh Token 의 만료)과 코드가 같아 클라이언트는 본문의 코드로는 둘을 가를 수 없다 — 헤더는 다르지만(필터의 것만 `WWW-Authenticate` 를 싣는다, §8.5) 교차 출처의 스크립트는 그 헤더를 읽지 못한다.
+
+**재발급과 로그인이 본문을 검증해 낸 401 — 재발급의 `A001`~`A003` 과 로그인의 `AU003`·`AU005` — 에는 `WWW-Authenticate` 를 싣지 않는다**(2026-12-12 `D-55`). 두 요청에 실린 Access Token 을 필터가 거부한 401 은 싣는다 — 규칙과 까닭은 §8.5 의 「`WWW-Authenticate`」 다.
 
 **직전 Refresh Token 에는 회전 뒤 10초의 유예가 있다**(2026-11-11 `D-17`). 저장값과 다르지만 직전 토큰과 같고 유예 안이면 거부하지 않고 200 `TokenResponse` 로 **새 Access Token 과 지금 저장된 Refresh Token(그대로)**을 준다 — 다시 회전하지 않는다. 유예 밖의 직전 토큰은 저장값 불일치와 같은 `A002` 다. 판정 규칙은 [requirements/member.md §6.3](requirements/member.md)이 적는다. 그 전에는 직전 토큰도 저장값 불일치로 거부했다.
 
@@ -959,6 +961,27 @@ public record FieldError(String field, String message) { }
 **무인증 요청에 실은 토큰이 그 요청을 401 로 만들 수 있다.** 로그인·재발급, 계정 생성과 두 중복 확인, §2.4 의 요청에는 싣지 않는다(§2.1·§2.2·§2.3·§2.4). 그 밖의 무인증 요청에 싣는지는 이 계약이 정하지 않는다 — 상세 조회는 실린 토큰을 쓰고(§4.8), 나머지는 거부되지 않는 토큰이면 실어도 응답이 같다. 2026-12-08 `D-51` 앞의 판은 둘째 문장이 「로그인·재발급과 §2.4 의 요청에는 싣지 않는다(§2.1·§2.4).」 였다.
 
 > **바꾸지 않는 까닭.** 무인증 경로에서 거부되는 토큰을 무시하면 제시된 자격증명의 실패를 익명으로 낮추게 된다 — §4.8 이 상세 조회에서 거부한 모양이고, 실패를 숨기지 않는다는 원칙([../AGENTS.md](AGENTS.md) 불변식 9)과도 어긋난다. 바꾸려면 서비스마다 토큰 해석기를 경로에 따라 바꾸는 코드와 `authorizeHttpRequests` 와 맞춰야 하는 둘째 경로 목록이 생기고, `/members/{accountId}`·`/posts/{id}` 의 패턴이 `/me` 도 잡는 순서 함정(§4)이 그 목록에도 생긴다. 화면은 이 응답 때문에 계속 막히는 길이 없다 — 로그인·재발급과 §2.4 의 요청에는 토큰을 싣지 않고, 그 밖의 요청이 받은 `A003` 은 재발급한 뒤 다시 보낸다. 잘못된 토큰(`A002`)이면 다시 로그인할 때까지 그 토큰을 싣는 요청이 실패한다 — 키를 다시 만들면 기존 토큰이 모두 그렇게 되는데, 그때는 어차피 다시 로그인해야 한다([security.md §3](security.md)). 화면의 동작은 sp-frontend `7f75f29` 의 코드 읽기다 — 그 커밋은 계정 생성과 두 중복 확인에도 토큰을 싣는다. 싣지 않게 고치는 것은 [plan/phase2-frontend-integration.md](plan/phase2-frontend-integration.md)의 F-17 이다. 2026-12-07 `D-44` 앞의 판은 이 절에 경로를 적지 않았고, 무인증 경로의 응답은 board 의 상세 조회만 정했다([requirements/board.md §9.1](requirements/board.md)).
+
+#### `WWW-Authenticate`
+
+**2026-12-12 `D-55`.** Access Token 인증이 거부한 401 에만 `WWW-Authenticate` 를 하나 싣는다 — 필터가 낸 401(위 표와 「무인증 경로에 실린 토큰」)과, 핸들러의 인자 해석(`@CurrentAccount`·`@CurrentMember`·`@OptionalCurrentMember`)이 토큰을 거부한 401 이다. 값은 본문의 코드가 정한다.
+
+| 코드 | `WWW-Authenticate` |
+| --- | --- |
+| `A001` | `Bearer realm="sp"` |
+| `A002`·`A003` | `Bearer realm="sp", error="invalid_token"` |
+
+- **`realm` 은 세 서비스가 같은 `sp` 다.** 정본 값이다
+- **`error_description`·`error_uri` 를 싣지 않는다.** 사유는 본문의 코드만큼만 드러낸다(위 「`A003`만 사유를 드러낸다」). `A002`·`A003` 이 같은 `error` 인 것은 RFC 6750 §3.1 의 `invalid_token` 이 둘을 함께 덮기 때문이다 — 「The access token provided is expired, revoked, malformed, or invalid for other reasons.」
+- **`A001` 에는 `error` 가 없다.** 위 표의 헤더 없음·다른 스킴·값 없는 `Bearer`·`b64token` 문법 위반이다 — RFC 6750 §3.1 은 인증 정보가 없는 요청의 응답에 오류 코드를 싣지 말라고 적고(SHOULD NOT), 문법 위반은 애초에 bearer 자격증명이 아니다(위 표). RFC 6750 §3.1 의 `invalid_request`(형식이 틀린 요청에 400)는 쓰지 않는다 — 위 표가 그 요청을 `A001` 로 둔다. 값은 예외의 종류가 아니라 코드를 따른다
+
+**싣지 않는 401 — 정본이 받아들인 예외다.** 로그인의 `AU003`·`AU005` 와, 재발급이 본문의 Refresh Token 을 거부한 `A001`·`A002`·`A003`(§2.1)이다. RFC 9110 §15.5.2 는 401 에 그 대상에 맞는 챌린지를 요구하지만(「The server generating a 401 response MUST send a WWW-Authenticate header field」) 두 요청에는 맞는 스킴이 없다 — 자격증명을 본문으로 받고, `Bearer` 챌린지가 뜻하는 Access Token 은 두 요청에 싣지 않는다(§2.1). 두 요청에 실린 Access Token 을 필터가 거부한 401 은 위 규칙대로 싣는다.
+
+**403 에는 싣지 않는다 — 정본이 받아들인 예외다.** RFC 6750 §3 은 접근을 여는 토큰이 없는 요청의 응답에도 그 헤더를 요구하고, §3.1 은 「The request requires higher privileges than provided by the access token.」 인 거부를 403 의 `insufficient_scope` 로 둔다. 이 계약의 403 은 토큰을 거부한 것이 아니다 — 검증된 토큰의 권한·소유·프로필 상태를 거부했거나(예: `A004`·`P002`·`S002`), 토큰과 무관하게 거부했다(예: 로그인의 `AU006`, 지금 코드에서 member 의 내부 API 키 거부). 그 판정은 OAuth 의 scope 가 아니라 Claim 의 `role`, 리소스의 소유, 프로필의 상태로 하므로([security.md §5.1](security.md), 이 문서의 §4.2) `insufficient_scope` 와 그 `scope` 속성이 가리킬 것이 없고, 클라이언트는 그 거부를 본문의 코드로 가른다(아래 문단). CORS 처리가 거부한 403 도 그대로다(§7).
+
+**클라이언트는 본문의 코드로 가른다.** 이 헤더는 CORS 의 노출 헤더가 아니어서([security.md §1.1](security.md)) 교차 출처의 스크립트는 읽지 못한다 — 화면은 이 헤더를 읽지 않는다(2026-12-12 의 코드 읽기).
+
+> 앞 판은 이 헤더를 말하지 않았고, 세 서비스의 401 에 그 헤더가 없었다(2026-12-07 `D-44` 가 쟀다). 싣는 코드는 [plan/phase2-auth-member.md](plan/phase2-auth-member.md)의 AU-34·M-25 와 [plan/phase2-board.md](plan/phase2-board.md)의 B-41 이 고친다 — 그 전의 코드는 싣지 않는다. 프레임워크의 Bearer 진입점에 맡기지 않은 까닭은 [plan/phase1.md](plan/phase1.md)의 D-55 가 적는다.
 
 ## 9. 요청·응답 예시
 
