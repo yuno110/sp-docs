@@ -2,7 +2,7 @@
 title: API 계약
 type: spec
 status: frozen
-version: v65
+version: v66
 updated: 2026-12-12
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
@@ -63,7 +63,9 @@ related: [domain-model.md, security.md, requirements/member.md, requirements/boa
 | POST | `/api/v1/auth/reissue` | 토큰 재발급(Rotation) | - | 200 |
 | POST | `/api/v1/auth/logout` | 로그아웃 | O | 204 |
 
-재발급의 응답 본문은 **로그인과 같은 `TokenResponse`**다(§9.2). 재발급 거부는 만료만 `A003`이고 나머지는 전부 `A002`다(§8.5) — 세션 없음·저장값 불일치·탈퇴 계정을 가르지 않는다.
+재발급의 응답 본문은 **로그인과 같은 `TokenResponse`**다(§9.2). 재발급 거부는 만료만 `A003`이고 나머지는 전부 `A002`다(§8.5) — 세션 없음·저장값 불일치·탈퇴 계정을 가르지 않는다. **만료는 제시한 Refresh Token 이 지금 저장된 토큰이고 판정 시각이 그 행의 만료 시각과 같거나 뒤인 것이다** — 저장값이 이미 바뀐 뒤 만료된 토큰은 저장값 불일치와 같은 `A002` 다. 판정은 [requirements/member.md §6.0](requirements/member.md)이 적는다(2026-12-12 `D-57`). 앞 판의 만료는 Refresh Token 의 `exp` claim 이었고, 저장값과 상관없이 `A003` 이었다.
+
+**Refresh Token 은 JWT 가 아니다**(2026-12-12 `D-57`). `SecureRandom` 32바이트를 base64url(패딩 없음)로 쓴 43자이고, 서버는 저장값과 대조할 뿐 그 값에서 아무것도 읽지 않는다 — 서명도 §6 의 Claim 도 없다. 그래서 `Authorization: Bearer` 에 실으면 §8.5 표의 JWT 가 아닌 값의 행인 401 `A002` 이고, 무인증 경로에서도 같다(§8.5 의 「무인증 경로에 실린 토큰」). 재발급은 꼴을 보지 않고 값으로 대조한다 — 그 전에 발급돼 저장된 JWT 꼴의 값도 같은 판정을 받는다. 코드는 AU-35 가 고친다 — 그 전의 코드는 Refresh Token 을 Access Token 과 같은 꼴의 JWT 로 발급하고, 세 서비스가 그것을 Access Token 으로 받는다([security.md §5.3](security.md)의 블록인용). 앞 판은 Refresh Token 의 꼴을 적지 않았고 §9.2·§9.5 의 예시가 그것을 JWT 로 보였다.
 
 **로그인과 재발급에는 `Authorization` 을 싣지 않는다**(2026-12-07 `D-44`). 실린 `Bearer` 토큰은 무인증 경로에서도 검증되므로(§8.5) 거부되는 토큰을 실은 요청은 핸들러에 닿기 전에 401 이다. 재발급은 대개 Access Token 이 만료된 뒤에 부르므로 특히 그렇다 — 그 토큰을 실으면 필터가 401 `A003` 으로 끊어 본문의 Refresh Token 을 읽지 않는다. 위 재발급 거부의 `A003`(Refresh Token 의 만료)과 코드가 같아 클라이언트는 본문의 코드로는 둘을 가를 수 없다 — 헤더는 다르지만(필터의 것만 `WWW-Authenticate` 를 싣는다, §8.5) 교차 출처의 스크립트는 그 헤더를 읽지 못한다.
 
@@ -203,7 +205,7 @@ related: [domain-model.md, security.md, requirements/member.md, requirements/boa
 
 **새 비밀번호와 현재 비밀번호가 둘 다 틀리면 `C001`이다.** Bean Validation이 컨트롤러 앞에서 돌기 때문이고, 그 순서는 현재 비밀번호에 대해 아무것도 알려주지 않으므로 그대로 둔다.
 
-**새 비밀번호가 현재와 같아도 거부하지 않는다.** 비교하려면 BCrypt를 한 번 더 돌려야 하고(약 48ms), 같은 값으로 바꾸는 것이 해를 끼치지 않는다 — RefreshToken은 어차피 삭제되어 세션이 끊긴다. 막아야 할 요구가 생기면 그때 정한다.
+**새 비밀번호가 현재와 같아도 거부하지 않는다.** 비교하려면 BCrypt를 한 번 더 돌려야 하고(약 48ms), 같은 값으로 바꾸는 것이 해를 끼치지 않는다 — RefreshToken은 어차피 삭제되어 세션이 끊긴다(AU-35 전의 코드에서는 지운 Refresh Token 이 그 만료까지 Bearer 로 통한다 — 2026-12-12 `D-57`, [security.md §5.3](security.md)의 블록인용). 막아야 할 요구가 생기면 그때 정한다.
 
 `PATCH /api/v1/accounts/me/password`도 RefreshToken을 삭제한다. 같은 로컬 트랜잭션이다.
 
@@ -767,7 +769,8 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 - **`nickname` claim은 없다.** auth는 닉네임을 소유하지 않는다. 작성자 스냅샷은 §5의 내부 API로 얻는다([adr/0012](adr/0012-auth-as-separate-service.md) §3·§6)
 - **소비자는 `role` 값이 열거 안인지 검증하고, 아니면 401 `A002`로 거부한다.** `USER`·`ADMIN` 밖의 값(예: `BOGUS`)은 **계약 위반 토큰**이다 — 서명이 유효해도 그렇다. **2026-10-18 에 D-02 가 추가한 요구다** — 그 전 판은 값만 못박고 소비자 검증을 말하지 않았다. I-04 리뷰 실측 때는 맞지 않았다 — auth 는 거부하고 member·board 는 통과시켰다. `M-12`(sp-member `bfc835f`)·`B-12`(sp-board `c9b5bb4`)가 두 서비스에 열거 검사를 더해 맞췄다(2026-11-24 `D-29` 가 「아직 맞지 않았다」 를 고쳤다). 거부 사유를 응답으로 구별하지 않는다(누락·공백·열거 밖이 **모두 401 `A002`** — §8.5 의 "그 밖의 claim 검증 실패" 행을 구체화한 것이다). 무인증 경로에서 그 토큰이 받는 응답은 board 의 상세 조회(§4.8·[requirements/board.md §9.1](requirements/board.md) — 401 `A002`) 말고는 약속하지 않는다 — 집행 지점이 서비스마다 다르다(§8.5 의 「무인증 경로에 실린 토큰」, 2026-12-07 `D-44`)
 - **권한 판정은 이 Claim만으로 한다.** 권한을 다른 서비스에 되묻지 않는다. 프로필 보유 확인(§4.2)은 권한 판정이 아니라 작성자 스냅샷 취득이다
-- **검증은 오프라인이다.** 따라서 탈퇴·권한 박탈이 기존 토큰에 즉시 반영되지 않는다. 최대 노출은 Access Token 만료까지이며, 잔여 권한은 그 `role`이 가진 모든 변경 권한이다 — ADMIN이면 **타인 글·댓글 삭제를 포함한다**([security.md §5.2](security.md))
+- **이 Claim 은 Access Token 의 것이다.** Refresh Token 은 JWT 가 아니다(§2.1) — 소비자에게 실려 오면 §8.5 표의 JWT 가 아닌 값의 행이다. 앞 판은 두 토큰을 가르지 않았고, AU-35 전의 코드는 Refresh Token 도 이 Claim 의 JWT 로 발급한다(2026-12-12 `D-57`)
+- **검증은 오프라인이다.** 따라서 탈퇴·권한 박탈이 기존 토큰에 즉시 반영되지 않는다. 최대 노출은 Access Token 만료까지이며, 잔여 권한은 그 `role`이 가진 모든 변경 권한이다 — ADMIN이면 **타인 글·댓글 삭제를 포함한다**([security.md §5.2](security.md)). AU-35 전의 코드에서는 Refresh Token 이 Access Token 자리에서 통해 그 노출이 Refresh Token 의 만료(14일)까지다(2026-12-12 `D-57` — [security.md §5.3](security.md)의 블록인용)
 
 토큰 만료 시간과 키 관리는 [security.md](security.md)를 본다.
 
@@ -960,7 +963,7 @@ public record FieldError(String field, String message) { }
 
 **무인증 요청에 실은 토큰이 그 요청을 401 로 만들 수 있다.** 로그인·재발급, 계정 생성과 두 중복 확인, §2.4 의 요청에는 싣지 않는다(§2.1·§2.2·§2.3·§2.4). 그 밖의 무인증 요청에 싣는지는 이 계약이 정하지 않는다 — 상세 조회는 실린 토큰을 쓰고(§4.8), 나머지는 거부되지 않는 토큰이면 실어도 응답이 같다. 2026-12-08 `D-51` 앞의 판은 둘째 문장이 「로그인·재발급과 §2.4 의 요청에는 싣지 않는다(§2.1·§2.4).」 였다.
 
-> **바꾸지 않는 까닭.** 무인증 경로에서 거부되는 토큰을 무시하면 제시된 자격증명의 실패를 익명으로 낮추게 된다 — §4.8 이 상세 조회에서 거부한 모양이고, 실패를 숨기지 않는다는 원칙([../AGENTS.md](AGENTS.md) 불변식 9)과도 어긋난다. 바꾸려면 서비스마다 토큰 해석기를 경로에 따라 바꾸는 코드와 `authorizeHttpRequests` 와 맞춰야 하는 둘째 경로 목록이 생기고, `/members/{accountId}`·`/posts/{id}` 의 패턴이 `/me` 도 잡는 순서 함정(§4)이 그 목록에도 생긴다. 화면은 이 응답 때문에 계속 막히는 길이 없다 — 로그인·재발급과 §2.4 의 요청에는 토큰을 싣지 않고, 그 밖의 요청이 받은 `A003` 은 재발급한 뒤 다시 보낸다. 잘못된 토큰(`A002`)이면 다시 로그인할 때까지 그 토큰을 싣는 요청이 실패한다 — 키를 다시 만들면 기존 토큰이 모두 그렇게 되는데, 그때는 어차피 다시 로그인해야 한다([security.md §3](security.md)). 화면의 동작은 sp-frontend `7f75f29` 의 코드 읽기다 — 그 커밋은 계정 생성과 두 중복 확인에도 토큰을 싣는다. 싣지 않게 고치는 것은 [plan/phase2-frontend-integration.md](plan/phase2-frontend-integration.md)의 F-17 이다. 2026-12-07 `D-44` 앞의 판은 이 절에 경로를 적지 않았고, 무인증 경로의 응답은 board 의 상세 조회만 정했다([requirements/board.md §9.1](requirements/board.md)).
+> **바꾸지 않는 까닭.** 무인증 경로에서 거부되는 토큰을 무시하면 제시된 자격증명의 실패를 익명으로 낮추게 된다 — §4.8 이 상세 조회에서 거부한 모양이고, 실패를 숨기지 않는다는 원칙([../AGENTS.md](AGENTS.md) 불변식 9)과도 어긋난다. 바꾸려면 서비스마다 토큰 해석기를 경로에 따라 바꾸는 코드와 `authorizeHttpRequests` 와 맞춰야 하는 둘째 경로 목록이 생기고, `/members/{accountId}`·`/posts/{id}` 의 패턴이 `/me` 도 잡는 순서 함정(§4)이 그 목록에도 생긴다. 화면은 이 응답 때문에 계속 막히는 길이 없다 — 로그인·재발급과 §2.4 의 요청에는 토큰을 싣지 않고, 그 밖의 요청이 받은 `A003` 은 재발급한 뒤 다시 보낸다. 잘못된 토큰(`A002`)이면 다시 로그인할 때까지 그 토큰을 싣는 요청이 실패한다 — 키를 다시 만들면 기존 토큰이 모두 그렇게 되는데, 그때는 어차피 다시 로그인해야 한다([security.md §3](security.md)). 2026-12-12 `D-57` 뒤로 그렇게 되는 것은 Access Token 이다 — Refresh Token 은 서명 키와 무관해 그 세션이 재발급으로 이어진다([security.md §3](security.md)의 「키 재생성」 행, 코드는 AU-35 가 고친다). 화면은 Access Token 의 `A002` 에 재발급하지 않으므로(sp-frontend `91740b2` 의 `src/lib/api/client.ts`, 코드 읽기) 그 요청은 다시 로그인하거나 새로고침의 재발급이 새 Access Token 을 받을 때까지 실패한다 — 계속 막히는 길이 없다는 결론은 그대로다. 화면의 동작은 sp-frontend `7f75f29` 의 코드 읽기다 — 그 커밋은 계정 생성과 두 중복 확인에도 토큰을 싣는다. 싣지 않게 고치는 것은 [plan/phase2-frontend-integration.md](plan/phase2-frontend-integration.md)의 F-17 이다. 2026-12-07 `D-44` 앞의 판은 이 절에 경로를 적지 않았고, 무인증 경로의 응답은 board 의 상세 조회만 정했다([requirements/board.md §9.1](requirements/board.md)).
 
 #### `WWW-Authenticate`
 
@@ -1035,12 +1038,14 @@ public record FieldError(String field, String message) { }
   "data": {
     "grantType": "Bearer",
     "accessToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6...",
-    "refreshToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6...",
+    "refreshToken": "q3Xv8NfL0wTz...",
     "accessTokenExpiresIn": 1800
   },
   "error": null
 }
 ```
+
+`refreshToken` 은 JWT 가 아니다 — 32바이트 난수의 base64url 43자다(§2.1, 2026-12-12 `D-57`). 앞 판의 예시는 Access Token 과 같은 꼴의 JWT(`eyJhbGciOiJSUzI1NiIsImtpZCI6...`)였다.
 
 ### 9.3 게시글 목록
 
@@ -1083,7 +1088,7 @@ public record FieldError(String field, String message) { }
 
 ```json
 // POST /api/v1/auth/logout   (auth, Authorization: Bearer <Access Token>)
-{ "refreshToken": "eyJhbGciOiJSUzI1NiIsImtpZCI6..." }
+{ "refreshToken": "q3Xv8NfL0wTz..." }
 
 // 204   본문 없음. 제시한 토큰이 그 계정의 저장값이나 직전 토큰과 같으면 그 행을 지우고, 아니면 아무것도 하지 않는다
 // 400   refreshToken 필드가 누락·null·빈 문자열이면 C001, fieldErrors 에 refreshToken

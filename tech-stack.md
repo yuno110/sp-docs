@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v53
-updated: 2026-12-09
+version: v54
+updated: 2026-12-12
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -248,7 +248,7 @@ CREATE DATABASE sp_board  DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_
 SET PERSIST time_zone = '+09:00';
 ```
 
-**표의 콜레이션은 마이그레이션이 정한다 — utf8mb4 로 만든 표는 `utf8mb4_0900_ai_ci` 다**(2026-12-06 `D-41`). 위 `CREATE DATABASE` 의 콜레이션은 표에 닿지 않는다 — 표 선언이 문자셋만 적으면 표는 서버의 `default_collation_for_utf8mb4` 를 받는다(아래 블록인용). 그래서 서비스마다 마이그레이션 하나가 그 표들에 콜레이션을 적고, 새 표는 선언에 적는다 — 문장과 선언은 [domain-model.md §7](domain-model.md)이 갖는다. `refresh_token`(ascii, [domain-model.md §2.2](domain-model.md))과 `flyway_schema_history` 는 넣지 않고, 스키마의 콜레이션은 그대로 둔다. **코드는 AU-32·M-23·B-32 가 고친다** — 그 전까지는 아래 블록인용대로 서버가 정한다.
+**표의 콜레이션은 마이그레이션이 정한다 — utf8mb4 로 만든 표는 `utf8mb4_0900_ai_ci` 다**(2026-12-06 `D-41`). 위 `CREATE DATABASE` 의 콜레이션은 표에 닿지 않는다 — 표 선언이 문자셋만 적으면 표는 서버의 `default_collation_for_utf8mb4` 를 받는다(아래 블록인용). 그래서 서비스마다 마이그레이션 하나가 그 표들에 콜레이션을 적고, 새 표는 선언에 적는다 — 문장과 선언은 [domain-model.md §7](domain-model.md)이 갖는다. `refresh_token`(ascii, [domain-model.md §2.2](domain-model.md))과 `flyway_schema_history` 는 넣지 않고, 스키마의 콜레이션은 그대로 둔다. **`refresh_token` 의 두 토큰 열은 이진 콜레이션(`ascii_bin`)이다**(2026-12-13 사용자 결정 — `D-57`) — 재발급이 그 값으로 행을 찾으므로 대소문자만 다른 값이 같은 행이 되지 않게 한다. 문장은 [domain-model.md §7](domain-model.md)의 `D-57` 문단이 갖고 코드는 AU-35 가 고친다 — 그 전까지는 V4 가 콜레이션을 적지 않아 ascii 의 기본인 `ascii_general_ci` 다(아래 블록인용). `D-41` 은 그 표의 콜레이션을 다루지 않았다. **코드는 AU-32·M-23·B-32 가 고친다** — 그 전까지는 아래 블록인용대로 서버가 정한다.
 
 **바꾸는 문장이 하는 일** — 문서·소스를 읽은 것이고 재지 않았다(`D-41`).
 - **이 PC 의 DB** — 표가 이미 그 값이라(아래 블록인용) 바뀌는 것이 없다. 같은 값으로 바꾸는 문장은 표를 다시 만들지 않는다

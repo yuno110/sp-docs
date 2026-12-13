@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v109
+version: v110
 updated: 2026-12-12
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -179,7 +179,7 @@ Flyway 버전은 서비스마다 하나의 순번이다. 번호는 계획이 배
 
 | 서비스 | 기반 | 기능 |
 | --- | --- | --- |
-| **auth** | `V1__create_account.sql`, `V2__create_refresh_token.sql` (AU-03) | `V3__seed_admin_account.sql` (AU-05)<br>`V4__widen_refresh_token.sql` (**AU-03R**)<br>`V5__add_refresh_token_previous.sql` (**D-17**)<br>`V6__add_account_email_verified_at.sql`·`V7__create_account_token.sql`·`V8__create_login_attempt.sql` (**AU-12**, 2차 — [phase2-auth-member.md](phase2-auth-member.md))<br>`V9__pin_table_collation.sql` (**AU-32**, D-41) |
+| **auth** | `V1__create_account.sql`, `V2__create_refresh_token.sql` (AU-03) | `V3__seed_admin_account.sql` (AU-05)<br>`V4__widen_refresh_token.sql` (**AU-03R**)<br>`V5__add_refresh_token_previous.sql` (**D-17**)<br>`V6__add_account_email_verified_at.sql`·`V7__create_account_token.sql`·`V8__create_login_attempt.sql` (**AU-12**, 2차 — [phase2-auth-member.md](phase2-auth-member.md))<br>`V9__pin_table_collation.sql` (**AU-32**, D-41)<br>`V10__refresh_token_exact_lookup.sql` (**AU-35**, D-57) |
 | **member** | `V1__create_member.sql` (M-03) | `V2__seed_admin_profile.sql` (M-05)<br>`V3__pin_table_collation.sql` (**M-23**, D-41 — [phase2-auth-member.md](phase2-auth-member.md)) |
 | board | `V1__create_post.sql`, `V2__create_comment.sql` (B-03) | `V3__add_post_category_and_counts.sql`·`V4__add_comment_parent.sql`·`V5__create_post_like.sql`·`V6__create_post_view.sql`·`V7__create_attachment.sql` (**B-14**, 2차 — [phase2-board.md](phase2-board.md)). 2026-11-12 `D-20` 전에는 「없음」 이었다<br>`V8__pin_table_collation.sql` (**B-32**, D-41) |
 
@@ -450,6 +450,8 @@ Flyway 버전은 서비스마다 하나의 순번이다. 번호는 계획이 배
 | 기동 시 Flyway | `V1`~`V4` 적용, 체크섬 오류 없음 |
 | `ddl-auto: validate` | 통과 (엔티티와 스키마 일치) |
 
+> **2026-12-12 `D-57` 뒤로 Refresh Token 은 JWT 가 아니다**(43자 — [../api-contract.md §2.1](../api-contract.md)) — 위의 「이 서비스가 발급하는 토큰은 541~557자」 와 완료 기준의 「실제 발급 토큰 길이의 값」 은 Refresh Token 이 JWT 이던 때의 길이다. 열의 폭과 문자셋은 그대로다 — 그 전에 저장된 JWT 꼴의 값이 이 열에 남는다([../domain-model.md §2.2](../domain-model.md)의 블록인용). 그 리포지토리 테스트의 길이 단언은 [phase2-auth-member.md](phase2-auth-member.md)의 AU-35 가 새 꼴로 바꾼다. 이 항목의 판정을 뒤집지 않는다.
+
 ---
 
 ### AU-04 보안 기반 [기반]
@@ -511,6 +513,8 @@ Flyway 버전은 서비스마다 하나의 순번이다. 번호는 계획이 배
 | **토큰 없이 `/swagger-ui/index.html`** | **200** |
 | **토큰 없이 `/v3/api-docs`** | **200, OpenAPI 문서** |
 | 응답 헤더 | `Set-Cookie` 세션 쿠키 없음 |
+
+> **2026-12-12 `D-57` 이 이 항목의 Refresh Token 을 바꿨다.** 완료 기준의 「Refresh Token 14일」 은 그대로다. 검증 표의 「Refresh Token `exp - iat`」 와, 「공개키로 서명 검증」 이 Refresh Token 에도 통과한 것은 Refresh Token 이 JWT 이던 때의 계약이다 — 그 줄들이 Refresh Token 이 공개키로 풀리는 JWT 라는 것을 단언으로 고정했다. 세 서비스가 그것을 Access Token 으로 받는 결함은 [../security.md §5.3](../security.md)의 블록인용이 적는다. 지금 Refresh Token 은 JWT 가 아니고([../api-contract.md §2.1](../api-contract.md)) 공개키로 풀리지 않아야 한다 — 고치는 것은 [phase2-auth-member.md](phase2-auth-member.md)의 AU-35 다. 이 항목의 판정을 뒤집지 않는다([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ---
 
@@ -625,6 +629,8 @@ Flyway 버전은 서비스마다 하나의 순번이다. 번호는 계획이 배
 | 발급 토큰의 Claim | 계정의 `id`·`role`과 일치, `nickname` 없음 |
 | 유효 토큰으로 `/accounts/me` 접근 | **401이 아님** — `GET /accounts/me`는 AU-10이 만들므로 지금은 404여도 된다. 보는 것은 **토큰이 인증을 통과하는가**다 |
 
+> **2026-12-12 `D-57` 뒤로 Refresh Token 에는 claim 이 없다**([../api-contract.md §2.1](../api-contract.md)) — 완료 기준의 「발급된 토큰의 `sub`·`role` Claim」 과 검증 표의 「발급 토큰의 Claim」 은 Access Token 의 것이다. 「정상 로그인 후 `refresh_token`」 의 저장값 비교는 그대로다. 코드는 [phase2-auth-member.md](phase2-auth-member.md)의 AU-35 가 고친다. 이 항목의 판정을 뒤집지 않는다.
+
 ---
 
 ### AU-07 토큰 재발급과 로그아웃 [기능]
@@ -686,6 +692,8 @@ Flyway 버전은 서비스마다 하나의 순번이다. 번호는 계획이 배
 | 토큰 없이 보호 경로 접근 | 401 `A001` |
 
 > **2026-11-11 `D-17` 이 이 항목의 계약 일부를 바꿨다.** 재발급 거부·0행 실패·로그아웃 삭제에 관한 위 기준과 표는 `D-17` 전의 계약이고 **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)). 지금의 계약은 [../requirements/member.md §6.3·§6.4](../requirements/member.md)가 적는다.
+>
+> **2026-12-12 `D-57` 이 이 항목의 Refresh Token 판정을 바꿨다.** Refresh Token 은 서명이 없는 난수다([../api-contract.md §2.1](../api-contract.md)) — 「만료·변조된 Refresh Token」 가운데 변조는 저장값과 다른 값이라 `A002` 이고, 만료는 저장된 행의 `expires_at` 이 판정해 `A003` 이다(저장값이 이미 바뀐 뒤 만료된 것은 `A002` — [../requirements/member.md §6.0](../requirements/member.md)). 완료 기준의 「Access Token과 Refresh Token 양쪽」 의 Refresh Token 쪽이 그 판정이다. 「같은 초에 발급한 두 토큰이 같은 것은 1차의 알려진 한계다」 는 Refresh Token 에서 사라진다([../requirements/member.md §6.2](../requirements/member.md)의 블록인용). 코드는 [phase2-auth-member.md](phase2-auth-member.md)의 AU-35 가 고친다. 이 항목의 판정을 뒤집지 않는다.
 
 ---
 
@@ -2648,6 +2656,8 @@ AU-02·M-02와 같은 파일을 만들되 `ErrorCode`는 board 전용 코드를 
 | 프로필 미등록·탈퇴한 프로필로 글·댓글 작성 | 403 `S002`, 메시지 「활성 프로필이 필요합니다.」 |
 | 화면에서 로그아웃 | 요청 본문에 그 세션의 Refresh Token 이 있다 |
 | 마이그레이션 뒤 `refresh_token` — 실 MySQL | 직전 토큰 컬럼이 `token` 과 같은 폭·문자셋이고, 회전 시각 컬럼이 `DATETIME(6)` 이며, 두 새 컬럼이 NULL 을 허용한다 |
+
+> **2026-12-12 `D-57` 뒤로 Refresh Token 은 JWT 가 아니다**([../api-contract.md §2.1](../api-contract.md)) — 위 검증 표의 「JWT 가 아닌 문자열」 은 저장값과 다른 아무 값이 되고, 「만료 JWT 를 만드는 방법은 구현 몫이다」 의 만료된 저장값은 판정 시각이 `expires_at` 과 같거나 뒤인 행의 값이 된다. 유예와 같은 토큰의 동시 재발급의 판정은 그대로다 — 회전의 조건부 UPDATE 와 유예의 잠금 읽기를 바꾸지 않는다(아래 D-57). 코드는 [phase2-auth-member.md](phase2-auth-member.md)의 AU-35 가 고친다. 이 항목의 판정을 뒤집지 않는다.
 
 ---
 ### D-18 2차 기능 확장 — 사용자 결정 기록과 board 기능 설계 [정본 개정]
@@ -5946,6 +5956,127 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 
 **재리뷰 뒤에 고친 것**(2026-12-12 — 판정은 APPROVED(minor 1)이고 범위 밖 관찰이 하나다)
 - 완료 기준과 검증 표의 「이 항목이 바꾼 가리킴은 가리킨 문장·사실이 그 문서에 있다」 를 지웠다 — sp-board 의 「두 요건」 주석까지 덮어 「고치지 않는 자리」 와 어긋났다(minor). 「완료 항목의 기록」 의 문서 열거를 「plan/ 의 완료 항목 줄」 로 바꿨다(관찰)
+
+### D-57 Refresh Token 을 JWT 가 아닌 난수로 바꾼다 — Access Token 자리에서 통하지 않게 하고, AU-35 를 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-55 뒤의 `iss` 조사(2026-12-12)가 범위 밖에서 찾은 결함이다. 코드는 AU-35(sp-auth)가 고친다 |
+| 참조 | [../api-contract.md §2.1](../api-contract.md)·§6·§8.5·§9.2·§9.5, [../requirements/member.md §6](../requirements/member.md)·§6.0~§6.4, [../security.md §5.3](../security.md)·§3·§4·§4.2·§10, [../domain-model.md §2.2](../domain-model.md)·§2.3·§7, [../conventions.md §9.2](../conventions.md), [../tech-stack.md §4.1](../tech-stack.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-17·D-41·D-44·D-55 |
+
+**오케스트레이터가 2026-12-12 에 정했다 — 사용자가 이 결정을 맡겼다.** 같은 날의 1단계 조사가 권고한 안을 채택한다 — Refresh Token 을 JWT 가 아닌 난수로 바꾼다. Access Token 과 member·board 는 그대로다. 코드는 AU-35 가 고친다. 측정·화면 항목은 세우지 않는다.
+
+**무엇이 문제였나.** auth 가 Access Token 과 Refresh Token 을 같은 서명·같은 claim 의 JWT 로 발급하고(다른 것은 수명뿐이다) 세 서비스의 Bearer 검증은 서명과 시각만 보고 종류를 보지 않는다. 그래서 Refresh Token 을 `Authorization: Bearer` 에 실으면 세 서비스가 Access Token 으로 받는다 — 그 만료(14일)까지, 로그아웃·비밀번호 변경·탈퇴 뒤에도, 회전으로 밀려난 뒤에도. [../security.md §5.3](../security.md)의 노출 상한(Access Token 의 만료와 clock skew, 「최대 31분 뒤부터 참이다」)과 그것을 옮긴 정본의 문장이 Access Token 에만 참이다. 1차 AU-04(sp-auth `157741a`)부터 그렇고, AU-04 의 테스트가 Refresh Token 이 공개키로 풀리는 JWT 라는 것을 단언으로 고정한다(아래 「읽은 것과 잰 것」 의 「테스트」). 정본은 두 토큰을 가르지 않았다 — [../api-contract.md §6](../api-contract.md)의 Claim 계약이 둘에 같았고 §9.2·§9.5 의 예시가 Refresh Token 을 JWT 로 보였다. RFC 8725 §3.12 는 한 발급자가 여러 종류의 JWT 를 내면 「the validation rules for those JWTs MUST be written such that they are mutually exclusive, rejecting JWTs of the wrong kind」 라 적는다.
+
+**정한 것** — 꼴과 Bearer 의 응답은 [../api-contract.md §2.1](../api-contract.md), 재발급의 판정과 만료의 출처는 [../requirements/member.md §6.0](../requirements/member.md), 열과 인덱스는 [../domain-model.md §2.2](../domain-model.md)·§2.3, AU-35 전의 노출은 [../security.md §5.3](../security.md)의 블록인용이 갖는다
+- **Refresh Token 은 JWT 가 아닌 난수다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — `SecureRandom` 32바이트의 base64url(패딩 없음, 43자)이고 메일 링크 토큰과 같은 규칙이다([../requirements/member.md §11.1](../requirements/member.md)). 바꾸는 것은 auth 의 발급과 재발급뿐이다 — Access Token, 그 Claim 계약([../api-contract.md §6](../api-contract.md)), member·board 의 코드는 그대로다. 그 Refresh Token 을 Bearer 에 실으면 세 서비스가 [../api-contract.md §8.5](../api-contract.md) 표의 JWT 가 아닌 값의 행으로 401 `A002` 를 낸다 — 무인증 경로에서도 같다(위 D-44). 택한 까닭 — JWT 가 아니면 어느 JWT 검증 규칙도 그것을 받지 않는다(나중에 생길 소비자도 같다). 소비자 코드가 없고 그 거부를 기존 테스트가 고정한다. 라이브러리의 기본값에 기대지 않는다. 새 비밀이 없고 Claim 계약이 그대로이며 저장된 세션이 이어진다. [../requirements/member.md §6.2](../requirements/member.md)의 재검토 조건이 적은 처방이다(「저장소 대조가 최종 판정이므로 JWT 형식이 주는 이득이 없다」)
+- **재발급의 판정**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 제시된 값과 `token` 이나 `previous_token` 이 같은 행을 찾고, 없으면 `A002` 다. 값의 꼴은 보지 않는다 — 그 전에 저장된 JWT 꼴의 값에도 서명·`exp` 를 보지 않는다([../requirements/member.md §6.0](../requirements/member.md)의 「값의 꼴을 보지 않는다」 — 리뷰 2라운드 뒤에 그 줄로 적었다). 그 값이 그 행의 `token` 이면 `expires_at` 으로 만료를 보고, 판정 시각이 그 값과 같거나 뒤면 `A003` 이다. 그 뒤는 그대로다 — 계정 활성, 조건부 UPDATE 회전, 잠금 읽기의 유예. 저장값이 이미 바뀐 뒤 만료된 토큰은 `A002` 로 바뀐다 — 앞에서는 그 `exp` 로 `A003` 이었다. 그 바뀜을 [../api-contract.md §2.1](../api-contract.md)에 적었다. 화면은 두 코드를 같은 재발급 거부로 다룬다(sp-frontend `91740b2` 의 `src/lib/api/client.ts:77`~`:81`)
+- **만료 시각은 같은 앱 시계로 만들고 판정한다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — `expires_at` 을 만드는 자리(sp-auth `60be84d` 의 `AuthService.java:390`~`:392`)가 시스템 시계를 쓰므로 AU-35 가 함께 고친다. 그 값은 로그인과 회전이 쓴다 — 회전은 같은 조건부 UPDATE 에서 그때부터의 만료로 새로 쓴다(앞 판의 [../requirements/member.md §6.0](../requirements/member.md)이 「회전 때 함께 갱신한다」 로 적던 규칙이다. 오케스트레이터가 리뷰 1라운드 뒤에 그 절에 다시 적게 했다)
+- **밀려난 Refresh Token 으로는 로그아웃에 닿지 못한다 — 로그아웃의 계약은 그대로다**(이 개정이 확인했다 — 위 결정을 따른 귀결이다) — 로그아웃은 Access Token 의 인증을 요구하고([../requirements/member.md §6.4](../requirements/member.md)) Refresh Token 은 Bearer 로 401 `A002` 다. 그래서 아래에서 잰 세션 끊기(밀려난 토큰 하나로 지금 세션의 행을 지운다)는 AU-35 뒤에 막힌다 — 시험판에서 쟀다. 유효한 Access Token 과 함께 온 직전 토큰은 그대로 그 행을 지운다 — 같은 절의 「`previous_token` 일치에는 시간 제한이 없다」 다. 그 요청은 그 계정의 Access Token 을 가진 쪽이라 노출을 늘리지 않는다(추론)
+- **저장은 평문 그대로다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 해시로 바꾸면 유예 응답이 지금 저장된 Refresh Token 을 돌려주지 못한다([../requirements/member.md §6.3](../requirements/member.md)). 해시 저장은 그 응답과 함께 정할 결정이다(아래 「다루지 않는다」)
+- **`previous_token` 에 인덱스를 둔다 — auth 의 `V10`**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 재발급은 무인증이고 요청 수 제한 밖이라([../security.md §10](../security.md)) 아무 값에나 표를 훑게 두지 않는다. 이름은 [../domain-model.md §2.3](../domain-model.md)이 갖고, 번호는 이 문서 §2.4 의 표와 [phase2-auth-member.md §2](phase2-auth-member.md)의 표에 있다
+- **재발급의 「같은」 은 바이트가 같다는 뜻이다 — 두 토큰 열을 이진 콜레이션(`ascii_bin`)으로 바꾸고, 앱이 행을 찾은 뒤 바이트로 다시 견준다**(사용자가 2026-12-13 에 정했다 — 리뷰 3라운드가 찾은 대소문자 우회를 막는 방법으로 「둘 다」 를 골랐다) — 두 열이 `ascii_general_ci` 라([../tech-stack.md §4.1](../tech-stack.md)의 블록인용) 대소문자만 다른 값이 같은 행이 되고, 서명을 걷어낸 재발급에서는 그것이 만료를 건너뛰고 새 세션을 받는 길이 된다. 콜레이션은 `V10` 의 첫 문장이 바꾸고(마이그레이션 이름도 그 뜻으로 넓혔다 — `V10__refresh_token_exact_lookup.sql`), 끝 공백은 이진 콜레이션도 가리지 않을 것이라(PAD SPACE — 문서 읽기) 앱의 재확인이 막는다. 규칙은 [../requirements/member.md §6.0](../requirements/member.md), 열은 [../domain-model.md §2.2](../domain-model.md)·§7 이 갖는다. 위 D-41 이 다루지 않은 `refresh_token` 의 콜레이션을 이 항목이 정한다
+- **30분·31분의 노출 상한을 적은 문장은 고치지 않고 표지를 단다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — AU-35 뒤로 다시 참이다(AU-35 전에 발급된 Refresh Token 의 꼬리는 아래 키 줄). 무엇이 틀렸는지는 [../security.md §5.3](../security.md)의 블록인용이 적고, 표지는 그것을 가리킨다(아래 「고친 것」). Refresh Token 을 빠뜨렸던 문장 가운데 AU-35 뒤로 빠진 것 없이 참인 문장은 고치지 않는다(아래 「고치지 않는 자리」)
+- **서명 키는 돌리지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 배포된 환경이 없어 돌릴 대상이 없다. AU-35 전에 발급된 JWT 꼴의 Refresh Token 이 그 `exp` 까지 Bearer 로 통한다는 것과 닫는 법(키 재생성, [../security.md §3](../security.md))은 [../security.md §5.3](../security.md)의 블록인용이 적는다. AU-35 뒤에 키를 다시 만들면 끝나는 것은 Access Token 과 옛 JWT 꼴 Refresh Token 의 Bearer 사용이고, Refresh Token 의 세션은 재발급으로 이어진다 — 재발급이 서명을 보지 않고 저장값과 대조한다(리뷰 1라운드가 서명이 맞지 않는 JWT 꼴 저장값의 재발급 200 을 시험판에서 쟀다). 오케스트레이터가 리뷰 1라운드 뒤에 이 재료로 다시 보고 결정을 그대로 두었다
+- **측정 항목을 세우지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 동시 재발급에 닿는 변화는 재발급이 행을 찾는 첫 조회이고, 회전의 조건부 UPDATE 와 유예의 잠금 읽기는 그대로다. 위 D-17 이 실 MySQL 로 요구한 성질 — 같은 토큰의 동시 재발급 둘이 회전과 유예로 갈리고, 판정보다 먼저 커밋된 행 삭제는 행이 없는 것으로 보인다 — 이 그 둘에 있다. 첫 조회가 일관 읽기라 앞선 스냅샷을 보아도 판정은 그 둘이 최신 커밋 값으로 한다(추론 — 실 MySQL 에서 재지 않았다). H2 의 동시 재발급 테스트는 시험판에서 녹색이었다(아래)
+- **화면 항목을 세우지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 화면은 Refresh Token 을 풀지 않고 문자열로만 다룬다(아래 「읽은 것과 잰 것」). 근거가 낡는 주석과 sp-frontend `CLAUDE.md` 「경계」 의 문장은 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 후보로 적었다 — 자리는 줄이 아니라 모양으로 가리키고, `CLAUDE.md` 는 사용자가 승인해야 고친다
+- **새 ADR 을 두지 않는다**(이 개정이 정했다 — ADR 의 관례를 보고) — 이 결정의 까닭은 위 첫 줄과 [../requirements/member.md §6.2](../requirements/member.md)의 재검토 조건이 적고, 버린 안은 이 절이 갖는다. 정본이 적어 둔 처방 안에서 결함을 고치는 개정이고, 위 D-42·D-55 도 같은 꼴로 ADR 을 두지 않았다. [../adr/0012](../adr/0012-auth-as-separate-service.md)는 결정이 그대로라 표지만 단다
+- **코드 항목은 AU-35 하나다**([결함 수정], 오케스트레이터가 정했다 — 사용자가 맡겼다) — member·board 에는 항목이 없다. 그 서비스들이 JWT 가 아닌 값을 401 `A002` 로 막는 테스트가 이 결함을 막는 그물이고, AU-35 의 정의가 그 테스트를 가리킨다
+
+**읽은 것과 잰 것**(2026-12-12 — sp-auth `60be84d`·sp-member `0ce99d9`·sp-board `4d87502` 를 클론한 사본과 MockMvc 다. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다. auth 는 로그인으로 받은 토큰을 실었고, member·board 는 auth 의 발급과 같은 꼴 — 헤더 `alg`·`kid`, claim 다섯, 수명 14일 — 의 토큰을 프로브의 키로 서명해 실었다. 결과에 토큰 값을 적지 않았다)
+- **지금 동작**(잰 것)
+  - auth — 두 토큰의 꼴이 같았다 — 헤더 `alg`·`kid`, claim `exp`·`iat`·`iss`·`role`·`sub`, 541자. 수명만 1800초와 1209600초로 갈렸다. 저장값은 응답의 Refresh Token 그대로였다(평문). Refresh Token 을 Bearer 에 실으면 `GET /api/v1/accounts/me` 와 무인증 `GET /api/v1/accounts/check-email` 이 200 이었다. 로그아웃 뒤와 비밀번호 변경 뒤에도 Bearer 는 200 이고 재발급은 `A002` 였다 — 비밀번호 변경 뒤 그 토큰으로 비밀번호를 다시 바꾸는 요청이 204 였다. 탈퇴 뒤에는 `GET /api/v1/accounts/me` 가 404 `AU001`(인증은 지났다)이고 `DELETE /api/v1/accounts/me` 가 204 였다
+  - auth, 회전으로 밀려난 토큰 — 앱 시계를 11초 민 재발급은 `A002` 인데 Bearer 는 200 이었다. 두 번 회전한 뒤와 다시 로그인한 뒤에도 200 이었고, 틀린 현재 비밀번호로 보낸 비밀번호 변경이 400 `AU004` 였다(업무까지 닿았다). 그 토큰을 Bearer 와 본문에 함께 실은 로그아웃이 204 이고 그 계정의 행이 지워져, 지금 Refresh Token 의 재발급이 `A002` 가 됐다
+  - auth, ADMIN — Refresh Token 으로 `GET /api/v1/accounts` 가 200 이었고 로그아웃 뒤에도 200 이었다. 대조 — Access Token 을 재발급 본문에 실으면 `A002` 였다(저장값 대조가 막는다)
+  - member — Refresh Token 꼴(발급 뒤 13일이 지난 것도)로 프로필 등록 201, `GET /api/v1/members/me` 200, 닉네임 변경 200, 무인증 닉네임 중복 확인 200, 프로필 탈퇴 204 였다
+  - board — ADMIN 의 Refresh Token 꼴로 `GET /api/v1/posts/me` 200, 글 작성 201(member 의 내부 API 는 대역), 상세 200(`liked` 가 `false` — 신원으로 쓰였다), 목록 200, 남의 글 삭제 204 였다
+  - member·board 의 잰 경로 모두(무인증 경로 포함) — 헤더 `typ` 가 `rt+jwt`·`at+jwt` 인 토큰, 32바이트 난수의 base64url, 다른 키로 서명한 토큰이 401 `A002` 였다. `typ` 가 `JWT` 인 토큰은 member 에서 통과했다 — board 에서는 재지 않았다. auth 는 시험판에서 쟀다 — `typ` 가 `rt+jwt` 인 Refresh Token(B1), 다른 키로 서명한 Refresh Token(C1), 43자 난수(A)가 Bearer 의 잰 경로 모두에서 401 `A002` 였다. auth 에서 `at+jwt` 와 `typ` 가 `JWT` 인 토큰은 재지 않았다 — auth 의 디코더도 같은 빌더(`NimbusJwtDecoder.withPublicKey` — sp-auth `60be84d` 의 `JwtConfig.java:96`~`:98`, 아래 「프레임워크」)라 member 와 같을 것으로 본다(추론)
+  - 전체 스위트 — sp-auth 992·sp-member 546·sp-board 935건, 실패 0
+- **시험판**(잰 것, sp-auth 사본)
+  - (A) 발급을 `SecureRandom` 32바이트의 base64url 로, 재발급을 `token` 또는 `previous_token` 으로 행을 찾아 지금 토큰이면 `expires_at` 으로 만료(`A003`)를 보는 꼴로 바꿨다 — 그 뒤는 그대로다. 인덱스는 두지 않았다. Refresh Token 은 43자였고 앱의 디코더가 거부했다. 위 auth 의 Bearer 줄이 모두 401 `A002`(무인증 경로 포함)였고, 밀려난 토큰의 로그아웃이 401 `A002` 라 행이 남고 지금 토큰의 재발급이 200 이었다. 회전, 유예 밖의 직전 토큰(`A002`), 로그아웃은 그대로였다. 행의 `expires_at` 을 지나게 한 재발급이 `A003`, 아무 행과도 맞지 않는 43자가 `A002` 였다. 부모 커밋의 꼴로 서명한 JWT 를 저장값으로 심은 행의 재발급이 200 이고 새 Refresh Token 이 43자였다 — 그 JWT 는 회전 뒤에도 Bearer 로 200 이었다(위 「정한 것」 의 꼬리). 전체 스위트 992건 중 8건이 빨갰고, 모두 Refresh Token 을 JWT 로 단언하거나 저장되지 않은 만료 JWT 에 `A003` 을 기대한 줄이다 — `JwtTokenProviderTest` 넷(Refresh Token 의 claim·헤더·수명·공개키 디코드), `AuthServiceTest` 하나(두 토큰의 claim), `RefreshTokenRepositoryTest` 하나(길이 541~557), `AuthControllerTest` 와 `SecurityConfigTest` 의 재발급 본문 하나씩. 유예와 동시 재발급의 테스트는 녹색이었다
+  - (B1) Refresh Token 의 헤더에 `typ` `rt+jwt` 를 싣고 재발급만 그 `typ` 를 받는 디코더를 썼다 — Bearer 줄이 모두 401 `A002` 였다(소비자 코드 없이 — 아래 「프레임워크」). 992건 중 18건이 빨갰다 — `typ` 없는 JWT 를 저장값으로 심은 회전·유예 테스트들이 재발급에서 `A002` 였다. 배포 때 저장된 옛 토큰이 그 꼴이다(추론)
+  - (C1) Refresh Token 만 다른 키(기동마다 만든 키 — 시험판이다)로 서명했다 — Bearer 줄이 모두 401 `A002` 였다. 992건 중 17건이 빨갰다 — 위와 같은 픽스처의 계열이다
+- **프레임워크**(`javap` — Spring Security 6.5.11·Spring Boot 3.5.16, 소스 읽기 — Spring Security 7.1.1) — 6.5.11 의 `NimbusJwtDecoder.withPublicKey(…)` 빌더는 기본으로 Nimbus 의 `typ` 검증기를 건다 — `JWT` 와 `typ` 없음만 받는다. Boot 3.5.16 의 자동구성(member·board 의 디코더)은 `validateType` 을 부르지 않는다. 7.1.1 에서는 빌더의 기본이 `typ` 를 보지 않고 `JwtValidators.createDefault()` 에 `JwtTypeValidator.jwt()` 가 든다 — 검증기의 실패는 `JwtValidationException` 이고 세 서비스는 그것을 만료(`A003`)로 읽는다([../api-contract.md §8.5](../api-contract.md)의 블록인용이 적은 판정의 전제)
+- **테스트**(읽은 것) — sp-auth `60be84d` 의 `JwtTokenProviderTest.java:137`~`:145`(「공개키만 가진 쪽이 서명을 검증할 수 있다」)가 공개키만 가진 디코더로 Refresh Token 을 푼다 — 위 AU-04 의 검증 표 「공개키로 서명 검증 | 통과」 다. member·board 가 JWT 가 아닌 값을 401 `A002` 로 막는 것은 sp-member `0ce99d9` 의 `SecurityConfigTest.java:313`(인증 경로)·`:530`(무인증 경로)과 sp-board `4d87502` 의 `JwtAuthenticationTest.java:382`(인증 경로)·`:566`(무인증 경로)이 `Bearer notajwt` 로 고정한다
+- **화면**(읽은 것, sp-frontend `91740b2`) — Refresh Token 은 `sessionStorage` 에 문자열 그대로 두고(`src/stores/authStore.ts:61`·`:68`~`:84`) 재발급과 로그아웃의 본문에만 싣는다(`src/lib/api/client.ts:99`~`:103`, `src/features/auth/api.ts:103`~`:127`). `Authorization` 에는 Access Token 만 싣는다(`client.ts:190`~`:192`) — 개발 빌드의 `/tokens` 만 사용자가 친 헤더를 보낸다. 토큰을 푸는 것은 Access Token 뿐이다(`src/lib/jwt.ts` 를 부르는 자리). e2e 의 스텁도 Refresh Token 을 JWT 가 아닌 문자열로 둔다(`e2e/api.ts:106`)
+- **RFC**(읽은 것, rfc-editor.org) — RFC 8725 §3.12(위 인용). RFC 6749 §1.5 는 Refresh Token 을 「refresh tokens are intended for use only with authorization servers and are never sent to resource servers」 로 둔다
+
+**버린 안**
+- **(B1) Refresh Token 의 헤더에 `typ` 를 싣는다** — 지금 소비자를 막는 것은 Spring Security 6.5 의 기본 `typ` 검증기다(위 「프레임워크」). 7 에서는 그 검사가 검증기로 옮겨 세 서비스가 `A003` 으로 읽고, auth 의 재발급 디코더는 기본 검증기 때문에 자기 Refresh Token 을 거부한다(소스 읽기) — 소비자마다 고정 테스트가 들고 판을 올릴 때 다시 손댄다. `typ` 없는 옛 Refresh Token 의 세션이 배포 때 끝난다(시험판). Refresh Token 이 여전히 서명된 JWT 라, 검사를 놓친 소비자에게는 다시 통한다
+- **(B2) Access Token 에 `at+jwt`(RFC 9068)를 싣고 소비자가 요구한다** — 지금 소비자는 `typ` 가 `at+jwt` 인 토큰을 401 `A002` 로 거부했다(잰 것). 소비자가 먼저 받고, auth 가 싣고, 소비자가 요구하는 세 단계가 든다. 옛 Access Token 이 끊긴다. 소비자의 검증기는 위 `A003` 의 함정을 그대로 만난다
+- **(B3) claim(예: `token_use`·`aud`)으로 가르고 세 소비자가 본다** — [../api-contract.md §6](../api-contract.md)의 Claim 집합이 바뀌어 세 서비스와 위 AU-04·AU-06 의 `containsOnlyKeys` 단언이 함께 움직인다. 집행 자리가 서비스마다 다르다([../tech-stack.md §2.1](../tech-stack.md)) — 인자 해석에서 보면 auth·board 의 무인증 경로가 그 토큰을 들인다. 위 D-44 가 claim 계약 위반 토큰의 무인증 응답을 약속하지 않은 까닭(클라이언트가 그 토큰을 들 일이 없다)이 Refresh Token 에는 맞지 않는다. 디코더에서 검증기의 결과로 실패시키면 `A003` 이 된다 — Boot 의 `audiences` 속성도 그 꼴이다(`javap`). 시험판을 만들지 않았다
+- **(C1) Refresh Token 만 다른 키로 서명한다** — 소비자 코드는 그대로이고 401 `A002` 다(시험판). 둘째 개인키의 주입·기동 가드·jar 제외·운영 시크릿·로컬 준비가 든다([../security.md §3](../security.md), [../tech-stack.md §3.3](../tech-stack.md)·§4.2·§4.3). 옛 Refresh Token 이 새 키로 검증되지 않아 배포 때 모든 세션이 끝난다
+- **(C2) auth 에서만 막는다** — member·board 가 Refresh Token 꼴을 받는다(잰 것)
+- **(C3) 소비자가 수명(`exp - iat`)으로 가른다** — 정책값인 Access Token 의 수명을 세 서비스에 옮겨 적게 되고 종류를 암묵으로 가른다. RFC 8725 §3.11 은 명시적 typing 을 권한다
+
+**고치지 않는 자리**
+- [../security.md](../security.md)의 §4 재설정 확인 줄, §5.3 의 「비밀번호 변경 직후」 표, §11 의 `AU004` 행, §4.2 의 재사용 탐지 문단 — Access Token 에 대한 문장이거나 AU-35 뒤로 빠진 것 없이 참이다. AU-35 전에 Refresh Token 이 남긴 창은 §5.3 의 블록인용이 적는다
+- [../api-contract.md §2.2](../api-contract.md)의 「탈퇴한 계정의 토큰으로 `/accounts/me*`를 호출하면」, [../requirements/member.md](../requirements/member.md)의 §4 사전 탈취 블록인용과 §11.4 — 같은 까닭이다
+- [../api-contract.md §8.5](../api-contract.md)의 표와 「무인증 경로에 실린 토큰」 의 규칙 — Refresh Token 은 그 표의 JWT 가 아닌 값의 행이다(그 절의 「바꾸지 않는 까닭」 에는 키 재생성의 표지를 달았다 — 아래 「고친 것」). [../tech-stack.md §2.1](../tech-stack.md)·§2.2 — Access Token 에 대해 그대로 참이다
+- [../requirements/member.md §6.1](../requirements/member.md)의 `useAffectedRows` 규칙, §6.3 의 유예 규칙, §6.4 — 그대로다. §6.3 의 표의 회전 줄에는 회전이 쓰는 만료를 더했다(아래 「고친 것」)
+- [../domain-model.md §2.2](../domain-model.md)의 열의 폭·문자셋 — 그대로다(그 절의 블록인용). 적용된 마이그레이션은 주석도 고치지 않는다(§2.4)
+- 위 D-17·D-44·D-55 절의 Refresh Token 에 관한 잰 것 — 그날의 기록이다
+- member·board 의 코드 — 그대로다
+
+**다루지 않는다** — Refresh Token 의 해시 저장(유예 응답과 함께 정한다 — 위 「정한 것」), `iss` 의 후보([phase2-auth-member.md §5.3](phase2-auth-member.md)의 줄 — 세운다면 `D-58` 이고, 이 항목과 겹치지 않는다는 판단을 그 줄이 적는다), 화면의 주석과 sp-frontend `CLAUDE.md`(후보 — [phase2-frontend-integration.md §5](phase2-frontend-integration.md)), 서명 키 돌리기(위 「정한 것」), 재사용 탐지([../security.md §4.2](../security.md)), 로그아웃의 대조([../requirements/member.md §6.4](../requirements/member.md) — DB 의 비교 그대로다. 이진 콜레이션 뒤로 대소문자는 가르고 끝 공백은 가리지 않을 것으로 본다(추론). 그 요청은 그 계정의 Access Token 을 가진 쪽이다), 실서버·실 MySQL 측정.
+
+**고친 것**
+- [../api-contract.md](../api-contract.md) — §2.1 의 Refresh Token 문단과 재발급 거부의 만료, §2.2 의 표지, §6 의 Access Token 줄과 표지, §8.5 의 「바꾸지 않는 까닭」 의 표지(리뷰 1라운드 뒤), §9.2·§9.5 의 예시
+- [../requirements/member.md](../requirements/member.md) — §6.0 을 다시 썼다(앞 판은 블록인용). §6 의 표지, §6.1 의 「값이 같은 회전」 문장, §6.2 의 블록인용, §6.3 의 표의 회전 줄(리뷰 1라운드 뒤)
+- [../security.md](../security.md) — §1 의 표, §3 의 「키 재생성」 행(리뷰 1라운드 뒤), §4 의 흐름과 그 아래 문단, §5.3 의 블록인용, §7 의 표지
+- [../domain-model.md](../domain-model.md) — §2.2 의 `token`·`expires_at` 문단, 회전의 UPDATE 가 쓰는 열의 문장(리뷰 1라운드 뒤), 표의 두 토큰 열과 콜레이션 문단(리뷰 3라운드 뒤), `previous_token` 의 인덱스 문장, ASCII 가 아닌 값을 담는 문자 컬럼의 문장과 블록인용, §2.3 의 인덱스 줄, §7 의 할 것
+- [../conventions.md](../conventions.md) — §9.2 의 예외
+- [../tech-stack.md](../tech-stack.md) — §4.1 의 `refresh_token` 콜레이션 문장(리뷰 3라운드 뒤)
+- [../architecture.md](../architecture.md) — §4.1·§4.4 의 표지. [../overview.md](../overview.md) — §5 의 표지. [../requirements/board.md](../requirements/board.md) — §7 의 표지. [phase2.md](phase2.md) — 블랙리스트 줄의 표지
+- [../adr/0012](../adr/0012-auth-as-separate-service.md) — §5 와 「1차에서 포기하는 것」 의 블록인용
+- 이 문서 — §2.4 의 auth 줄(리뷰 1라운드 뒤, 이름은 3라운드 뒤), 위 AU-03R(리뷰 1라운드 뒤)·AU-04·AU-06·AU-07·D-17 의 블록인용, 이 절
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-35, AU-34 의 블록인용(리뷰 1라운드 뒤), §1.1 의 표와 그림, §1.2 의 표와 순서 문단, §2 의 `V10`, §5.3 의 `iss` 줄
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림, §5 의 후보 줄
+- [../docs/checklist.md](../docs/checklist.md) — `D-57` 줄(`review`)과 머리의 범위·생긴 까닭. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] Refresh Token 의 꼴과 Bearer 의 응답은 [../api-contract.md §2.1](../api-contract.md)에, 재발급의 판정과 만료의 출처는 [../requirements/member.md §6.0](../requirements/member.md)에, 열과 인덱스는 [../domain-model.md §2.2](../domain-model.md)·§2.3 에 있고, 그 밖의 정본·계획은 그 절을 가리킨다
+- [ ] 정본·계획에 Refresh Token 을 JWT 로 적거나 그 만료를 `exp` 로 적는 현재형이 없다 — 앞 판의 문장과 그날의 기록은 표지와 함께 남긴다
+- [ ] AU-35 전의 노출은 [../security.md §5.3](../security.md)의 블록인용 한 곳이 적고, 30분·31분의 노출 상한을 적은 문장은 고치지 않고 그 블록인용을 가리키는 표지를 단다 — 표지가 없는 그 꼴의 문장은 위 「고치지 않는 자리」 에 까닭이 있다
+- [ ] AU-35 의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 두 계획의 §1 이 AU-35 를 담는다 — [phase2-auth-member.md](phase2-auth-member.md)의 단계 표·그림·의존 표·순서 문단과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 표·그림. AU-35 의 겹치는 칸은 `git log --follow` 와 맞는다
+- [ ] 잰 것·읽은 것·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| harness 의 `tools/check_harness.py --layout docs` 를 sp-docs 에서 | templates 와 layout-specific paragraphs 는 통과한다(`filled`·`matches`). copies 의 `DIFFERS` 는 harness `2041e68`(v0.2.3)이 위 D-56 뒤에 사본을 바꾼 탓이고 개정 전의 HEAD 에서도 같다 — 사본을 다시 옮기는 것은 이 항목 밖이다 |
+| 「읽은 것과 잰 것」 의 측정을 세 저장소를 클론한 사본에서 다시 한다 | 같다 |
+| RFC 8725·RFC 6749 의 인용을 원문과 대조한다 | 원문에 있다 |
+| 이 항목과 AU-35 가 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| [phase2-auth-member.md](phase2-auth-member.md) §1.2 의 AU-35 줄의 겹치는 칸을 sp-auth 의 `git log --follow` 와 대조한다 | AU-35 가 고칠 파일을 고친 2차 항목이 그 칸에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| sp-docs 를 「Refresh Token」·`refreshToken`·`exp`·「30분」·「31분」 으로 훑는다 | Refresh Token 을 JWT 로 적거나 노출 상한을 표지 없이 적는 현재형이 없다. 걸린 것은 앞 판의 인용, 그날의 기록, 위 「고치지 않는 자리」 다 |
+| sp-docs 의 `git diff --cached --name-only` | `adr/0012-auth-as-separate-service.md`·`api-contract.md`·`architecture.md`·`conventions.md`·`docs/checklist.md`·`domain-model.md`·`overview.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-frontend-integration.md`·`plan/phase2.md`·`requirements/board.md`·`requirements/member.md`·`security.md`·`tech-stack.md` 다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-12 다. CR 이 없다 |
+
+**리뷰 1라운드 뒤에 고친 것**(2026-12-13 — 판정은 CHANGES_REQUESTED(major 3·minor 6·nit 7)다. 결정에는 결함이 없다고 봤다. 리뷰가 sp-auth `60be84d` 의 사본에 고친 뒤의 꼴을 시험판으로 두고, AU-35 의 검증표 줄을 프로브로 써서 변이와 함께 쟀다)
+- **회전이 `expires_at` 을 새로 쓴다는 규칙이 빠졌다**(major) — 앞 판의 [../requirements/member.md §6.0](../requirements/member.md)이 「회전 때 함께 갱신한다」 로 적던 것을 다시 쓰며 잃었고, AU-35 의 만료 줄은 로그인한 행만 봤다. 리뷰가 회전이 옛 `expires_at` 을 두는 변이와 회전만 시스템 시계로 만드는 변이를 넣자 그 줄이 녹색이었다 — 있던 `AuthServiceTest.java:912`~`:914` 의 단언도 둘을 가르지 못한다. 그 절에 로그인과 회전이 그때의 앱 시계 + 14일로 쓰고 회전은 같은 조건부 UPDATE 에서 쓴다는 규칙을 두고, 앞 판의 문장을 그 블록인용에 옮겼다. 같은 문서 §6.3 의 표, [../domain-model.md §2.2](../domain-model.md), [../security.md §4](../security.md)의 흐름(앞 판은 그 아래 문단)을 맞췄다. AU-35 에 회전 뒤의 세 줄과 두 변이를 더하고 산출물·완료 기준·「줄을 고른 까닭」 에 만드는 자리를 로그인과 회전으로 적었다. 위 「정한 것」 의 시계 줄도 같다
+- **AU-35 뒤에는 서명 키를 다시 만들어도 Refresh Token 의 세션이 끝나지 않는다**(major) — 재발급이 서명을 보지 않고 저장값과 대조하기 때문이다. 리뷰가 서명이 맞지 않는 JWT 꼴 저장값의 재발급이 200 인 것을 시험판에서 쟀다. [../security.md §5.3](../security.md)의 블록인용의 괄호를 고쳤다 — 키를 다시 만들면 Access Token 과 옛 JWT 꼴 Refresh Token 의 Bearer 사용이 끝나고 세션은 재발급으로 이어진다. [../security.md §3](../security.md)의 「키 재생성」 행은 고쳤다 — AU-35 뒤로 거짓이 되는 규칙이라 표지만 달면 정본이 고친 뒤의 계약을 틀리게 말하고, 키를 다시 만들어 세션을 끝낼 수 있다고 읽힌다. 그 전의 코드와 앞 판은 그 행에 남겼다. [../api-contract.md §8.5](../api-contract.md)의 「바꾸지 않는 까닭」 에는 표지를 달았다 — 위 D-44 의 결정의 까닭이고 그 결론은 그대로다. 위 「정한 것」 의 키 줄의 판단 재료를 이 사실로 고쳤다 — 결정은 그대로다(오케스트레이터)
+- **이 문서 §2.4 의 마이그레이션 표에 auth `V10` 이 없었다**(major) — [../domain-model.md §7](../domain-model.md)이 번호를 그 표로 가리킨다. auth 칸에 더하고 위 「정한 것」 의 번호 문장과 「고친 것」 을 맞췄다
+- minor — AU-35 의 꼴을 여러 로그인에서 보게 했다 — 패딩 없는 표준 base64 는 토큰 하나에서 4분의 1 남짓 놓친다(계산). [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 후보를 줄 번호 대신 모양으로 가리키고 Access Token 에 대해 참인 문장을 갈랐다 — 앞의 줄 열거는 걸리는 자리를 다 담지 못했다. Refresh Token 을 JWT 로 전제한 완료 항목의 문장에 표지를 달았다 — 위 AU-03R 의 길이와 [phase2-auth-member.md](phase2-auth-member.md) AU-34 의 재발급 줄이다. 위 「읽은 것과 잰 것」 의 소비자 줄을 서비스마다 잰 것으로 갈랐다 — auth 에서는 `at+jwt` 와 `typ` 가 `JWT` 인 토큰을, board 에서는 `typ` 가 `JWT` 인 토큰을 재지 않았다. 위 검증표의 harness 줄을 지금 참인 기대로 고쳤다. AU-35 가 가리킨 Flyway 판 단언의 줄 범위를 고쳤다
+- nit — [../security.md §1](../security.md)의 표의 괄호를 「AU-35 전의 코드의」 로 고쳤다. 만료의 경계를 「같거나 뒤」 한 뜻으로 맞췄다([../api-contract.md §2.1](../api-contract.md), 위 「정한 것」). [phase2-frontend-integration.md](phase2-frontend-integration.md) §1.1 의 AU-35 칸에 AU-06 을 더했다. AU-35 의 첫 문단의 고칠 것에 `expires_at` 의 시계와 `V10` 을 넣고 자리는 산출물을 가리키게 했다. [../adr/0012](../adr/0012-auth-as-separate-service.md)의 §5 블록인용에 AU-35 전에 발급된 Refresh Token 의 꼬리를 더했다. [phase2-auth-member.md](phase2-auth-member.md) §1.2 의 AU-16·AU-17·AU-22 의 칸에 AU-35 를 더했다. 위 AU-04 의 블록인용의 인과를 단언의 고정으로 고쳤다
+- 스스로 훑어 더한 것 — `expires_at` 을 쓰는 자리: sp-auth `60be84d` 에서 `refresh_token.expires_at` 을 쓰는 것은 로그인과 회전이다(코드 읽기 — 정리 작업은 `account_token`·`login_attempt` 만 지운다). §6.0 에 유예 응답은 행을 쓰지 않는다는 것을 적었다. 경계를 적은 말을 위 D-17 의 블록인용과 AU-35 의 있던 단언 줄에서도 「같거나 뒤」 로 맞췄다. 키에 기대는 문장: sp-docs 를 「키를 다시」·「키 재생성」·「재로그인」 으로 훑어 [../security.md](../security.md)의 §3·§5.3 과 [../api-contract.md §8.5](../api-contract.md)를 찾았다. 화면의 401 복구 주석(「A001·A002 는 재발급해도 같은 결과」)이 키를 다시 만든 뒤에는 AU-35 뒤로 맞지 않아 그 후보에 더했다. 위 「정한 것」 의 30분·31분 줄에 꼬리를 가리키는 말을 더했다. 마이그레이션 번호를 적는 표: sp-docs 를 「V9」 로 훑어 이 문서 §2.4 와 [phase2-auth-member.md §2](phase2-auth-member.md)를 찾았고, 뒤의 것에는 `V10` 이 있었다. 그 밖: 위 「무엇이 문제였나」 의 AU-04 테스트 문장을 그 단언이 고정한 것(Refresh Token 이 공개키로 풀리는 JWT 라는 것)으로 좁혔다. 위 「정한 것」 의 측정 줄이 적은 바뀌는 것을 동시 재발급에 닿는 변화로 좁혔다. AU-35 의 완료 기준과 첫 문단의 그대로인 응답을 유효한 Access Token 으로 보낸 요청으로 좁혔다 — 밀려난 직전 토큰을 Bearer 에 실은 로그아웃은 401 이 된다. AU-35 의 「빨강을 보인다」 에 새 줄을 넣고 변이 표에 리뷰가 잰 변이를 「리뷰가 쟀다」 로 적었다. [phase2-auth-member.md](phase2-auth-member.md) §1.2 의 AU-18 칸에 AU-16 을 더했다(`git log --follow`)
+- 판은 더 올리지 않았다 — 같은 항목 안이다
+
+**리뷰 2라운드 뒤에 고친 것**(2026-12-13 — 판정은 CHANGES_REQUESTED(major 1·nit 2)다. 1라운드의 열여섯은 고쳐졌다고 확인됐다. 리뷰가 sp-auth `60be84d` 의 사본에 고친 뒤의 꼴을 시험판으로 두고 AU-35 의 검증표 줄을 프로브로 써서, 변이 표의 변이와 함께 쟀다)
+- **재발급이 JWT 꼴의 값(점이 있는 값)에만 부모 커밋의 서명·만료 검증을 남기는 구현을 AU-35 의 줄이 막지 못했다**(major) — 리뷰가 그 변이를 넣자 검증표의 줄이 모두 녹색이었다. 그 구현은 [../security.md §3](../security.md)의 「키 재생성」 행, 같은 문서 §5.3 의 블록인용, [../api-contract.md §2.1](../api-contract.md)의 꼴과 만료의 문장, [../requirements/member.md §6.0](../requirements/member.md), 위 「정한 것」 의 키 줄을 깬다. AU-35 의 검증표에 모르는 JWT 줄(어느 행에도 없는 만료 JWT 는 `A002`)과 전환의 세 줄(다른 키로 서명한 JWT, `exp` 가 지난 JWT, `exp` 는 남았지만 행의 `expires_at` 에 닿은 것)을 더하고, 변이 표·완료 기준·산출물·「빨강을 보인다」·「줄을 고른 까닭」 을 맞췄다. 리뷰가 그 변이에서 다른 키의 전환 줄, `exp` 가 지난 전환 줄, 모르는 JWT 줄이 빨간 것을 쟀다. D-57 이 sp-auth `60be84d` 에서 새 네 줄이 모두 빨간 것을 쟀다 — 셋은 리뷰의 프로브를 다시 돌렸고, 행이 만료된 전환 줄은 D-57 이 새로 쓴 프로브다(리뷰의 시험판에서 녹색, JWT 꼴의 값에서 만료를 보지 않는 변이에서 빨갛다)
+- nit — [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 세션 세대 주석의 예를 쓰이는 자리로 갈랐다 — Access Token 을 실은 요청의 401 복구에는 참이고, Refresh Token 을 실은 재발급의 거부를 가르는 자리에는 근거를 잃는다. AU-35 의 「낡은 문장」 을 주석·테스트 이름·javadoc·단언 설명으로 넓히고 `AuthServiceTest.java:1164`·`:1172` 를 예로 더했다
+- 스스로 훑어 더한 것 — 정본에서 재발급이 서명·꼴을 보지 않는다는 데 기대는 문장을 「꼴을 보지」·「값으로 대조」·「아무것도 읽지 않」·「키와 무관」·「서명·만료를 검증하는 대신」 으로 훑었다 — [../security.md](../security.md)의 §3·§4 아래 문단·§5.3, [../api-contract.md §2.1](../api-contract.md), [../requirements/member.md §6.0](../requirements/member.md), 위 AU-07 의 블록인용과 「정한 것」 의 키 줄이 걸렸다. 그 성질마다 단언하는 줄이 있는지 봤다 — 서명은 다른 키의 전환 줄, `exp` 는 `exp` 가 지난 전환 줄과 모르는 JWT 줄, 만료의 출처는 행이 만료된 전환 줄이 본다. 마지막 줄은 그래서 더했다 — 그 줄이 없으면 JWT 꼴의 값에서 만료를 보지 않는 구현이 녹색이다(D-57 이 쟀다). [../requirements/member.md §6.0](../requirements/member.md)의 앞 판 블록인용 안에 있던 꼴에 관한 문장을 지금의 규칙으로 그 절의 줄(「값의 꼴을 보지 않는다」)에 옮기고, 위 「정한 것」 의 재발급 줄에도 적었다. AU-35 의 변이 표를 리뷰가 잰 결과에 맞췄다 — 잰 행에 「리뷰가 쟀다」 를 달고 잡는 줄을 고쳤다(예: 먼저 JWT 로 풀어 보는 변이는 43자를 재발급하는 줄들과 새 전환 줄들을 빨갛게 했다). 리뷰가 더 잰 변이(회전이 옛 만료에 14일을 더한다)와 JWT 꼴의 값에서 만료를 `exp` 로 보는 변이(재지 않았다)를 행으로 더하고, 회전의 조건부 UPDATE 의 행을 리뷰가 잰 꼴(저장값을 조건으로 삼지 않는다)로 고쳤다. AU-35 의 「빨강을 보인다」 를 녹색인 줄로 적었다 — 그 커밋에서 녹색인 것은 두 1초 앞 줄과 모르는 값 줄이다(잰 것). AU-35 의 「있던 단언」 에 저장되지 않은 만료 JWT 의 새 기대(`A002`)를 적었다 — 옛 기대(`A003`)는 JWT 꼴에 옛 검증을 남긴 구현에서 다시 녹색이 된다(추론)
+- 판은 더 올리지 않았다 — 같은 항목 안이다
+
+**리뷰 3라운드 뒤에 고친 것**(2026-12-13 — 판정은 CHANGES_REQUESTED(major 1·minor 1)다. 2라운드의 셋은 고쳐졌다고 확인됐다. 라운드 상한에 걸렸고, 사용자가 같은 날 정했다 — 상한의 예외로 이 두 건을 고치고 짧은 확인 뒤 커밋한다. 막는 방법은 「둘 다」 — 이진 콜레이션과 앱의 재확인이다)
+- **재발급이 대소문자만 다른 값으로 만료를 건너뛸 수 있었다**(major) — 재발급의 판정이 DB 의 값 대조 하나인데 `refresh_token` 의 두 열이 `ascii_general_ci` 다([../tech-stack.md §4.1](../tech-stack.md)의 블록인용, I-08). 행은 DB 가 찾고 지금 토큰인가는 Java 의 비교로 가르는 구현이면, 만료된 Refresh Token 의 글자 하나만 대소문자를 바꿔 내도 만료를 건너뛰고 회전의 조건부 UPDATE 도 1행이 되어 새 세션이 나온다. 리뷰가 H2 에서 두 열을 `VARCHAR_IGNORECASE` 로 바꿔 재현했다 — 기본 열에서는 보이지 않는다. 서명을 걷어낸 이 항목이 새로 만든 의존이고, 위 D-41 은 그 표의 콜레이션을 다루지 않았다. [../requirements/member.md §6.0](../requirements/member.md)에 「같은」 이 바이트가 같다는 뜻이라고 적고 두 방어를 적었다. [../domain-model.md](../domain-model.md)의 §2.2(표와 콜레이션 문단)·§2.3·§7, [../tech-stack.md §4.1](../tech-stack.md), 위 「정한 것」·참조·「다루지 않는다」, 이 문서 §2.4 와 [phase2-auth-member.md §2](phase2-auth-member.md)의 마이그레이션 이름(두 문장을 한 파일에 두고 이름을 `V10__refresh_token_exact_lookup.sql` 로 넓혔다), AU-35 의 산출물·완료 기준·검증표(대소문자의 두 줄, 끝 공백 줄, 문장 줄)·변이 표를 맞췄다. D-57 이 리뷰의 시험판에 두 방어를 넣고 그 줄들을 프로브로 다시 쟀다 — 모두 녹색이고 H2 가 그 `V10` 을 성공으로 남겼다. 재확인을 빼면 대소문자의 두 줄이, 콜레이션 문장을 빼면 문장 줄이, 제시값을 다듬으면 끝 공백 줄이 빨갰다. sp-auth `60be84d` 에서는 대소문자·끝 공백 줄이 녹색(서명 검증이 그 값을 거부한다)이고 문장 줄과 Flyway 의 `V10` 줄이 빨갰다. `ascii_bin` 의 PAD SPACE 와 `uk_refresh_token` 의 동작은 MySQL 8.0 매뉴얼을 읽은 것이고 실 MySQL 에서 재지 않았다
+- minor — AU-35 의 변이 표에서 순서에 기대던 두 행을 「행을 찾기 전에」 로 정하고, 순서를 바꾼 꼴은 리뷰가 잰 대로 적었다 — 행을 찾은 뒤에 `exp` 를 보면 모르는 JWT 줄이 녹색이고, 만료를 본 뒤에 거부하면 행이 만료된 전환 줄이 녹색이다. 행이 만료된 전환 줄의 `exp` 를 「판정 시각(앱 시계)보다 뒤」 로 적었다
+- 판은 더 올리지 않았다 — 같은 항목 안이다. [../tech-stack.md](../tech-stack.md)는 이 라운드에 처음 고쳐 하나 올렸다
 
 ---
 ## 7. 다음 단계

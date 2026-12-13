@@ -2,8 +2,8 @@
 title: auth를 별도 서비스로 분리
 type: adr
 status: accepted
-version: v5
-updated: 2026-11-11
+version: v6
+updated: 2026-12-12
 read_when: "서비스가 3개인 이유, 계정과 프로필이 갈라진 이유, 가입이 3단계, 탈퇴가 2단계인 이유가 궁금할 때"
 related: [0006-auth-inside-member-service.md, 0001-msa-adoption.md, 0003-writer-snapshot.md, ../architecture.md, ../domain-model.md, ../api-contract.md]
 ---
@@ -127,6 +127,8 @@ auth는 닉네임을 소유하지 않으므로 넣을 수 없다. 이것이 [000
 
 > **2026-11-09**: 이 AccessToken이 어느 토큰인지는 [../requirements/member.md §8](../requirements/member.md)이 정한다 — 1단계와 같은 로그인의 토큰이다. 결정은 바뀌지 않았다.
 
+> **2026-12-12 `D-57`**: 위 표의 「AT 만료(30분) 후 완전 잠금」 과 이 단락의 「그 계정으로 새 토큰을 얻을 수 없으므로 인증에는 쓰이지 않는다」 는 AU-35 전의 코드에서 성립하지 않는다 — Refresh Token 이 Access Token 과 같은 꼴의 JWT 라 탈퇴 뒤에도 그 만료(14일)까지 Bearer 로 통한다. AU-35 가 Refresh Token 을 JWT 가 아닌 난수로 바꿔 다시 참이 된다 — AU-35 전에 발급된 JWT 꼴의 Refresh Token 이 그 `exp` 까지 Bearer 로 통하는 꼬리를 빼고. 무엇이 틀렸는지와 그 꼬리는 [../security.md §5.3](../security.md)의 블록인용이 적는다. 결정은 바뀌지 않았다.
+
 **탈퇴 완료의 의미:** 2단계까지 끝나야 완료다. 1단계만 끝난 상태를 "탈퇴 완료"라고 응답하지 않는다. 다만 이것은 **서버 측 보장이 아니라 클라이언트 측 규약**이다. 서버는 클라이언트가 2단계를 완주하는지 강제할 수도 관측할 수도 없다.
 
 ### 6. 닉네임 스냅샷 — 쓰기 시 조회
@@ -222,6 +224,8 @@ board는 **글·댓글 생성 시에만** member의 내부 API를 호출하고 �
 5. **비동기 이벤트(outbox·Kafka)를 쓰지 않는다**([0010](0010-kafka-for-nickname-sync.md))
 
 > **2026-11-11 `D-19` 가 2를 다시 봤다 — 정리하지 않는 것은 그대로다.** 2차의 설계가 이메일 인증을 넣었으므로([0016](0016-mail-and-verification-gate.md)) 미완료 가입 계정에 미인증 계정이 더해진다. auth 는 여전히 그것을 스스로 지우지 않는다 — 대신 **이메일의 주인이 비밀번호 재설정으로 그 계정을 되찾는다**(재설정 확인이 미인증을 인증으로 바꾼다, [../requirements/member.md §11.4](../requirements/member.md)). 그래서 「이메일이 선점되고 해제되지 않는다」 의 피해가 남의 이메일로 가입한 경우에는 주인이 회복할 수 있는 것으로 줄어든다. 1차의 2는 1차에 대해 참이다. 5 도 그대로다 — 메일은 auth 안의 커밋 뒤 비동기 발송이고 서비스 사이의 이벤트가 아니다.
+
+> **2026-12-12 `D-57` — 1 의 「탈퇴 후 최대 30분(AT 만료)」 은 AU-35 전의 코드에서 성립하지 않는다.** 그 코드에서는 탈퇴로 지운 Refresh Token 이 Access Token 자리에서 통해 그 만료(14일)까지다 — §5 의 같은 날 블록인용과 같은 결함이다. 감수한 것(Access Token 의 즉시 취소를 보장하지 않는다)과 결정은 바뀌지 않았다.
 
 ## 재검토 조건
 

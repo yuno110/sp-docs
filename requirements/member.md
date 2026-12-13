@@ -2,8 +2,8 @@
 title: 계정·회원 기능 요구사항
 type: requirements
 status: frozen
-version: v31
-updated: 2026-12-06
+version: v32
+updated: 2026-12-12
 read_when: "auth-service·member-service의 기능을 구현하거나 완료 기준을 확인할 때"
 related: [../api-contract.md, ../domain-model.md, ../security.md, ../adr/0012-auth-as-separate-service.md]
 ---
@@ -189,18 +189,29 @@ D1) 탈퇴:    account.deleted = true;  RefreshToken 삭제;  COMMIT
 R2) 재발급:  옛 행 삭제; 새 행 INSERT;  COMMIT      <- 삭제한 행이 되살아난다
 ```
 
-R2 이후 탈퇴한 계정에 새 RefreshToken(14일)이 생겨, **"탈퇴 후 최대 30분"이라는 경계가 무너진다.**
+R2 이후 탈퇴한 계정에 새 RefreshToken(14일)이 생겨, **"탈퇴 후 최대 30분"이라는 경계가 무너진다.** AU-35 전의 코드에서는 이 경합이 없어도 그 경계가 없다 — 지운 Refresh Token 이 그 만료까지 Bearer 로 통한다(2026-12-12 `D-57`, [../security.md §5.3](../security.md)의 블록인용).
 
-### 6.0 만료는 `exp` claim이 판정한다
+### 6.0 만료는 저장된 행의 `expires_at` 이 판정한다
 
-[../security.md §4](../security.md)가 재발급을 **"서명·만료 검증 + 저장값 일치 확인"** 두 단계로 적었다. 둘의 책임이 다르다.
+**Refresh Token 은 JWT 가 아니다**(2026-12-12 `D-57`, [../api-contract.md §2.1](../api-contract.md)) — 서버는 저장값과 대조할 뿐 그 값에서 아무것도 읽지 않는다. 재발급이 보는 것은 셋이고 책임이 다르다.
 
 | 무엇을 보는가 | 어디서 |
 | --- | --- |
-| 만료 | **Refresh Token의 `exp` claim** |
-| 동일성(이 토큰이 이 계정의 현재 세션인가) | `refresh_token.token` 저장값. 유예 안이면 `previous_token` 도(§6.3) |
+| 어느 세션인가 | 제시된 값과 `refresh_token.token` 이나 `previous_token` 이 바이트로 같은 행(아래). 없으면 `A002` |
+| 만료 | 제시된 값이 그 행의 `token` 이면 **그 행의 `expires_at`** — 판정 시각이 그 값과 같거나 뒤면 `A003` |
+| 동일성(이 토큰이 이 계정의 현재 세션인가) | 회전의 조건부 UPDATE(§6.1). 유예 안이면 `previous_token` 도(§6.3) |
 
-**`refresh_token.expires_at`은 판정에 읽지 않는다.** 운영 가시성과 2차의 만료 행 정리를 위해 보관하며, 회전 때 함께 갱신한다. `rotated_at` 은 판정에 읽지만 만료가 아니라 **유예의 시작**이다(§6.3). **`expires_at` 을 판정에 쓰면 `exp`와 두 개의 진실이 생긴다** — 어긋날 때 어느 쪽이 맞는지 정할 근거가 없다.
+- **`expires_at` 은 로그인과 회전이 쓴다 — 그때의 앱 시계 + 14일이다**([../security.md §1](../security.md)의 Refresh Token 만료). 회전은 새 토큰과 함께 **같은 조건부 UPDATE 에서** 새로 쓴다(§6.3) — 만료는 회전마다 그때부터 14일이다. 유예 응답은 행을 쓰지 않는다(§6.3)
+- **`expires_at` 을 만드는 시각과 판정 시각은 같은 앱 시계다**(주입한 `Clock`). DB 의 `NOW()` 를 쓰지 않는다 — §6.3 의 유예 판정과 같은 선택이다
+- **제시된 값이 직전 토큰이면 만료를 따로 보지 않는다** — 유예(§6.3)가 판정한다. 그 토큰은 회전 때 만료 전이었고, 유예는 회전부터 10초다
+- **저장값이 이미 바뀐 뒤 만료된 토큰은 `A002` 다** — 어느 행도 그 값을 갖지 않으면 만료인지 알 수 없다. 클라이언트에게는 둘 다 재발급의 거부다([../api-contract.md §2.1](../api-contract.md))
+- **값의 꼴을 보지 않는다** — 서명도 `exp` 도 보지 않는다. 그 전에 발급돼 저장된 JWT 꼴의 값도 이 절의 판정을 받는다 — 서명이 지금 키로 맞지 않거나 `exp` 가 지났어도 행이 있고 그 `expires_at` 전이면 이어지고, 만료는 그 행의 `expires_at` 이 정한다. 어느 행에도 없는 값은 꼴과 만료에 상관없이 `A002` 다
+- **「같은」 은 바이트가 같다는 뜻이다 — 대소문자와 끝 공백까지 같아야 한다**(2026-12-13 사용자 결정 — `D-57`). 막는 자리를 둘 다 둔다 — 두 열의 콜레이션이 이진(`ascii_bin`)이라 DB 가 대소문자만 다른 값으로 행을 찾지 않고([../domain-model.md §2.2](../domain-model.md)), 앱은 행을 찾은 뒤 제시값이 그 행의 `token` 이나 `previous_token` 과 바이트로 같은지 다시 본다 — 아니면 `A002` 다. 이진 콜레이션도 끝 공백은 가리지 않을 것이라(PAD SPACE — [../domain-model.md §2.2](../domain-model.md)) 그것은 앱의 재확인이 막는다. 재확인이 없으면 대소문자나 끝 공백만 다른 값이 행을 찾고도 그 행의 `token` 과 같지 않다고 읽혀 만료를 건너뛰고, 회전의 조건부 UPDATE 는 DB 의 비교라 1행이 되어 새 세션이 나온다 — D-57 의 리뷰가 H2 에서 두 열을 대소문자를 가리지 않게 바꿔 재현했다
+- **행을 찾는 조회는 판정이 아니다** — 이 토큰이 지금 세션인가는 회전의 조건부 UPDATE 와 유예의 잠금 읽기가 최신 커밋 값으로 정한다(§6.1·§6.3). 그래서 그 조회는 잠그지 않아도 된다
+- `rotated_at` 은 판정에 읽지만 만료가 아니라 **유예의 시작**이다(§6.3). 계정 활성 검사와 그 뒤는 §6 머리와 §6.3 그대로다
+- 코드는 [../plan/phase2-auth-member.md](../plan/phase2-auth-member.md)의 AU-35 가 고친다 — 그 전의 코드는 아래 블록인용의 앞 판대로 판정한다
+
+> **앞 판은 「만료는 `exp` claim이 판정한다」 였다**(2026-12-12 `D-57` 전). 그때 Refresh Token 은 Access Token 과 같은 꼴의 JWT 였고, 재발급은 그 서명·`exp` 를 검증한 뒤 `sub` 로 행을 찾았으며 `expires_at` 을 판정에 읽지 않았다 — 「`expires_at` 을 판정에 쓰면 `exp`와 두 개의 진실이 생긴다」. 그때도 회전은 `expires_at` 을 함께 썼다 — 「운영 가시성과 2차의 만료 행 정리를 위해 보관하며, 회전 때 함께 갱신한다」. 지금은 `exp` 가 없어 진실이 하나다. 그 JWT 가 Access Token 자리에서 통하는 결함은 [../security.md §5.3](../security.md)의 블록인용이 적는다. 그 전에 발급돼 저장된 JWT 꼴의 값이 받는 판정은 위 「값의 꼴을 보지 않는다」 다.
 
 ### 6.1 "0행이면 회전 실패"는 JDBC 설정에 의존한다
 
@@ -219,7 +230,7 @@ UPDATE refresh_token SET token = :new WHERE account_id = :id AND token = :curren
 
 **`useAffectedRows=true`를 쓰지 않는다.** 그 설정은 *변경된* 행을 돌려주므로, **같은 값으로 회전할 때 0행이 되어 정당한 재발급이 거부된다.** JDBC URL에 추가하지 않는다([../tech-stack.md §4.3](../tech-stack.md)).
 
-"값이 같은 회전"이 실제로 일어나는 이유는 §6.2다.
+「값이 같은 회전」 은 Refresh Token 이 JWT 이던 때 같은 초의 두 발급에서 일어났다(§6.2). 2026-12-12 `D-57` 뒤로 Refresh Token 은 난수라 일어나지 않을 것으로 본다(추론) — 그래도 위 규칙은 그대로다. 앞 판은 「"값이 같은 회전"이 실제로 일어나는 이유는 §6.2다.」 였다.
 
 ### 6.2 같은 초에 발급한 두 토큰은 문자열이 같다 — 1차의 알려진 한계
 
@@ -239,13 +250,15 @@ JWT Claim에 `jti`가 없고 `iat`가 초 단위이므로([../api-contract.md §
 
 **재검토 조건** — Refresh Token을 저장소 대조 없이 신뢰해야 할 때, 또는 한 계정에 여러 세션(기기별 토큰)을 허용할 때. 그때는 `jti`를 넣거나 Refresh Token을 JWT가 아닌 불투명 난수로 바꾼다 — 후자가 표준에 가깝다. 저장소 대조가 최종 판정이므로 JWT 형식이 주는 이득이 없다.
 
+> **2026-12-12 `D-57` 이 위 재검토 조건의 둘째 처방을 택했다 — Refresh Token 을 JWT 가 아닌 난수로 바꾼다**([../api-contract.md §2.1](../api-contract.md)). 계기는 그 조건이 아니라 Refresh Token 이 Access Token 자리에서 통하는 결함이다([../security.md §5.3](../security.md)의 블록인용). 그 뒤로 이 절의 한계는 Refresh Token 에서 사라진다 — 같은 초에 발급해도 값이 다르고, 회전 전후를 비교하는 테스트가 발급 경로로 서로 다른 값을 만든다. Access Token 은 여전히 같은 초에 같은 문자열이지만 저장·회전·대조의 대상이 아니어서 위 표의 영향이 없다 — 남는 것은 서로 다른 Access Token 이 필요한 테스트의 예외([../conventions.md §9.2](../conventions.md))다. 코드는 [../plan/phase2-auth-member.md](../plan/phase2-auth-member.md)의 AU-35 가 고친다 — 그 전의 코드에서는 이 절이 Refresh Token 에도 그대로다.
+
 ### 6.3 직전 토큰의 재사용 유예 — 회전 응답을 잃은 클라이언트
 
 **회전이 커밋됐는데 그 응답이 클라이언트에 닿지 않으면 클라이언트는 옛 토큰만 갖는다.** 예: 빠르게 두 번 새로고침하면 첫 페이지의 재발급이 서버에서 회전을 커밋했는데 페이지 이탈로 응답이 버려지고, 둘째 페이지는 `sessionStorage` 의 옛 Refresh Token 을 보낸다. 2026-11-11 `D-17` 전에는 그 요청이 저장값과 달라 `A002` 를 받고 세션이 끝났다. **사용자가 2026-11-11 에 유예를 두기로 정했다**([../plan/phase1.md](../plan/phase1.md) `D-17`).
 
 | 경우 | 결과 |
 | --- | --- |
-| 제시된 토큰이 저장값과 같다 | 지금처럼 회전한다. 회전이 성공하면 **같은 UPDATE 가** `previous_token` 에 제시된 토큰을, `rotated_at` 에 회전 시각을 넣는다 |
+| 제시된 토큰이 저장값과 같다 | 지금처럼 회전한다. 회전이 성공하면 **같은 UPDATE 가** 새 토큰과 그 `expires_at`(§6.0)과 함께 `previous_token` 에 제시된 토큰을, `rotated_at` 에 회전 시각을 넣는다 |
 | 저장값과 다르고 `previous_token` 과 같으며, 판정 시각이 `rotated_at` + **10초** 이하다 | **다시 회전하지 않는다.** 200 `TokenResponse` 로 **새 Access Token 과 지금 저장된 Refresh Token(그대로)**을 준다. 계정 활성 검사는 회전과 같다 |
 | 그 밖(유예 밖, 어느 쪽과도 다르다, 행이 없다) | `A002`. 사유를 구분해 내보내지 않는 규칙은 그대로다([../api-contract.md §2.1](../api-contract.md)) |
 

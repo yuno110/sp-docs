@@ -2,8 +2,8 @@
 title: 2차 작업 계획
 type: plan
 status: living
-version: v10
-updated: 2026-11-24
+version: v11
+updated: 2026-12-12
 read_when: "2차 범위를 확인할 때, 그리고 작업 항목(§7.2 의 F-xx)을 고르거나 그 완료 기준을 볼 때. 항목이 있는 절은 작업 지시이고 없는 절은 개요다. §5(기능 확장)의 작업 항목은 phase2-*.md 문서에 있다"
 related: [phase1.md, integration.md, ../adr/0010-kafka-for-nickname-sync.md, ../adr/0005-no-docker-in-mvp.md]
 ---
@@ -232,7 +232,7 @@ Spring Cloud Gateway를 도입한다. Boot 버전과 호환되는 릴리스 트�
 | 항목 | 내용 |
 | --- | --- |
 | Resilience4j | `board -> member` 호출에 서킷 브레이커. 1차의 타임아웃 위에 얹는다. **쓰기 경로가 member에 의존하므로 1차보다 값어치가 크다** |
-| 토큰 블랙리스트 / introspection | 탈퇴·권한 박탈의 즉시 차단. 1차는 최대 30분 노출을 감수한다([../security.md §5.3](../security.md)) |
+| 토큰 블랙리스트 / introspection | 탈퇴·권한 박탈의 즉시 차단. 1차는 최대 30분 노출을 감수한다([../security.md §5.3](../security.md)). AU-35 전의 코드에서는 Refresh Token 이 Access Token 자리에서 통해 14일이다(2026-12-12 `D-57` — 그 절의 블록인용) |
 | 분산 추적 | Micrometer Tracing + Zipkin. `X-Request-Id` 전파를 대체 |
 | JWKS | **auth-service**가 `/.well-known/jwks.json` 제공, member·board가 공개키 자동 획득. **배포 지점 2곳이 사라진다** |
 

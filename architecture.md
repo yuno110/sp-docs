@@ -2,8 +2,8 @@
 title: 아키텍처
 type: explanation
 status: living
-version: v5
-updated: 2026-11-11
+version: v6
+updated: 2026-12-12
 read_when: "서비스 경계, 서비스 간 통신, 데이터 일관성 설계를 확인할 때"
 related: [domain-model.md, api-contract.md, adr/0001-msa-adoption.md, adr/0003-writer-snapshot.md, adr/0012-auth-as-separate-service.md]
 ---
@@ -77,7 +77,7 @@ Access Token(JWT)의 Claim에 신원 정보를 담아 member·board가 네트워
 
 **`nickname` claim은 없다.** auth는 닉네임을 소유하지 않으므로 넣을 수 없다. 그 결과 작성자 스냅샷을 Claim에서 얻을 수 없고, 쓰기 경로에서 member를 호출해야 한다(§4.2·§4.3). 이것이 auth 분리의 실질 비용이다([adr/0012](adr/0012-auth-as-separate-service.md) §3).
 
-**검증은 오프라인이다.** 탈퇴·권한 박탈이 기존 토큰에 즉시 반영되지 않는다. 잔여 노출은 Access Token 만료까지이며, 그 `role`이 가진 모든 변경 권한을 포함한다.
+**검증은 오프라인이다.** 탈퇴·권한 박탈이 기존 토큰에 즉시 반영되지 않는다. 잔여 노출은 Access Token 만료까지이며, 그 `role`이 가진 모든 변경 권한을 포함한다. AU-35 전의 코드에서는 Refresh Token 이 Access Token 자리에서 통해 그 만료(14일)까지다(2026-12-12 `D-57` — [security.md §5.3](security.md)의 블록인용).
 
 JWT payload는 암호화되지 않으므로 이메일 등 불필요한 개인정보를 넣지 않는다.
 
@@ -151,7 +151,7 @@ member-service가 서비스 간 호출 전용으로 제공한다. 엔드포인�
 **계정이 먼저다.** 이유는 둘이다.
 
 - member는 비밀번호를 갖지 않는다. 프로필을 먼저 지우면 [requirements/member.md](requirements/member.md) MR-10의 **비밀번호 재확인이 구조적으로 불가능해진다**
-- 중간 실패 시 계정 먼저는 아무것도 비가역으로 파괴하지 않고 30분 안에 스스로 잠긴다. 프로필 먼저는 프로필을 영구히 파괴한 채 계정을 영구히 살려 둔다
+- 중간 실패 시 계정 먼저는 아무것도 비가역으로 파괴하지 않고 30분 안에 스스로 잠긴다. 프로필 먼저는 프로필을 영구히 파괴한 채 계정을 영구히 살려 둔다. AU-35 전의 코드에서는 지운 Refresh Token 이 그 만료까지 Bearer 로 통해 잠기기까지 14일이다(2026-12-12 `D-57` — [security.md §5.3](security.md)의 블록인용)
 
 전체 비교는 [adr/0012](adr/0012-auth-as-separate-service.md) §5에 있다.
 

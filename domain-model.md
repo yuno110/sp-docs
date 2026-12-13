@@ -2,8 +2,8 @@
 title: 도메인 모델
 type: spec
 status: frozen
-version: v35
-updated: 2026-12-09
+version: v36
+updated: 2026-12-12
 read_when: "엔티티 필드, 컬럼 타입, 제약, 인덱스, 마이그레이션 스크립트를 작성할 때"
 related: [architecture.md, api-contract.md, requirements/member.md, requirements/board.md]
 ---
@@ -104,16 +104,18 @@ related: [architecture.md, api-contract.md, requirements/member.md, requirements
 | --- | --- | --- |
 | id | Long | PK |
 | accountId | Long | NOT NULL, UNIQUE |
-| token | String(1024). 테이블 문자셋이 **ascii**다 | NOT NULL, UNIQUE |
+| token | String(1024). 테이블 문자셋이 **ascii**다. 콜레이션은 `ascii_bin`(이진)이다(아래) | NOT NULL, UNIQUE |
 | expiresAt | LocalDateTime | NOT NULL |
-| previousToken | String(1024). `token` 과 같은 폭·문자셋(ascii) | NULL 허용 |
+| previousToken | String(1024). `token` 과 같은 폭·문자셋·콜레이션(ascii, `ascii_bin`) | NULL 허용 |
 | rotatedAt | LocalDateTime. 컬럼은 `DATETIME(6)` | NULL 허용 |
 
 계정당 1행이다. 재로그인 시 갱신(upsert)한다. `account_id`에 FK 제약을 둔다(같은 서비스 내이므로 허용).
 
+**`token` 은 JWT 가 아닌 난수다**(2026-12-12 `D-57` — 꼴은 [api-contract.md §2.1](api-contract.md)). **`expires_at` 이 그 만료를 판정한다**([requirements/member.md §6.0](requirements/member.md)) — 로그인과 회전이 그때의 앱 시계 + 14일로 쓰고(회전은 같은 조건부 UPDATE 에서), 판정 시각도 같은 앱 시계다. 열이 `DATETIME` 이라 MySQL 은 소수부를 반올림한다(§1.1) — 만료가 1초 미만 앞뒤로 움직일 수 있다. 앞 판에서는 `token` 이 JWT 였고 `expires_at` 을 판정에 읽지 않았다 — 만료는 그 JWT 의 `exp` 였다. 코드는 AU-35 가 고친다.
+
 **행 하나가 세션 하나다.** 계정당 1행이므로 같은 계정의 새 로그인은 옛 세션의 행을 새 세션의 값으로 바꾼다. 그래서 그 행을 지우는 로그아웃은 **어느 세션의 요청인지**를 본다 — 제시한 Refresh Token 이 이 행의 `token` 이나 `previousToken` 과 같을 때만 지운다([requirements/member.md §6.4](requirements/member.md)). 2026-11-11 `D-17` 전에는 로그아웃이 그 계정의 행을 통째로 지워, 늦게 처리된 옛 세션의 로그아웃이 새 세션의 Refresh Token 을 지울 수 있었다.
 
-**`previousToken`·`rotatedAt` 은 재발급의 재사용 유예에 쓴다**([requirements/member.md §6.3](requirements/member.md), `D-17` 이 더했다). 재발급의 회전이 성공하면 같은 UPDATE 가 `previousToken` 에 제시된 토큰을, `rotatedAt` 에 그 회전 시각을 넣는다. **로그인은 둘을 비운다** — 새 세션이므로 옛 세션의 토큰이 유예로 새 세션을 얻지 못하게 한다. 두 컬럼에는 인덱스를 두지 않는다 — 재발급은 검증한 Refresh Token 의 `sub` 로, 로그아웃은 Access Token 의 `sub` 로 행을 찾는다.
+**`previousToken`·`rotatedAt` 은 재발급의 재사용 유예에 쓴다**([requirements/member.md §6.3](requirements/member.md), `D-17` 이 더했다). 재발급의 회전이 성공하면 같은 UPDATE 가 새 `token`·`expiresAt` 과 함께 `previousToken` 에 제시된 토큰을, `rotatedAt` 에 그 회전 시각을 넣는다. **로그인은 둘을 비운다** — 새 세션이므로 옛 세션의 토큰이 유예로 새 세션을 얻지 못하게 한다. **`previous_token` 에는 인덱스를 둔다**(§2.3 의 `idx_refresh_token_previous_token`, 2026-12-12 `D-57`) — 재발급이 제시된 값과 `token` 이나 `previous_token` 이 같은 행을 찾는다([requirements/member.md §6.0](requirements/member.md)). 재발급은 무인증이고 요청 수 제한 밖이라([security.md §10](security.md)) 아무 값에나 표를 훑게 두지 않는다. `rotated_at` 에는 두지 않는다. 로그아웃은 Access Token 의 `sub` 로 행을 찾는다. 앞 판은 「두 컬럼에는 인덱스를 두지 않는다 — 재발급은 검증한 Refresh Token 의 `sub` 로, 로그아웃은 Access Token 의 `sub` 로 행을 찾는다.」 였다 — 그때 Refresh Token 은 `sub` 를 실은 JWT 였다.
 
 **`rotatedAt` 은 `DATETIME(6)` 이고, 앱 시계(`LocalDateTime.now()`)의 값을 마이크로초로 잘라 넣는다.** MySQL 은 6자리를 넘는 소수부를 반올림하므로 앱이 먼저 자른다 — 반올림되면 저장값이 실제 회전보다 늦을 수 있다. **유예의 판정 시각은 회전 시각을 기록한 것과 같은 앱 시계의 값이고 자르지 않는다**(DB 의 `NOW()` 를 쓰지 않는다). 판정은 「판정 시각 ≤ `rotatedAt` + 10초」 다. 그래서 **유예는 회전부터 10초에서 1마이크로초 미만 짧을 수 있고 앱 시계 기준으로 길어지지 않는다.**
 
@@ -155,9 +157,17 @@ InnoDB의 인덱스 키 한계가 3072바이트이고 utf8mb4는 문자당 4바�
 
 **순서가 뒤집히면 실패한다.** utf8mb4 상태에서 먼저 넓히면 `1024 × 4 = 4096`바이트가 되어 `ERROR 1071`이다. **ascii로 바꾼 뒤 넓힌다.**
 
-`AU-03R` 당시 `refresh_token`의 문자 컬럼은 `token` 하나뿐이어서 테이블 단위와 컬럼 단위의 결과가 같았다. **그 테이블에 JWT 가 아닌 문자 컬럼을 두지 않는다** — 두게 되면 ascii가 그것에도 걸린다. `D-17` 이 더한 `previous_token` 은 같은 JWT 를 담으므로 ascii 가 맞다. **그 컬럼은 테이블 문자셋을 물려받는 구문으로 더한다** — 컬럼 단위 `CHARACTER SET` 구문을 H2 가 거부했다(위 표).
+`AU-03R` 당시 `refresh_token`의 문자 컬럼은 `token` 하나뿐이어서 테이블 단위와 컬럼 단위의 결과가 같았다. **그 테이블에 ASCII 가 아닌 값을 담는 문자 컬럼을 두지 않는다** — 두게 되면 ascii가 그것에도 걸린다. `D-17` 이 더한 `previous_token` 은 `token` 과 같은 값을 담으므로 ascii 가 맞다. **그 컬럼은 테이블 문자셋을 물려받는 구문으로 더한다** — 컬럼 단위 `CHARACTER SET` 구문을 H2 가 거부했다(위 표). 앞 판은 「JWT 가 아닌 문자 컬럼」 과 「같은 JWT」 로 적었다 — 2026-12-12 `D-57` 뒤로 `token` 이 JWT 가 아니다.
 
 > **이 프로젝트에서 테이블 문자셋을 기본값과 다르게 두는 유일한 곳이다.** 나머지는 스키마 기본값(utf8mb4)을 따른다([tech-stack.md §4.1](tech-stack.md)).
+
+> **2026-12-12 `D-57` 뒤로 `token` 은 JWT 가 아니다** — 32바이트 난수의 base64url 이다([api-contract.md §2.1](api-contract.md)). 이 절의 길이 측정은 그 전의 JWT 의 것이고, 폭과 문자셋은 바꾸지 않는다 — 그 전에 저장된 JWT 꼴의 값이 다음 재발급이나 로그인까지 이 열에 남고, base64url 도 ASCII 다. `previous_token` 의 인덱스(§2.3)도 이 폭과 문자셋 위에 선다 — 위 표의 `VARCHAR(1024)` ascii 와 같은 키 길이다(추론 — 그 인덱스는 재지 않았다).
+
+**두 토큰 열의 콜레이션은 이진(`ascii_bin`)이다**(2026-12-13 사용자 결정 — `D-57`). 재발급은 서명을 보지 않고 제시값과 같은 행을 찾으므로([requirements/member.md §6.0](requirements/member.md)), 대소문자만 다른 값이 같은 행이 되면 만료된 토큰의 변형이 만료를 건너뛸 수 있었다 — D-57 의 리뷰가 H2 에서 두 열을 대소문자를 가리지 않게 바꿔 재현했다. AU-35 전의 스키마는 V4 의 `CONVERT TO CHARACTER SET ascii` 가 콜레이션을 적지 않아 ascii 의 기본인 `ascii_general_ci`(대소문자를 가리지 않는다)다([tech-stack.md §4.1](tech-stack.md)의 블록인용, I-08). 코드는 AU-35 가 고친다.
+- **이진 콜레이션은 문자의 코드 값으로 견준다** — ascii 에서는 바이트이고, 대소문자가 다르면 다른 값이다(MySQL 8.0 매뉴얼의 콜레이션 이름 절 — 문서 읽기. 대소문자는 그 귀결이다)
+- **끝 공백은 가리지 않을 것이다** — MySQL 8.0 은 UCA 9.0.0 이상의 유니코드 콜레이션 말고는 PAD SPACE 라 적는다(문서 읽기 — `ascii_bin` 을 이름으로 든 곳은 없고 실 MySQL 에서 재지 않았다). 그래서 앱이 찾은 행과 바이트로 다시 견준다([requirements/member.md §6.0](requirements/member.md))
+- **`uk_refresh_token` 은 그대로다** — 대소문자만 다른 두 값은 서로 다른 키가 되고, 끝 공백만 다른 두 값은 PAD SPACE 라 여전히 중복이다(매뉴얼의 CHAR·VARCHAR 절 — 문서 읽기). `ascii_general_ci` 에서 서로 다르던 값은 `ascii_bin` 에서도 다르므로 바꾸는 문장이 중복으로 멈추지 않는다(추론)
+- **바꾸는 문장은 표를 다시 만들 것이다** — 인덱스에 든 열의 콜레이션이 바뀐다(`D-41` 이 MySQL 8.0 의 소스로 읽은 까닭과 같다 — 추론, 재지 않았다). H2 는 그 문장을 받고 콜레이션을 버린다 — 테스트의 DB 에서는 콜레이션이 보이지 않는다(D-57 이 H2 에서 쟀다)
 
 **재발급은 이 행 조회와 `account.deleted` 확인을 같은 트랜잭션에서 한다.** 회전은 조건부 UPDATE(affected rows 확인)로 처리한다. 그렇지 않으면 탈퇴와 재발급이 겹칠 때 삭제된 행이 되살아난다([adr/0012](adr/0012-auth-as-separate-service.md) §8). 재사용 유예는 행을 쓰지 않는다 — 그 판정이 읽는 값의 요건은 [requirements/member.md §6.3](requirements/member.md)이 적는다.
 
@@ -167,8 +177,9 @@ InnoDB의 인덱스 키 한계가 3072바이트이고 utf8mb4는 문자당 4바�
 | --- | --- |
 | `uk_account_email` | `account(email)` UNIQUE |
 | `uk_refresh_account_id` | `refresh_token(account_id)` UNIQUE |
-| `uk_refresh_token` | `refresh_token(token)` UNIQUE |
+| `uk_refresh_token` | `refresh_token(token)` UNIQUE — 열이 `ascii_bin` 이라 대소문자까지 가린다(§2.2) |
 | `fk_refresh_token_account` | `refresh_token(account_id)` → `account(id)` |
+| `idx_refresh_token_previous_token` | `refresh_token(previous_token)` — 재발급이 직전 토큰으로 행을 찾는다(§2.2). 열은 `ascii_bin` 이다 |
 | `uk_account_token_hash` | `account_token(token_hash)` UNIQUE |
 | `idx_account_token_account_purpose` | `account_token(account_id, purpose)` — 같은 계정·목적의 앞 토큰 지우기. FK 인덱스를 겸한다 |
 | `idx_account_token_expires_at` | `account_token(expires_at)` — 만료 행의 주기 삭제 |
@@ -176,7 +187,7 @@ InnoDB의 인덱스 키 한계가 3072바이트이고 utf8mb4는 문자당 4바�
 | `uk_login_attempt_email_key` | `login_attempt(email_key)` UNIQUE |
 | `idx_login_attempt_updated_at` | `login_attempt(updated_at)` — 오래된 행의 주기 삭제 |
 
-**이 표가 제약 이름의 정본이다.** §2.2가 "FK 제약을 둔다"고만 적은 것의 이름이 `fk_refresh_token_account`다. `account_token`·`login_attempt` 의 줄은 2026-11-11 `D-19` 가 더했다. **`login_attempt` 에는 FK 가 없다** — 그 부재가 의도다(§2.5).
+**이 표가 제약 이름의 정본이다.** §2.2가 "FK 제약을 둔다"고만 적은 것의 이름이 `fk_refresh_token_account`다. `account_token`·`login_attempt` 의 줄은 2026-11-11 `D-19` 가, `idx_refresh_token_previous_token` 은 2026-12-12 `D-57` 이 더했다. **`login_attempt` 에는 FK 가 없다** — 그 부재가 의도다(§2.5).
 
 ### 2.4 account_token
 
@@ -692,7 +703,9 @@ DELETE /attachments/{id}  한 트랜잭션
 
 | 대상 | 할 것 |
 | --- | --- |
-| utf8mb4 로 만든 표 | 서비스마다 한 파일에 표마다 `ALTER TABLE <표> CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;` 를 둔다. `COLLATE` 를 빼면 서버의 기본을 받는다. `refresh_token` 과 `flyway_schema_history` 는 넣지 않는다 — `refresh_token` 은 ascii 이고 utf8mb4 로 돌아가면 `uk_refresh_token` 의 키가 한계를 넘는다(§2.2) |
+| utf8mb4 로 만든 표 | 서비스마다 한 파일에 표마다 `ALTER TABLE <표> CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;` 를 둔다. `COLLATE` 를 빼면 서버의 기본을 받는다. `refresh_token` 과 `flyway_schema_history` 는 넣지 않는다 — `refresh_token` 은 ascii 이고 utf8mb4 로 돌아가면 `uk_refresh_token` 의 키가 한계를 넘는다(§2.2). 그 표의 콜레이션은 아래 `D-57` 문단이 정한다 |
 | 새 표 | 선언에 콜레이션을 적는다 — `ENGINE = InnoDB DEFAULT CHARSET = utf8mb4 COLLATE = utf8mb4_0900_ai_ci`. 컬럼에는 문자셋·콜레이션을 적지 않는다 — 표의 것을 받는다 |
 
 **H2 는 두 꼴을 받지만 콜레이션은 버린다**(`D-41`) — 테스트의 DB 에서는 콜레이션이 보이지 않는다. `CONVERT TO` 의 `CHARACTER SET` 을 `CHARSET` 으로 줄이거나 그 문장에 `ALGORITHM=` 을 붙이면 H2 가 구문 오류를 낸다.
+
+**`refresh_token` 의 두 토큰 열을 이진 콜레이션으로 바꾸고 `previous_token` 에 인덱스를 만든다**(2026-12-12 `D-57`, 콜레이션은 2026-12-13 사용자 결정 — 까닭은 §2.2). 한 파일에 두 문장을 이 순서로 둔다 — `ALTER TABLE refresh_token CONVERT TO CHARACTER SET ascii COLLATE ascii_bin;` 과 §2.3 의 `idx_refresh_token_previous_token` 을 만드는 문장. 앞 문장이 먼저면 인덱스를 다시 만들지 않는다(추론). 번호는 계획이 배정한다([plan/phase1.md §2.4](plan/phase1.md)). 열의 폭·문자셋은 바꾸지 않는다. H2 는 앞 문장을 받고 콜레이션을 버린다 — D-57 이 그 두 문장을 H2 에서 돌려 Flyway 가 그 판을 성공으로 남긴 것을 쟀다. MySQL 8.0 에서는 재지 않았다. 코드는 AU-35 가 고친다.

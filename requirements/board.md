@@ -2,8 +2,8 @@
 title: 게시판 기능 요구사항
 type: requirements
 status: frozen
-version: v14
-updated: 2026-12-09
+version: v15
+updated: 2026-12-12
 read_when: "board-service의 기능을 구현하거나 완료 기준을 확인할 때"
 related: [../api-contract.md, ../domain-model.md, ../security.md, ../adr/0003-writer-snapshot.md]
 ---
@@ -141,7 +141,7 @@ QueryDSL `BooleanExpression`으로 동적 조건을 조합한다.
 
 **작성자 스냅샷 취득(§3)은 권한 판정이 아니다.** 생성 경로에서 member를 호출하는 것은 닉네임을 얻기 위해서이며, 그 부수 효과로 활성 프로필이 확인된다. 수정·삭제·관리자 기능은 Claim만으로 판정하므로 member를 호출하지 않는다.
 
-**검증은 오프라인이다.** 탈퇴나 권한 박탈이 기존 Access Token에 즉시 반영되지 않는다. 최대 노출은 토큰 만료까지이며, 잔여 권한은 그 `role`이 가진 모든 변경 권한이다 — **ADMIN이면 타인 글·댓글 삭제를 포함한다**([../adr/0012](../adr/0012-auth-as-separate-service.md) 포기 목록 1).
+**검증은 오프라인이다.** 탈퇴나 권한 박탈이 기존 Access Token에 즉시 반영되지 않는다. 최대 노출은 토큰 만료까지이며, 잔여 권한은 그 `role`이 가진 모든 변경 권한이다 — **ADMIN이면 타인 글·댓글 삭제를 포함한다**([../adr/0012](../adr/0012-auth-as-separate-service.md) 포기 목록 1). AU-35 전의 코드에서는 Refresh Token 도 Access Token 으로 통해 그 노출이 Refresh Token 의 만료(14일)까지다(2026-12-12 `D-57` — [../security.md §5.3](../security.md)의 블록인용).
 
 ## 8. P-11 상세 — 카테고리
 

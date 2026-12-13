@@ -2,8 +2,8 @@
 title: 보안 설계
 type: explanation
 status: living
-version: v32
-updated: 2026-12-06
+version: v33
+updated: 2026-12-12
 read_when: "인증·인가를 구현하거나, JWT 키를 다루거나, 권한 검증 위치를 정할 때"
 related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
 ---
@@ -16,7 +16,7 @@ related: [api-contract.md, adr/0004-rs256-over-hs256.md, tech-stack.md]
 | 비밀번호 저장 | BCrypt (`strength = 10`). **auth-service만 취급** |
 | 인증 방식 | JWT Bearer Token, Stateless (`SessionCreationPolicy.STATELESS`) |
 | Access Token | 만료 30분. `Authorization: Bearer {token}` |
-| Refresh Token | 만료 14일. **`sp_auth` 저장**, 재발급 시 회전(Rotation). 직전 토큰에 회전 뒤 10초의 재사용 유예(§4.2) |
+| Refresh Token | 만료 14일. **JWT 가 아닌 난수다 — Access Token 자리에서 쓰이지 않는다**([api-contract.md §2.1](api-contract.md), 2026-12-12 `D-57`. AU-35 전의 코드의 결함은 §5.3 의 블록인용). **`sp_auth` 저장**, 재발급 시 회전(Rotation). 직전 토큰에 회전 뒤 10초의 재사용 유예(§4.2) |
 | CSRF | Stateless REST API이므로 비활성화 |
 | CORS | 허용 오리진은 **환경이 정한다**(§1.1). 메서드·헤더·credentials는 §1.1이 고정한다. `*` 금지 |
 | SQL Injection | JPA·QueryDSL 파라미터 바인딩. 네이티브 쿼리 문자열 결합 금지 |
@@ -112,7 +112,7 @@ HS256을 쓰지 않는 이유는 [adr/0004](adr/0004-rs256-over-hs256.md)에 있
 | jar | 커밋하지 않는 비밀 — 로컬 설정과 개인키 — 을 넣지 않는다. 빌드 설정이 이름으로 뺀다([tech-stack.md §3.3](tech-stack.md), 2026-12-04 `D-39` — 코드는 AU-30·M-22·B-31 이 고친다) |
 | 환경 분리 | 개발용 키와 운영용 키를 분리한다. 운영 개인키는 시크릿 저장소에서만 주입하며, **파일로 마운트하고 그 경로를 준다** |
 | 키 회전 | JWT header에 `kid`를 포함한다. **값은 발급 측이 정한다** — 공개키 thumbprint(RFC 7638)를 쓴다. 1차의 검증 측(member·board)은 공개키 하나를 설정으로 받으므로 `kid`를 보지 않는다. JWKS와 복수 키가 들어오는 2차에 계약값으로 올린다 |
-| 키 재생성 | 키를 다시 만들면 기존 토큰이 모두 무효화되어 전 사용자 재로그인이 필요하다 |
+| 키 재생성 | 키를 다시 만들면 기존 Access Token 이 모두 무효가 된다 — AU-35 전에 발급된 JWT 꼴의 Refresh Token 을 Bearer 로 쓰는 것도 끝난다(§5.3 의 블록인용). **Refresh Token 의 세션은 끝나지 않는다** — Refresh Token 은 서명이 없어 키와 무관하고 재발급은 저장값과 대조하므로 그 세션은 재발급으로 이어진다. 세션의 끝은 저장된 행이 정한다([requirements/member.md §6.0](requirements/member.md)). 2026-12-12 `D-57` 이 정한 Refresh Token 의 꼴([api-contract.md §2.1](api-contract.md))에서 나오는 규칙이고 코드는 AU-35 가 고친다 — 그 전의 코드에서는 Refresh Token 도 무효가 되어 전 사용자가 다시 로그인해야 한다. 앞 판은 「키를 다시 만들면 기존 토큰이 모두 무효화되어 전 사용자 재로그인이 필요하다」 였다 |
 
 공개키가 유출돼도 토큰을 위조할 수 없으므로 저장소에 두어도 된다. **개인키는 어떤 경우에도 커밋하지 않는다.**
 
@@ -141,8 +141,9 @@ HS256을 쓰지 않는 이유는 [adr/0004](adr/0004-rs256-over-hs256.md)에 있
     -> 이메일 잠금 확인                        <- §11. 잠겼으면 비밀번호와 무관하게 401 AU005
     -> account.deleted = false 확인          <- 탈퇴 계정 거부. 이 거부는 잠금 카운터에 센다
     -> email_verified_at 확인                <- 미인증이면 403 AU006 (비밀번호가 맞은 뒤에만)
-    -> 개인키(RS256)로 Access/Refresh 서명
+    -> 개인키(RS256)로 Access Token 서명
        Claim: { sub, role, iss, iat, exp }   <- api-contract.md §6.  nickname 없음
+       Refresh Token 은 서명하지 않는다      <- 32바이트 난수. api-contract.md §2.1
     -> account 를 잠금 읽기로 다시 읽어 견줌  <- 비교 뒤에 비밀번호 해시가 바뀌었거나 탈퇴했으면 401 AU003. 세지 않는다
        + RefreshToken sp_auth upsert          <- 직전 토큰·회전 시각을 비운다   [한 로컬 트랜잭션]
     <- TokenResponse
@@ -165,10 +166,11 @@ HS256을 쓰지 않는 이유는 [adr/0004](adr/0004-rs256-over-hs256.md)에 있
 
 [재발급]  auth-service
   POST /api/v1/auth/reissue (refreshToken)
-    -> 서명·만료 검증 + sp_auth 저장값 일치 확인
+    -> sp_auth 에서 제시값의 행을 찾는다     <- 지금 토큰이나 직전 토큰. requirements/member.md §6.0
+       지금 토큰이면 expires_at 으로 만료 확인
     -> account.deleted = false 확인          <- 같은 트랜잭션에서
     -> 새 Access/Refresh 발급, 조건부 UPDATE로 회전(Rotation)
-       같은 UPDATE가 직전 토큰·회전 시각을 기록
+       같은 UPDATE가 만료·직전 토큰·회전 시각을 기록
     -> 저장값과 다르지만 직전 토큰이고 유예 안이면     <- §4.2
        회전하지 않고 새 AT + 지금 저장된 Refresh
 
@@ -203,6 +205,8 @@ HS256을 쓰지 않는 이유는 [adr/0004](adr/0004-rs256-over-hs256.md)에 있
 ```
 
 **재발급이 `account.deleted`를 검사하지 않으면 탈퇴 경계가 무너진다.** 조회와 확인을 같은 트랜잭션에 두고 회전을 조건부 UPDATE로 하지 않으면, 탈퇴와 재발급이 겹칠 때 삭제한 RefreshToken이 되살아나 탈퇴 계정이 14일간 갱신할 수 있다([requirements/member.md §6](requirements/member.md)).
+
+**2026-12-12 `D-57` 이 위 흐름의 로그인·재발급 줄을 바꿨다** — Refresh Token 을 서명하지 않고([api-contract.md §2.1](api-contract.md)), 재발급은 서명·만료를 검증하는 대신 제시값으로 행을 찾아 판정한다([requirements/member.md §6.0](requirements/member.md)). 그 판정이 읽는 만료를 회전의 UPDATE 가 함께 쓰므로 그 줄에 적었다 — 앞 판에서도 회전은 만료를 함께 썼다. 코드는 AU-35 가 고친다. 앞 판은 「개인키(RS256)로 Access/Refresh 서명」, 「서명·만료 검증 + sp_auth 저장값 일치 확인」, 「같은 UPDATE가 직전 토큰·회전 시각을 기록」 이었다.
 
 ### 4.1 "어느 쪽이 틀렸는지 노출하지 않는다"는 시간도 포함한다
 
@@ -367,6 +371,10 @@ ADMIN에게 **수정 권한을 주지 않는다.** 타인 글의 내용 변조�
 
 **"자기 글만"이 아니다.** ADMIN 계정의 탈퇴·권한 회수는 30분의 노출을 동반한다.
 
+> **2026-12-12 `D-57` 이 이 절의 노출 상한을 깨는 결함을 적었다 — 1차 AU-04 부터 있는 결함이다.** AU-35 전의 코드는 Refresh Token 을 Access Token 과 같은 서명·같은 claim 의 JWT 로 발급하고(다른 것은 수명 14일이다) 세 서비스의 Bearer 검증이 둘을 가르지 않아, Refresh Token 을 `Authorization: Bearer` 에 실으면 Access Token 으로 통한다 — 그 만료까지, 로그아웃·비밀번호 변경·재설정 확인·탈퇴 뒤에도, 회전으로 밀려나 재발급에서는 거부된 뒤에도. 밀려난 Refresh Token 하나로 지금 세션을 로그아웃시킬 수도 있다 — 로그아웃은 Bearer 의 `sub` 로 찾은 행을 본문이 직전 토큰과 같으면 지운다([requirements/member.md §6.4](requirements/member.md)). 그래서 AU-35 전에는 이 절의 30분과 「최대 31분 뒤부터 참이다」 가 Access Token 에만 참이고, 이 상한을 옮겨 적은 정본의 문장도 같다. §4.2 의 「지금 세션은 그대로다」 도 로그아웃의 길에서는 성립하지 않는다. 고치는 것은 [plan/phase2-auth-member.md](plan/phase2-auth-member.md)의 AU-35 다 — Refresh Token 을 JWT 가 아닌 난수로 바꾸면([api-contract.md §2.1](api-contract.md)) 세 서비스가 그것을 [api-contract.md §8.5](api-contract.md) 표의 JWT 가 아닌 값의 행으로 거부하고 이 절은 다시 참이다. 잰 것은 [plan/phase1.md](plan/phase1.md)의 D-57 이 갖는다.
+>
+> **AU-35 전에 발급된 JWT 꼴의 Refresh Token 은 그 `exp` 까지 Bearer 로 통한다** — AU-35 가 바꾸는 것은 그 뒤의 발급이다. 배포된 환경에 AU-35 를 들이면 그 꼬리는 서명 키를 다시 만들어 닫는다(§3 의 키 재생성). 그러면 Access Token 과 옛 JWT 꼴 Refresh Token 의 Bearer 사용이 끝나고, Refresh Token 의 세션은 재발급으로 이어진다 — 재발급은 서명을 보지 않고 저장값과 대조해 옛 JWT 꼴의 저장값도 새 꼴로 회전한다([requirements/member.md §6.0](requirements/member.md)). 2026-12-12 에는 배포된 환경이 없어 키를 돌리지 않는다.
+
 **비밀번호 변경도 같은 창을 갖는다.** RefreshToken을 삭제하므로 **새 세션은 만들 수 없지만**, 이미 발급된 Access Token은 만료까지 계속 통과한다.
 
 | 비밀번호 변경 직후 | |
@@ -405,7 +413,7 @@ ADMIN에게 **수정 권한을 주지 않는다.** 타인 글의 내용 변조�
 - 비밀번호는 어떤 응답에도 넣지 않는다. 내부 API 응답도 마찬가지다. member·board는 애초에 갖고 있지 않다
 - **계정 탈퇴·비밀번호 변경 시 Refresh Token을 삭제한다.** 둘 다 auth 안에서 한 로컬 트랜잭션으로 처리한다
 - **계정 탈퇴는 비밀번호를 재확인한다.** 그래서 탈퇴 순서가 계정 먼저다 — member는 비밀번호를 갖지 않으므로 프로필을 먼저 지우면 재확인이 불가능해진다([architecture.md §4.4](architecture.md))
-- **로그인·재발급은 `account.deleted`를 검사한다.** 검사하지 않으면 §5.3의 30분 경계가 성립하지 않는다
+- **로그인·재발급은 `account.deleted`를 검사한다.** 검사하지 않으면 §5.3의 30분 경계가 성립하지 않는다 — AU-35 전의 코드에서는 검사해도 성립하지 않는다(Refresh Token 이 Bearer 로 통한다 — §5.3 의 2026-12-12 `D-57` 블록인용)
 - **로그인 실패 잠금은 이메일 단위 5회 연속 실패 → 15분이다**(§11, 2026-11-11 `D-19` 의 설계). 이 줄의 v21 까지는 「2차 범위다. 1차에서는 구현하지 않는다」 였고 1차에 대해 참이었다
 - 실패를 조용히 통과시키지 않는다. 키가 없거나 검증기가 구성되지 않으면 **기동이 실패해야** 한다
 

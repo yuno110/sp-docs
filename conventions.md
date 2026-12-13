@@ -2,7 +2,7 @@
 title: 코드 컨벤션
 type: spec
 status: rule
-version: v40
+version: v41
 updated: 2026-12-12
 read_when: "코드를 작성하거나 리뷰할 때. 패키지를 새로 만들 때"
 related: [tech-stack.md, adr/0007-shared-code-policy.md, process/dev-workflow.md]
@@ -417,7 +417,7 @@ python "$DOCS/tools/check_copies.py"
 
 **생성 규칙이 있는 값은 그 규칙으로 만든다.** 토큰이면 실제 발급 경로로, 해시면 실제 인코더로. 리터럴을 길게 늘여 적는 것보다 낫다 — 규칙이 바뀌면 함께 바뀐다.
 
-**예외 — 서로 다른 값이 필요할 때는 발급 경로를 쓸 수 없다.** JWT Claim에 `jti`가 없고 `iat`가 초 단위이므로([api-contract.md §6](api-contract.md)), **같은 계정의 두 발급이 같은 초에 일어나면 토큰 문자열이 완전히 같다.**
+**예외 — 서로 다른 값이 필요할 때는 발급 경로를 쓸 수 없다.** JWT Claim에 `jti`가 없고 `iat`가 초 단위이므로([api-contract.md §6](api-contract.md)), **같은 계정의 두 발급이 같은 초에 일어나면 토큰 문자열이 완전히 같다.** 이 예외는 JWT 인 Access Token 의 것이다 — Refresh Token 은 2026-12-12 `D-57` 뒤로 JWT 가 아닌 난수라([api-contract.md §2.1](api-contract.md)) 발급 경로로 서로 다른 값을 만든다. 코드는 AU-35 가 고치고, 그 전의 코드에서는 Refresh Token 에도 이 예외가 그대로다. 앞 판은 두 토큰을 가르지 않았다.
 
 | 픽스처 용도 | 만드는 법 |
 | --- | --- |

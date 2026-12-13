@@ -2,8 +2,8 @@
 title: 프로젝트 개요
 type: explanation
 status: living
-version: v8
-updated: 2026-11-11
+version: v9
+updated: 2026-12-12
 read_when: "프로젝트의 목표·범위·용어를 확인할 때. 처음 합류했을 때 가장 먼저"
 related: [architecture.md, plan/phase1.md, plan/phase2.md]
 ---
@@ -102,6 +102,6 @@ Kafka 도입(닉네임 즉시 반영), Docker 컨테이너화, API Gateway, 좋�
 | --- | --- |
 | 원자적 가입 | "계정만 있는 상태"가 정상 상태가 된다 |
 | 원자적 탈퇴 | 2단계. 중간 실패를 순서와 멱등으로 다룬다 |
-| 탈퇴 후 토큰 즉시 차단 | 최대 30분 노출. ADMIN이면 타인 글 삭제 포함 |
+| 탈퇴 후 토큰 즉시 차단 | 최대 30분 노출. ADMIN이면 타인 글 삭제 포함. AU-35 전의 코드에서는 14일이다 — Refresh Token 이 Access Token 자리에서 통한다(2026-12-12 `D-57`, [security.md §5.3](security.md)의 블록인용) |
 | 미완료 가입 계정 정리 | 이메일이 선점된 채 남는다. 2026-11-11 `D-19` 의 설계는 계정을 정리하지 않되 이메일의 주인이 비밀번호 재설정으로 되찾게 한다([requirements/member.md §4](requirements/member.md)) |
 | 쓰기 경로의 member 독립성 | member 장애 시 새 글·댓글 작성이 중단된다 |
