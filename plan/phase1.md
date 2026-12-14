@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v110
-updated: 2026-12-12
+version: v111
+updated: 2026-12-14
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -6077,6 +6077,79 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 - **재발급이 대소문자만 다른 값으로 만료를 건너뛸 수 있었다**(major) — 재발급의 판정이 DB 의 값 대조 하나인데 `refresh_token` 의 두 열이 `ascii_general_ci` 다([../tech-stack.md §4.1](../tech-stack.md)의 블록인용, I-08). 행은 DB 가 찾고 지금 토큰인가는 Java 의 비교로 가르는 구현이면, 만료된 Refresh Token 의 글자 하나만 대소문자를 바꿔 내도 만료를 건너뛰고 회전의 조건부 UPDATE 도 1행이 되어 새 세션이 나온다. 리뷰가 H2 에서 두 열을 `VARCHAR_IGNORECASE` 로 바꿔 재현했다 — 기본 열에서는 보이지 않는다. 서명을 걷어낸 이 항목이 새로 만든 의존이고, 위 D-41 은 그 표의 콜레이션을 다루지 않았다. [../requirements/member.md §6.0](../requirements/member.md)에 「같은」 이 바이트가 같다는 뜻이라고 적고 두 방어를 적었다. [../domain-model.md](../domain-model.md)의 §2.2(표와 콜레이션 문단)·§2.3·§7, [../tech-stack.md §4.1](../tech-stack.md), 위 「정한 것」·참조·「다루지 않는다」, 이 문서 §2.4 와 [phase2-auth-member.md §2](phase2-auth-member.md)의 마이그레이션 이름(두 문장을 한 파일에 두고 이름을 `V10__refresh_token_exact_lookup.sql` 로 넓혔다), AU-35 의 산출물·완료 기준·검증표(대소문자의 두 줄, 끝 공백 줄, 문장 줄)·변이 표를 맞췄다. D-57 이 리뷰의 시험판에 두 방어를 넣고 그 줄들을 프로브로 다시 쟀다 — 모두 녹색이고 H2 가 그 `V10` 을 성공으로 남겼다. 재확인을 빼면 대소문자의 두 줄이, 콜레이션 문장을 빼면 문장 줄이, 제시값을 다듬으면 끝 공백 줄이 빨갰다. sp-auth `60be84d` 에서는 대소문자·끝 공백 줄이 녹색(서명 검증이 그 값을 거부한다)이고 문장 줄과 Flyway 의 `V10` 줄이 빨갰다. `ascii_bin` 의 PAD SPACE 와 `uk_refresh_token` 의 동작은 MySQL 8.0 매뉴얼을 읽은 것이고 실 MySQL 에서 재지 않았다
 - minor — AU-35 의 변이 표에서 순서에 기대던 두 행을 「행을 찾기 전에」 로 정하고, 순서를 바꾼 꼴은 리뷰가 잰 대로 적었다 — 행을 찾은 뒤에 `exp` 를 보면 모르는 JWT 줄이 녹색이고, 만료를 본 뒤에 거부하면 행이 만료된 전환 줄이 녹색이다. 행이 만료된 전환 줄의 `exp` 를 「판정 시각(앱 시계)보다 뒤」 로 적었다
 - 판은 더 올리지 않았다 — 같은 항목 안이다. [../tech-stack.md](../tech-stack.md)는 이 라운드에 처음 고쳐 하나 올렸다
+
+### D-59 ASCII 밖 글자가 든 Refresh Token 은 어느 행에도 없는 값이다 — 재발급·로그아웃이 DB 에 묻지 않고, AU-36 을 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). AU-35 뒤 2026-12-14 의 측정이 잰 결함이다. 코드는 AU-36(sp-auth)이 고친다. **번호 `D-58` 은 건너뛴다** — 오케스트레이터가 2026-12-12 에 `iss` 의 후보([phase2-auth-member.md §5.3](phase2-auth-member.md)의 줄)에 잡아 두었다 |
+| 참조 | [../requirements/member.md §6.0](../requirements/member.md)·§6.4, [../api-contract.md §2.1](../api-contract.md), [../domain-model.md §2.2](../domain-model.md), [../conventions.md §6.1](../conventions.md), [../security.md §10](../security.md), [../tech-stack.md §4.3](../tech-stack.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-17·D-57 |
+
+**오케스트레이터가 2026-12-14 에 정했다 — 사용자가 맡겼다.** ASCII 밖 글자가 든 제시값은 어느 행에도 없는 값으로 다룬다 — 재발급은 `A002`, 로그아웃은 아무것도 하지 않는 204 이고, 그 값을 DB 에 보내지 않는다. 코드는 AU-36 이 고친다.
+
+**무엇이 문제였나.** `refresh_token` 의 두 토큰 열은 ascii 이고([../domain-model.md §2.2](../domain-model.md)) 앱의 연결은 utf8mb4 다(URL 의 `characterEncoding=UTF-8` — [../tech-stack.md §4.3](../tech-stack.md)). 제시값에 ASCII 밖 글자(코드 포인트 U+0080 이상)가 있으면 MySQL 이 그 비교를 거부한다 — `ERROR 1267 (HY000): Illegal mix of collations (ascii_bin,IMPLICIT) and (utf8mb4_0900_ai_ci,COERCIBLE) for operation '='`. 콜레이션과 무관하다 — `V10` 전의 `ascii_general_ci` 에서도 같았다. 그 값을 열의 ascii 로 바꿀 수 없어서로 본다(추론 — ASCII 만의 값은 같은 문장에서 거부되지 않았다). 재발급의 조회(AU-35)와 로그아웃의 대조(위 D-17)가 그 비교다. 그래서 그런 값의 재발급은 401 `A002` 가 아니라 500 `C005` 이고 요청마다 ERROR 와 200줄이 넘는 스택을 남긴다 — 클라이언트의 값이 마지막 그물의 ERROR 를 만든다([../conventions.md §6.1](../conventions.md)의 「로그 수준을 가른다」). 재발급은 무인증이고 요청 수 제한 밖이라([../security.md §10](../security.md)) 누구나 그 줄을 요청 수만큼 남긴다. 로그아웃은 [../requirements/member.md §6.4](../requirements/member.md)의 「아무것도 하지 않고 204」 대신 500 일 것이다(추론 — 아래). H2 는 그 비교를 받아 테스트에서는 보이지 않는다(아래).
+
+**언제부터** — 로그아웃은 위 D-17 의 코드(sp-auth `20760ef`)부터다 — 그 전의 로그아웃은 대조 없이 계정 id 로 지웠다(`20760ef^` 의 `AuthService.java:203`~`:205`). 재발급은 AU-35(sp-auth `d36d98d`)가 넓혔다 — 그 전에는 제시값을 먼저 JWT 로 풀어(sp-auth `60be84d` 의 `AuthService.java:244` → `JwtTokenProvider.verifiedAccountId`) 풀리지 않는 값을 SQL 전에 `A002`·`A003` 으로 거부했고(`exp` 가 지난 값이 `A003` 이다 — 같은 커밋의 `JwtTokenProvider.failureCode`), 행은 `sub` 로 찾았으며 제시값을 싣는 문장은 회전의 조건부 UPDATE 하나였다. 그 디코더는 Bearer 를 검증하는 것과 같아(같은 커밋의 `JwtConfig` 의 `jwtDecoder`) Access Token 도 풀었고, 서명 조각의 ASCII 밖 글자를 건너뛴다(아래 「디코더」) — 유효한 토큰에 그런 글자를 덧붙인 값은 그 계정이 탈퇴하지 않았고 행이 있으면 그 UPDATE 의 비교에 닿아 같은 오류를 냈을 것이다(추론 — 재지 않았다). 그래서 AU-35 전에 그 500 을 낼 수 있던 쪽은 유효한 토큰(Access Token 이나 Refresh Token — 그 재발급은 둘을 가르지 않았다)을 갖고 그 계정에 행이 있는 쪽뿐이었을 것이고(추론), AU-35 뒤로는 누구나 낸다.
+
+**정한 것** — 규칙은 [../requirements/member.md §6.0](../requirements/member.md)·§6.4, 응답은 [../api-contract.md §2.1](../api-contract.md), 열의 성질은 [../domain-model.md §2.2](../domain-model.md)가 갖는다
+- **ASCII 밖 글자가 든 제시값은 어느 행에도 없는 값이다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — 두 열이 ascii 라 저장값에는 그런 글자가 있을 수 없다. 그래서 제시값에 하나라도 있으면 행을 찾거나 지우기 전에 그렇게 판정한다 — 재발급은 `A002`, 로그아웃은 아무것도 하지 않는 204 다. DB 가 비교를 해냈다면 냈을 답과 같다 — 계약을 바꾸지 않고 지킨다. 빈 값의 판정(재발급의 `A001`, 로그아웃의 400 `C001`)이 그 앞이다
+- **값의 꼴을 보는 검사가 아니다**(이 개정이 정했다 — 위 D-57 의 「값의 꼴은 보지 않는다」 와 맞춘다) — 서명·`exp`·base64url 의 글자를 보지 않는다. 보는 것은 그 값이 ascii 열에 담길 수 있는가 하나이고, 담길 수 있는 값(ASCII 만의 값)은 글자가 무엇이든 지금처럼 DB 의 비교를 받는다
+- **SQL 쪽에서 풀지 않는다**(오케스트레이터가 정했다 — 사용자가 맡겼다)
+  - 제시값을 문장 안에서 ascii 로 바꾸기(`CONVERT(… USING ascii)`) — 바꿀 수 없는 글자를 치환하는 손실 변환에 판정을 기댄다. 문장만 보고는 무엇을 견주는지 알 수 없고, 값마다 문장이 나간다
+  - 제시값을 이진 문자열로 넘기기 — 비교의 기준이 열의 콜레이션에서 문장으로 옮겨 가 위 D-57 이 열에 둔 기준(`ascii_bin`)과 둘이 된다. JPQL 밖의 문장이 든다
+  - 두 열을 utf8mb4 로 되돌리기 — 위 D-57 이 폭과 문자셋을 그대로 둔 결정을 되돌린다. 폭이 그대로면 `uk_refresh_token` 의 키가 한계를 넘는다([../domain-model.md §2.2](../domain-model.md)의 측정)
+  - DB 의 오류를 잡아 `A002`·204 로 바꾸기 — 문장은 그대로 나가 MySQL 이 요청마다 거부하고 Hibernate 의 WARN·ERROR 가 남는다. 잡는 범위가 넓으면 다른 DB 장애를 `A002` 로 숨긴다([../AGENTS.md](../AGENTS.md) 불변식 9)
+- **코드 항목은 AU-36 하나다**([결함 수정], 오케스트레이터가 정했다 — 사용자가 맡겼다) — 자리는 `AuthService` 의 두 메서드나 둘이 함께 부르는 한 지점이고 구현이 고른다. member·board 에는 항목이 없다 — 같은 결함의 다른 자리가 없다(아래 「훑은 것」)
+- **측정 항목을 세우지 않는다**(이 개정이 정했다) — 고친 판정은 제시값의 글자만 보고 DB 에 닿지 않는다. AU-31 과 같은 까닭으로 테스트가 고정한다([phase2-auth-member.md §5.1](phase2-auth-member.md)의 「AU-31 도 없다」·「AU-36 도 없다」) — AU-36 의 줄이 그 요청이 SQL 을 내지 않는 것을 본다. 고치기 전의 500 은 아래에서 쟀다
+- **화면 항목을 세우지 않는다**(이 개정이 정했다) — 바뀌는 응답은 재발급의 401 `A002` 와 로그아웃의 204(고치기 전에는 500 일 것이다 — 위)이고, 화면이 재발급의 거부와 로그아웃의 성공으로 다루는 응답이다(sp-frontend `91740b2` 의 `src/lib/api/client.ts` 의 `isReissueRejection` 과 `src/components/Layout.tsx` 의 `doLogout`, 코드 읽기)
+
+**읽은 것과 잰 것**(2026-12-14 — 실 MySQL 의 측정은 sp-auth `d36d98d` 를 `local` 로 띄운 서비스와 그 DB(MySQL 8.0.46, Connector/J 9.7.0 — Spring Boot 3.5.16 이 관리하는 판)다. 그 기동이 로컬 DB 에 `V9`·`V10` 을 적용했다 — 기동 전의 `flyway_schema_history` 는 `V8` 까지였고, 기동 기록과 기동 뒤의 이력에 그 둘이 있다. 이 절이 적은 `V10` 의 전과 뒤는 그 기동의 앞과 뒤다. 계정과 행을 만들지 않았고 결과에 제시값을 적지 않았다)
+- **SQL**(잰 것 — mysql 클라이언트의 utf8mb4 연결, 표에 행이 없다) — `token = … OR previous_token = …` 꼴에는 U+00E9·U+D55C·U+1F600 가 든 값을 각각, 로그아웃의 조건(`account_id = … AND (token = … OR previous_token = …)`)을 SELECT 로 옮긴 꼴에는 U+D55C 가 든 값을 주었고 모두 ERROR 1267 이었다 — `V10` 전(`ascii_general_ci`)과 뒤(`ascii_bin`) 모두. ASCII 만의 43자는 두 꼴에서 0행이었다. 행이 없어도 나므로 견줄 행과 무관하다
+- **재발급**(잰 것, `V10` 뒤) — ASCII 만의 모르는 43자는 401 `A002` 였다. U+00E9·U+D55C·U+1F600 가 든 값과 U+D55C 를 JSON 의 `\u` 이스케이프로 보낸 값은 500 `C005` 였고, 그 뒤의 ASCII 값은 다시 401 `A002` 였다. 500 마다 `SqlExceptionHelper` 의 WARN `SQL Error: 1267, SQLState: HY000` 과 ERROR(위 메시지), `GlobalExceptionHandler` 의 ERROR `unhandled exception` 과 200줄이 넘는 스택이 남았다 — 사슬은 `JpaSystemException` ← `GenericJDBCException` ← `SQLException` 이고 앱의 자리는 `AuthService.reissue` 의 `findByTokenOrPreviousToken`(`AuthService.java:257`)이다
+- **로그아웃** — 재지 않았다(계정이 든다). 같은 조건의 SELECT 가 1267 이므로(위 SQL 줄) `deleteSession` 의 DELETE 도 같을 것으로 본다(추론)
+- **H2**(잰 것 — sp-auth `d36d98d` 를 클론한 사본에 둔 프로브 테스트, test 프로파일) — 위와 같은 글자와 U+0080 이 든 값의 재발급은 401 `A002`, 유효한 Access Token 과 함께 보낸 로그아웃은 204 이고 행이 그대로였다. 둘 다 그 문장(재발급은 `refresh_token` 의 SELECT, 로그아웃은 DELETE)이 나갔고, 남은 INFO 이상의 줄은 재발급의 `A002` WARN 뿐이었다 — 모르는 ASCII 값의 재발급과 같다. U+007F 가 든 값, ASCII 의 모든 글자(U+0000~U+007F)를 JSON 의 `\u` 이스케이프로 붙인 값과, 지금 Refresh Token 의 첫 글자를 그 전각 글자(U+FF01~U+FF5E)로 바꾼 값도 같았다. 그 사본의 JDK 21 `java.text.Normalizer` 의 NFKC·NFKD 는 base64url 의 글자마다 그 전각 글자를 그 ASCII 로 되돌렸고, NFC·NFD 는 그대로 두었다. 코드 포인트마다 정규화해 보면 NFC·NFD 가 base64url 의 글자로 바꾸는 ASCII 밖 글자는 U+212A(`K` 가 된다)뿐이었다. U+3000 하나인 값은 SQL 없이 `A001`, U+00A0 하나인 값은 SELECT 뒤 `A002` 였다 — 빈 값의 판정(`StringUtils.hasText`)은 앞의 것만 공백으로 본다. 그 사본에 시험판(두 메서드가 리포지터리 앞에서 U+0080 이상을 보는 판)을 두면 ASCII 밖 값의 두 요청이 SQL 을 내지 않았고 응답·행·로그는 같았다 — 그 시험판의 변이는 AU-36 의 변이 표가 적는다
+- **디코더**(잰 것 — nimbus-jose-jwt 9.37.4. 위 sp-auth 의 런타임 클래스패스의 판이고 `60be84d` 와 빌드 파일이 같다) — 그 판으로 서명한 JWT 의 끝(서명 조각)이나 서명 조각 가운데에 U+00E9·U+D55C·U+1F600 를 넣은 값이 서명 검증을 지났고, payload 조각에 넣은 값은 지나지 못했다. 소스(10.4 의 `Base64Codec.decode`)는 「Any illegal characters are ignored.」 라고 적는다
+- **코드**(읽은 것, sp-auth `d36d98d`) — 두 열과 제시값을 견주는 문장은 재발급의 조회(`AuthService.java:257`)와 로그아웃의 `deleteSession`(`:348`)이다. 회전의 조건부 UPDATE(`:291`)에는 찾은 행의 값과 바이트로 같은 제시값만 닿는다(`:263`~`:266`) — 그 값은 ASCII 다. 그 밖의 자리는 계정 id 로 찾거나 지운다
+- **훑은 것**(읽은 것) — sp-auth `d36d98d`·sp-member `0ce99d9`·sp-board `4d87502` 의 마이그레이션에서 utf8mb4 가 아닌 문자셋은 `refresh_token` 의 ascii 뿐이다(auth `V4`·`V10`). 나머지 표는 utf8mb4 로 만들었고 서비스마다 위 D-41 의 마이그레이션(auth `V9`·member `V3`·board `V8`)이 `utf8mb4_0900_ai_ci` 를 적었으며, 컬럼 단위 문자셋은 없다. 그래서 같은 결함의 다른 자리는 없을 것이다 — utf8mb4 의 열과 utf8mb4 의 인자는 문자셋이 같아 바꿀 것이 없다(추론)
+
+**고치지 않는 자리**
+- 재발급·로그아웃이 값의 꼴을 보지 않고 저장값과의 대조로 판정한다고 적은 정본의 문장(예: [../requirements/member.md §6.0](../requirements/member.md)의 「값의 꼴을 보지 않는다」, 같은 문서 §6.4 의 「문자열 대조가 판정이다」, [../api-contract.md §2.1](../api-contract.md)의 「재발급은 꼴을 보지 않고 값으로 대조한다」) — 그대로 참이다. 이 판정은 꼴을 보지 않고, 그 값은 대조해도 맞는 행이 없다 — 까닭은 [../requirements/member.md §6.0](../requirements/member.md)의 새 줄이 적는다
+- [../security.md §4](../security.md)의 흐름 — 요약이라 빈 값의 판정처럼 이 판정도 그리지 않는다. 같은 문서 §10 — 재발급을 제한하지 않는 규칙은 그대로다
+- 위 D-17·D-57 절과 AU-07·AU-35 의 정의 — 그날의 기록이다. 그 항목들이 적은 응답은 그대로이고, 바뀌는 것은 그 응답을 내지 못하던 값이다
+
+**다루지 않는다** — 재발급의 요청 수 제한(어느 행에도 없는 ASCII 값도 요청마다 WARN 한 줄을 남긴다 — [../security.md §10](../security.md)의 규칙 그대로다), 처리하지 않은 예외가 스택을 남기는 규칙([../conventions.md §6.1](../conventions.md)), 실서버·실 MySQL 의 재측정(위 「정한 것」).
+
+**고친 것**
+- [../requirements/member.md](../requirements/member.md) — §6.0·§6.4 의 줄
+- [../api-contract.md](../api-contract.md) — §2.1 의 로그아웃 문단 아래의 문단
+- [../domain-model.md](../domain-model.md) — §2.2 의 콜레이션 문단 아래의 문단
+- 이 문서 — 이 절
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-36, §1.1 의 표와 그림, §1.2 의 표와 순서 문단, §5.1 의 「결함 수정 항목이 실서버로 넘긴 것」 문단
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md) — `D-59` 줄(`review`)과 머리의 범위·생긴 까닭. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] 규칙은 [../requirements/member.md §6.0](../requirements/member.md)·§6.4 에, 응답은 [../api-contract.md §2.1](../api-contract.md)에, 열의 성질은 [../domain-model.md §2.2](../domain-model.md)에 있고 그 밖의 정본·계획은 그 절을 가리킨다
+- [ ] 그 규칙이 값의 꼴을 보는 검사로 읽히지 않는다 — ASCII 만의 값은 지금처럼 DB 의 비교를 받는다
+- [ ] AU-36 의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 두 계획의 §1 이 AU-36 을 담는다. AU-36 의 겹치는 칸은 `git log --follow` 와 맞는다
+- [ ] 잰 것·읽은 것·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| harness 의 `tools/check_harness.py --layout docs` 를 sp-docs 에서 | 개정 전의 HEAD 와 같다 — copies 의 `DIFFERS` 는 위 D-57 의 검증표가 적은 까닭 그대로다 |
+| 「읽은 것과 잰 것」 의 H2·디코더 측정을 sp-auth `d36d98d` 를 클론한 사본에서 다시 한다 | 같다 |
+| 실 MySQL 의 측정을 그날의 출력과 대조한다 | 같다 |
+| 이 항목과 AU-36 이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 세 코드 저장소의 마이그레이션을 `CHARACTER SET`·`CHARSET`·`COLLATE`·`ascii`·`latin1` 로 훑는다 | utf8mb4 가 아닌 문자셋은 `refresh_token` 의 ascii 뿐이다 |
+| [phase2-auth-member.md](phase2-auth-member.md) §1.2 의 AU-36 줄의 겹치는 칸을 sp-auth 의 `git log --follow` 와 대조한다 | AU-36 이 고칠 파일을 고친 2차 항목이 그 칸에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`docs/checklist.md`·`domain-model.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-frontend-integration.md`·`requirements/member.md` 다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-14 다. CR 이 없다 |
 
 ---
 ## 7. 다음 단계

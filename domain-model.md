@@ -2,8 +2,8 @@
 title: 도메인 모델
 type: spec
 status: frozen
-version: v36
-updated: 2026-12-12
+version: v37
+updated: 2026-12-14
 read_when: "엔티티 필드, 컬럼 타입, 제약, 인덱스, 마이그레이션 스크립트를 작성할 때"
 related: [architecture.md, api-contract.md, requirements/member.md, requirements/board.md]
 ---
@@ -168,6 +168,8 @@ InnoDB의 인덱스 키 한계가 3072바이트이고 utf8mb4는 문자당 4바�
 - **끝 공백은 가리지 않을 것이다** — MySQL 8.0 은 UCA 9.0.0 이상의 유니코드 콜레이션 말고는 PAD SPACE 라 적는다(문서 읽기 — `ascii_bin` 을 이름으로 든 곳은 없고 실 MySQL 에서 재지 않았다). 그래서 앱이 찾은 행과 바이트로 다시 견준다([requirements/member.md §6.0](requirements/member.md))
 - **`uk_refresh_token` 은 그대로다** — 대소문자만 다른 두 값은 서로 다른 키가 되고, 끝 공백만 다른 두 값은 PAD SPACE 라 여전히 중복이다(매뉴얼의 CHAR·VARCHAR 절 — 문서 읽기). `ascii_general_ci` 에서 서로 다르던 값은 `ascii_bin` 에서도 다르므로 바꾸는 문장이 중복으로 멈추지 않는다(추론)
 - **바꾸는 문장은 표를 다시 만들 것이다** — 인덱스에 든 열의 콜레이션이 바뀐다(`D-41` 이 MySQL 8.0 의 소스로 읽은 까닭과 같다 — 추론, 재지 않았다). H2 는 그 문장을 받고 콜레이션을 버린다 — 테스트의 DB 에서는 콜레이션이 보이지 않는다(D-57 이 H2 에서 쟀다)
+
+**두 토큰 열을 ASCII 밖 글자가 든 값과 견주지 않는다**(2026-12-14 `D-59`). 앱의 연결은 utf8mb4 이고(URL 의 `characterEncoding=UTF-8` — [tech-stack.md §4.3](tech-stack.md)) MySQL 은 그런 값과 이 열의 비교를 거부한다 — `ERROR 1267` `Illegal mix of collations`. 표에 행이 없어도 거부하고, 콜레이션과 무관하다 — `V10` 전의 `ascii_general_ci` 에서도 같았다(D-59 가 쟀다). 그 값을 ascii 로 바꿀 수 없어서로 본다(추론). 그 값은 어느 행에도 없으므로 앱이 견주기 전에 거른다 — 규칙은 [requirements/member.md §6.0](requirements/member.md)·§6.4 이고 코드는 AU-36 이 고친다. H2 는 그 비교를 받는다 — 테스트의 DB 에서는 보이지 않는다(D-59 가 쟀다).
 
 **재발급은 이 행 조회와 `account.deleted` 확인을 같은 트랜잭션에서 한다.** 회전은 조건부 UPDATE(affected rows 확인)로 처리한다. 그렇지 않으면 탈퇴와 재발급이 겹칠 때 삭제된 행이 되살아난다([adr/0012](adr/0012-auth-as-separate-service.md) §8). 재사용 유예는 행을 쓰지 않는다 — 그 판정이 읽는 값의 요건은 [requirements/member.md §6.3](requirements/member.md)이 적는다.
 

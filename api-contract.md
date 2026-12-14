@@ -2,8 +2,8 @@
 title: API 계약
 type: spec
 status: frozen
-version: v66
-updated: 2026-12-12
+version: v67
+updated: 2026-12-14
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
 ---
@@ -74,6 +74,8 @@ related: [domain-model.md, security.md, requirements/member.md, requirements/boa
 **직전 Refresh Token 에는 회전 뒤 10초의 유예가 있다**(2026-11-11 `D-17`). 저장값과 다르지만 직전 토큰과 같고 유예 안이면 거부하지 않고 200 `TokenResponse` 로 **새 Access Token 과 지금 저장된 Refresh Token(그대로)**을 준다 — 다시 회전하지 않는다. 유예 밖의 직전 토큰은 저장값 불일치와 같은 `A002` 다. 판정 규칙은 [requirements/member.md §6.3](requirements/member.md)이 적는다. 그 전에는 직전 토큰도 저장값 불일치로 거부했다.
 
 `POST /api/v1/auth/logout`은 인증과 함께 **본문으로 `{ "refreshToken": "..." }` 을 받는다**(§9.5). 그 계정의 행을 **저장된 토큰이나 직전 토큰이 제시값과 같을 때만** 지운다([requirements/member.md §6.4](requirements/member.md)). **멱등이다** — 맞지 않거나 저장된 Refresh Token이 없어도 아무것도 하지 않고 204다. `refreshToken` 필드가 누락·`null`·빈 문자열이면 400 `C001` 이고 `fieldErrors` 에 `refreshToken` 이다. 2026-11-11 `D-17` 전에는 본문을 받지 않고 Access Token 의 `sub` 로 그 계정의 행을 지웠다.
+
+**ASCII 밖 글자(U+0080 이상)가 든 Refresh Token 은 어느 행에도 없는 값이다**(2026-12-14 `D-59`) — 재발급은 `A002`, 로그아웃은 아무것도 하지 않는 204 다. 빈 값의 판정(재발급의 `A001`, 로그아웃의 400 `C001`)이 그 앞이다. 저장값의 열이 그 글자를 담지 못해 서버는 DB 에 묻지 않는다([requirements/member.md §6.0](requirements/member.md)·§6.4). 코드는 AU-36 이 고친다 — 그 전의 코드는 그 값을 DB 에 보내고, 재발급은 500 `C005` 였다(실 MySQL 에서 잰 것 — [plan/phase1.md](plan/phase1.md)의 D-59).
 
 **로그인은 400을 쓰지 않는다.** 자격증명 누락·빈 값·형식 오류도 **401 `AU003`**이다.
 
