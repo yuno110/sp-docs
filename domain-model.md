@@ -2,7 +2,7 @@
 title: 도메인 모델
 type: spec
 status: frozen
-version: v37
+version: v38
 updated: 2026-12-14
 read_when: "엔티티 필드, 컬럼 타입, 제약, 인덱스, 마이그레이션 스크립트를 작성할 때"
 related: [architecture.md, api-contract.md, requirements/member.md, requirements/board.md]
@@ -489,6 +489,11 @@ DELETE FROM account_token
 **판정 트랜잭션의 격리 수준은 READ COMMITTED 다**(2026-11-20 `D-24`). 반복 읽기에서는 판정의 0행 조건부 UPDATE 가 `uk_post_view_post_viewer` 의 끝 간격(supremum)을 잠가, 동시 첫 조회끼리 — 같은 글이 아니어도 — 서로의 INSERT 를 막고 교착했다(2026-11-19 I-07 실측). 수치와 버린 대안, 남는 위험은 [requirements/board.md §9.3](requirements/board.md)의 블록인용이 적는다.
 
 **`post_id` 에 FK 를 두지 않는다.** 판정 INSERT 의 FK 검사가 `post` 행에 공유 락을 잡고 같은 트랜잭션이 이어서 `view_count` 의 좁은 UPDATE 로 배타 락을 요청하므로, 같은 글을 동시에 보는 트랜잭션끼리 승격 교착을 만들 것으로 본다(추정 — 실 MySQL 측정 대상). 좋아요(§4.4)는 `post` 의 배타 락을 **먼저** 잡아 그 문제를 피하지만(§6), 조회 판정은 집계 여부를 판정 행을 쓴 **뒤에야** 알므로, 그 순서를 쓰면 집계되지 않는 조회마다 `post` 의 배타 락을 잡고 되돌려야 해서 쓰지 않는다. FK 가 지키던 것은 "없는 글의 판정 행" 인데, 판정은 상세 조회의 404 판정 뒤에만 일어나고 `post` 행은 물리 삭제되지 않는다(soft delete). **잃는 것은 제약이 없다는 것뿐이다.**
+
+**지워진 글의 판정 행은 판정의 +1 이 막는다**(2026-12-14 `D-60`). 글은 물리 삭제되지 않으므로 FK 가 있어도 막지 못한다. 404 판정 뒤 판정 중에 그 글이 지워지면 +1 의 `deleted = false` 가 0행이고 판정 트랜잭션을 되돌린다 — 판정 행의 INSERT 와 기준 시각의 갱신도 남지 않는다. 응답과 까닭은 [requirements/board.md §9.3](requirements/board.md)이 적는다.
+
+- **판정 행의 문장(조건부 UPDATE·존재 확인·INSERT)에는 글 조건을 싣지 않는다.** INSERT 는 JPA 의 저장이라 조건을 싣지 못하므로 +1 의 조건이 어차피 필요하다. 조건부 UPDATE 에 §6.2 의 `IN` 부분질의 꼴로 더 실으면 그 부분질의가 글 행에 공유 락을 걸 수 있다 — §6.2 가 인용한 17.7.3 의 문장이고, 그 문장은 격리 수준을 적지 않는다. 걸면 뒤의 +1 이 같은 행의 배타 락을 청해, 같은 글을 동시에 보는 판정끼리 위 FK 문단과 같은 승격 교착을 만들 것이다(추론). H2 에서는 그 꼴도 응답과 끝 상태가 같았다(`D-60`)
+- **MySQL 에서 +1 의 뜻은 문서와 추론이고 실 MySQL 에서 재지 않았다.** 판정 트랜잭션은 READ COMMITTED 라(위 격리 수준의 문단) +1 은 그때의 최신 커밋을 본다 — +1 앞에 커밋된 삭제는, 판정 중에 커밋된 것도, 보고 0행일 것이다. +1 은 PK 로 한 행을 고르는 UPDATE 다 — §6 의 댓글 수정 흐름의 MySQL 줄이 인용한 17.7.3 의 둘째 문장의 경우라 그 행의 배타 락을 잡으므로, 커밋되지 않은 삭제는 그 락을 기다린 뒤 0행일 것으로 본다. H2(READ COMMITTED)에서는 둘 다 0행이었다 — 뒤의 것은 그 커밋을 기다린 뒤다(`D-60`)
 
 **`viewed_at` 은 감사 시각이 아니다.** `@CreatedDate`·`@LastModifiedDate` 를 쓰지 않고 판정하는 코드가 넣는다. 초 단위(`DATETIME`)로 충분하다 — 24시간 경계에서 1초 미만의 차이는 판정의 의미를 바꾸지 않는다. **`viewer_key` 는 utf8mb4 로 80자다** — 내용은 ASCII 이지만 §2.2 의 `refresh_token` 처럼 문자셋을 바꿀 이유가 없다(`uk_post_view_post_viewer` 가 `8 + 80 × 4` 바이트로 InnoDB 한계 3072 안이다).
 
