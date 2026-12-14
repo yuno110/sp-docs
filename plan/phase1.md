@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v111
+version: v112
 updated: 2026-12-14
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -6149,6 +6149,94 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | [phase2-auth-member.md](phase2-auth-member.md) §1.2 의 AU-36 줄의 겹치는 칸을 sp-auth 의 `git log --follow` 와 대조한다 | AU-36 이 고칠 파일을 고친 2차 항목이 그 칸에 있다 |
 | 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다 |
 | sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`docs/checklist.md`·`domain-model.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-frontend-integration.md`·`requirements/member.md` 다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-14 다. CR 이 없다 |
+
+### D-58 `iss` 가 계약값이 아닌 토큰을 auth·board 도 401 `A002` 로 거부한다 — 토큰의 계정을 꺼내는 인자 해석에서 보고, AU-37·M-26·B-42 를 세운다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-44 가 [phase2-auth-member.md §5.3](phase2-auth-member.md)에 남긴 「`iss` 가 계약값이 아닌 토큰을 auth·board 는 받는다」 줄이다 — board 는 [phase2-board.md §4.3](phase2-board.md)의 「auth·member 계획의 새 후보 둘이 board 에도 걸린다」 줄이 그 줄을 가리킨다. 번호는 오케스트레이터가 2026-12-12 에 잡아 두었다(위 D-59 의 의존 칸). 코드는 AU-37(sp-auth)·B-42(sp-board)가 고치고, member 의 테스트는 M-26(sp-member)이 강화한다 |
+| 참조 | [../api-contract.md §6](../api-contract.md)·§8.5, [../tech-stack.md §2.1](../tech-stack.md), [../requirements/board.md §9.1](../requirements/board.md), [../conventions.md §6.1](../conventions.md), [../process/review-policy.md §4.1](../process/review-policy.md)·§5.3·§8.1, D-02·D-05·D-44·D-55 |
+
+**오케스트레이터가 2026-12-14 에 정했다 — 사용자가 맡겼다.** 셋을 맞춘다 — auth·board 도 `iss` 가 계약값이 아니거나 없는 토큰을 401 `A002` 로 거부하고, 그 자리는 두 서비스가 `sub`·`role` 을 보는 인자 해석이다. member 는 main 코드를 그대로 두고 그 거부를 테스트로 묶는다. 코드는 AU-37·B-42 가 고치고 member 의 테스트는 M-26 이 강화한다. 측정·화면 항목은 세우지 않는다.
+
+**무엇이 문제였나.** [../api-contract.md §6](../api-contract.md)은 `iss` 의 값을 `auth-service` 로 적지만 소비자에게 요구하는 검사로는 `role` 의 열거만 적었다. member 는 디코더 검사(`ClaimContractValidator`)에서 `iss` 를 보고 auth·board 는 보지 않아서, 서명이 맞고 만료 전이며 `iss` 만 다른 토큰을 member 는 401 `A002` 로 거부하고 auth·board 는 인증 경로에서도 유효한 토큰처럼 처리했다 — 위 D-44 가 2026-12-07 에 쟀고 이 개정이 다시 쟀다(아래 「읽은 것과 잰 것」 — ADMIN 의 `role` 을 실은 그 토큰으로 auth 의 계정 목록이 200 이었다). [../tech-stack.md §2.1](../tech-stack.md)은 스타터가 「`sub`·`role`·`iss` 가 계약대로인지는 보지 않는다」 고 적고 이어 「세 서비스가 서로 다른 층에서 집행한다」 고 적어 셋이 모두 `iss` 를 집행하는 것으로 읽혔는데, 같은 절의 집행 지점 표는 auth·board 의 행에 `iss` 를 적지 않았다. 그런 토큰은 서명 키를 가진 auth 만 만들 수 있어 실제 위협은 낮다 — 정합성과 방어 깊이의 문제다.
+
+**정한 것** — 규칙과 응답은 [../api-contract.md §6](../api-contract.md)의 `iss` 줄, 집행 지점은 [../tech-stack.md §2.1](../tech-stack.md)의 표와 그 아래 블록인용이 갖는다
+- **셋을 맞춘다 — auth·board 도 `iss` 가 계약값이 아닌 토큰을 401 `A002` 로 거부한다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — `iss` 가 `auth-service` 와 글자가 하나라도 다르면(대소문자·공백도) 계약 위반 토큰이다. `sub`·`role` 의 위반과 사유를 가르지 않는다 — 같은 `A002` 이고 [../api-contract.md §8.5](../api-contract.md) 표의 「그 밖의 claim 검증 실패」 행이다
+- **`iss` 가 없는 토큰도 같다**(이 개정이 정했다 — member 의 지금 동작에 맞춘다) — member 의 판정은 값이 없으면 거부한다(sp-member `0ce99d9` 의 `ClaimContractValidator.java:94`~`:100`). 아래에서 쟀다
+- **자리는 토큰의 계정을 꺼내는 인자 해석이다**(오케스트레이터가 정했다 — 사용자가 맡겼다) — auth 는 `CurrentAccountArgumentResolver`, board 는 `CurrentMemberArgumentResolver.loginMember` 다. 두 서비스가 `sub`·`role` 을 보는 자리이고, board 의 선택적 해석(`@OptionalCurrentMember`)도 `loginMember` 를 부른다(sp-board `4d87502` 의 `OptionalCurrentMemberArgumentResolver.java:61`). 그래서 claim 계약의 집행 지점이 서비스마다 하나로 남고, [../api-contract.md §8.5](../api-contract.md)의 겹침(만료와 claim 계약 위반 — auth·board 는 만료가 이긴다)과 「무인증 경로에 실린 토큰」 의 규칙이 `iss` 에도 그대로다 — 만료와 겹친 `iss` 의 위반은 고치기 전과 시험판 모두 auth·board 가 401 `A003`, member 가 401 `A002` 였다(쟀다)
+- **인자 해석을 거치지 않는 인증 경로가 있어도 디코더로 옮기지 않는다 — 위 자리로 충분하다**(이 개정이 판단했다 — 오케스트레이터의 추천안을 유지한다) — 훑은 것: 두 서비스에서 인증이 필요한 업무 핸들러는 모두 그 인자를 받는다 — auth 는 `@CurrentAccount`(sp-auth `afb410e` 의 `AccountController`·`AuthController`), board 는 `@CurrentMember`(sp-board `4d87502` 의 컨트롤러들)다(코드 읽기). 그 인자를 받지 않는 인증 경로의 응답은 핸들러가 토큰을 쓰지 않는 응답이다 — 예: 인가가 막는 `/actuator/**`(health 밖)의 403 `A004`, 핸들러가 없는 경로의 404 `C004`. 그 둘은 `iss` 가 다른 토큰과 `role` 이 열거 밖인 토큰에도 계약대로인 토큰과 같은 응답이었다(쟀다 — 고치기 전과 시험판). 토큰의 계정을 쓰지 않으므로 그 토큰이 얻는 것이 없다. 그 차이(member 는 디코더라 그 둘도 401 `A002` 다)는 `role`·`sub` 에 이미 있고 [../tech-stack.md §2.1](../tech-stack.md)의 블록인용이 board 의 전제로 적었다 — 이 개정이 그 전제를 auth 와 `iss` 로 넓혀 적는다. 디코더로 옮기는 꼴은 아래 「택하지 않은 것」 이다
+- **그 401 은 `WWW-Authenticate` 를 싣는다**(위 D-55 의 규칙을 따른다) — 핸들러의 인자 해석이 토큰을 거부한 401 이라 [../api-contract.md §8.5](../api-contract.md)의 「`WWW-Authenticate`」 대로 `Bearer realm="sp", error="invalid_token"` 하나다. auth 는 그 거부를 `TokenAuthenticationException` 으로 던져야 처리기가 싣는다(sp-auth `afb410e` 의 `GlobalExceptionHandler.java:54`~`:56`). board 는 코드로 싣는 처리기가 그대로 싣는다(sp-board `4d87502` 의 `GlobalExceptionHandler.java:73`) — 그 javadoc 의 전제(`:60`~`:66` — 그 코드를 던지는 것은 `loginMember` 와 그것이 부르는 claim 해석이다)를 지키려면 판정을 `loginMember` 나 그것이 부르는 자리에 둔다
+- **무인증 경로에 실린 그 토큰은 위 D-44 의 결정 그대로다** — claim 계약 위반 토큰의 무인증 응답은 board 의 상세 조회 말고는 약속하지 않고([../api-contract.md §8.5](../api-contract.md)의 「무인증 경로에 실린 토큰」), `iss` 의 위반도 그 안이다. 상세 조회는 약속이라 B-42 의 줄이 묶는다. auth·board 의 그 밖의 무인증 경로는 시험판에서도 그 토큰으로 핸들러까지 갔다 — 그 절이 적은 지금 값과 같다
+- **member 는 main 코드를 바꾸지 않고 테스트를 강화한다 — 테스트 항목 M-26**([테스트 강화], 오케스트레이터가 정했다 — 사용자가 맡겼다) — 디코더 검사가 다른 값·없음·대소문자만 다른 값·URL 꼴·끝 공백을 모두 401 `A002` 로 거부했다(쟀다). 그런데 테스트는 다른 값 하나(`SecurityConfigTest` 의 `iss_불일치는_A002` — sp-member `0ce99d9` 의 `SecurityConfigTest.java:330`~`:336`)만 보아, 판정을 값이 있을 때만 보거나 다듬거나 대소문자를 접거나 뒷부분만 견주게 바꾼 사본에서 있던 전체 스위트가 녹색이었다(쟀다). M-26 이 그 토큰들의 줄을 더한다 — main 코드가 이미 맞으므로 빨강은 변이로 보인다(위 D-42·D-43 이 세운 테스트 강화 항목들의 꼴)
+- **문서 머리와 §6 의 첫 줄의 「검증은 member·board 둘이다」 를 고친다**(이 개정이 정했다) — auth 도 자기가 발급한 토큰을 보호 경로에서 검증한다([../tech-stack.md §2.1](../tech-stack.md)). 그 문장대로면 auth 는 검증하지 않는 서비스라 `iss` 를 볼 까닭도 없는 것으로 읽힌다. 그 문장을 인용한 코드 주석 둘(sp-member `0ce99d9` 의 `SecurityConfigTest.java:234`~`:235`, sp-board `4d87502` 의 `JwtAuthenticationTest.java:320`~`:321`)은 M-26·B-42 가 고친다
+- **측정 항목을 세우지 않는다**(이 개정이 정했다) — 판정이 토큰의 claim 만 보고, MockMvc 도 같은 필터·인자 해석·처리기를 지난다. 헤더는 처리기가 `ResponseEntity` 로 본문과 함께 내므로 내장 서버 줄도 두지 않는다 — AU-34 의 「줄을 고른 까닭」 과 같은 까닭이다
+- **화면 항목을 세우지 않는다**(이 개정이 정했다) — 그런 토큰은 auth 만 만들 수 있어 화면이 그것을 들 일이 없다
+- **코드 항목 둘 — AU-37·B-42**([결함 수정], 오케스트레이터가 정했다 — 사용자가 맡겼다) — 저마다 자기 인자 해석을 고치고 코드를 옮기지 않는다. 그래서 서로와 M-26 을 기다리지 않고, 오케스트레이터가 AU-37 → M-26 → B-42 의 순서로 배정한다 — 위 D-55 의 순서(auth → member → board)를 따른 이 개정의 제안이다
+
+**택하지 않은 것**
+- **디코더에 프레임워크의 발급자 검증기를 단다**(`JwtIssuerValidator` — `JwtValidators.createDefaultWithIssuer`) — 그 실패는 검증기 결과라 `JwtValidationException` 이고, auth·board 의 판정은 그것을 만료로 읽는다(sp-auth `afb410e` 의 `JwtTokenProvider.java:120`~`:131`, sp-board `4d87502` 의 `SecurityErrorResponder.java:97`~`:108`). 시험판에서 `iss` 가 다른 토큰과 없는 토큰이 두 서비스의 잰 경로 모두(무인증 경로와 `/actuator/beans` 도)에서 필터의 401 `A003` 이었고, auth 의 `JwtConfigTest` 의 두 줄과 board 의 `JwtDecoderValidatorsTest` 의 기동된 디코더 줄이 빨갰다(쟀다). 그 테스트들이 지키는 것이 `JwtValidationException` 이면 만료라는 판정의 전제다 — [../api-contract.md §8.5](../api-contract.md)의 블록인용도 같은 까닭을 적는다(「auth·board 가 계약 검증을 디코더로 옮기면 그 실패가 `JwtValidationException` 이 되어 만료로 읽히고」)
+- **`issuer-uri` 속성**(`spring.security.oauth2.resourceserver.jwt.issuer-uri`) — Spring Boot 3.5.16 은 그 속성이 있으면 공개키 디코더를 만들지 않는다. 공개키 디코더의 조건(`KeyValueCondition`)이 그 속성을 보면 맞지 않고, 발급자 위치에서 디코더를 만드는 `SupplierJwtDecoder`(`NimbusJwtDecoder.withIssuerLocation` 과 `JwtValidators.createDefaultWithIssuer`)가 대신 선다(`javap`). 기동 때가 아니라 첫 토큰을 풀 때 발급자 위치에서 디코더를 만든다 — board 사본에 `issuer-uri=auth-service` 를 주자 컨텍스트는 떴고, 유효한 토큰을 실은 첫 요청에서 `JwtDecoderInitializationException`(원인 `IllegalArgumentException: URI is not absolute`)이 요청 밖으로 나갔다(쟀다). auth 는 디코더를 직접 만들어(sp-auth `afb410e` 의 `JwtConfig.java:93`~`:102`) 그 속성이 닿지 않는다. 그 디코더의 검사도 위의 발급자 검증기다
+- **디코더에 `BadJwtException` 을 던지는 검증기를 단다**(member 의 `ClaimContractValidator` 의 꼴) — 응답은 401 `A002` 이지만(auth 시험판에서 쟀다) 그 서비스의 claim 집행이 둘로 갈린다 — `iss` 는 디코더, `sub`·`role` 은 인자 해석이다. 그 시험판에서 만료와 겹친 `iss` 의 위반은 401 `A002` 였고 무인증 경로와 `/actuator/beans` 에서도 `iss` 의 위반만 401 `A002` 였다 — `role` 의 위반은 만료와 겹치면 `A003` 이고([../api-contract.md §8.5](../api-contract.md)의 블록인용), 무인증 경로에서는 핸들러까지 갔고 `/actuator/beans` 에서는 계약대로인 토큰과 같은 403 `A004` 였다(쟀다). auth 의 `JwtConfigTest` 의 두 줄도 빨갰다(쟀다). 셋 다 옮기는 것은 위 D-44 가 버린 안이다(「claim 계약 검사를 auth·board 도 디코더로 옮겨 맞추기」)
+- **지금대로 두고 정본에 그 차이를 적는다** — 고치는 것은 서비스마다 인자 해석의 판정 하나다(시험판). 두면 계약값이 아닌 토큰을 세 서비스가 다르게 받는 것이 남고, [../tech-stack.md §2.1](../tech-stack.md)의 문장을 셋이 갈린다는 쪽으로 고쳐야 한다
+
+**읽은 것과 잰 것**(2026-12-14 — sp-auth `afb410e`·sp-member `0ce99d9`·sp-board `4d87502` 를 클론한 사본과 MockMvc 다. Spring Security 6.5.11·Spring Boot 3.5.16. 서비스를 띄우지 않았고 실 MySQL 에 닿지 않았다. 사본마다 프로브 테스트를 두어 서명·만료·`sub`·`role` 은 맞고 `iss` 만 다른 토큰 — 다른 값(`other-issuer`)·없음·대소문자만 다름(`AUTH-SERVICE`)·URL 꼴(`https://auth-service`), auth·board 는 끝 공백(`auth-service `)도 — 과 다른 값의 만료한 꼴, `role` 이 열거 밖인 토큰을 보내고 상태·코드·`WWW-Authenticate`·핸들러를 골랐는지·해석된 예외를 적었다. 토큰은 테스트의 키로 서명했다 — auth 는 테스트 개인키, member·board 는 테스트 지원이 만든 키 쌍이다. 결과에 토큰 값을 적지 않았다)
+- **지금 동작**(잰 것)
+  - auth — `@CurrentAccount` 를 받는 경로(프로브, `GET /api/v1/accounts/me`·`GET /api/v1/accounts`·`POST /api/v1/auth/logout`)에서 `iss` 의 변형이 모두 인증을 지났다 — `GET /api/v1/accounts/me` 가 404 `AU001`, 로그아웃이 204 였고, ADMIN 의 `role` 을 실은 다른 값의 토큰으로 `GET /api/v1/accounts` 가 200 이었다. 무인증 경로(`GET /api/v1/accounts/check-email`·로그인·재발급)는 핸들러까지 갔다. 다른 값의 만료한 꼴은 잰 경로 모두에서 필터의 401 `A003` 이었다
+  - board — `@CurrentMember` 를 받는 경로(프로브, `GET /api/v1/posts/me` 200, 없는 글의 삭제·좋아요 404 `P001`)와 `@OptionalCurrentMember` 를 받는 경로(프로브, 없는 글의 상세 조회 404 `P001`)에서 `iss` 의 변형이 모두 인증을 지났다. 목록·댓글 목록·첨부 내려받기는 핸들러까지 갔다. 만료한 꼴은 필터의 401 `A003` 이었다
+  - auth·board 의 그 인자를 받지 않는 인증 경로 — `GET /actuator/beans` 가 403 `A004`, 핸들러가 없는 `GET /api/v1/somewhere-new` 가 404 `C004` 였고, `iss` 의 변형·`role` 이 열거 밖인 토큰·계약대로인 토큰이 같았다. `role` 이 열거 밖인 토큰은 그 인자를 받는 경로에서 인자 해석의 401 `A002` 와 헤더 하나였다
+  - member — 잰 경로 모두(인증 경로, 무인증 경로, `GET /actuator/beans`, 핸들러가 없는 경로)에서 `iss` 의 변형과 다른 값의 만료한 꼴이 필터의 401 `A002` 와 헤더 하나였다. 판정이 값이 있을 때만 보게 바꾼 사본에서 전체 스위트(546건)가 녹색이었고 없는 토큰이 인증을 지났다
+  - `iss` 의 값 — 디코더가 만든 `Jwt` 의 `iss` 는 문자열이었다(`auth-service`·`https://auth-service` 모두). `Jwt#getIssuer()` 는 `auth-service` 에서 `IllegalArgumentException` 을 던졌다(auth 사본) — 값을 URL 로 바꾸는 접근자다. member 의 판정은 claim 을 문자열로 견준다(`ClaimContractValidator.java:94`~`:100`)
+- **시험판**(잰 것) — auth 사본의 `CurrentAccountArgumentResolver` 가 `sub`·`role` 앞에서 `iss` claim 의 문자열을 계약값과 견주어 다르거나 없으면 `TokenAuthenticationException(A002)` 을 던지게, board 사본의 `loginMember` 가 같은 판정으로 `BusinessException(A002)` 을 던지게 했다. 위 `iss` 의 변형이 두 서비스의 그 인자를 받는 경로(board 는 선택적 해석도) 모두에서 401 `A002`, `WWW-Authenticate` 하나(`Bearer realm="sp", error="invalid_token"`), 해석된 예외가 그 예외였다. 무인증 경로·`/actuator/beans`·핸들러가 없는 경로·만료한 꼴의 응답은 고치기 전과 같았다. 전체 스위트(sp-auth 1039·sp-board 935건 — 프로브를 뺀 수)가 녹색이었다
+- **변이**(잰 것, 시험판에서) — 거부를 `BusinessException` 으로 던지면(auth) 401 `A002` 에 헤더가 없었다. 대소문자를 접으면 대소문자만 다른 값이, 값이 있을 때만 보면 없는 토큰이, 다듬거나 앞부분만 견주면 끝 공백의 값이, 뒷부분만 견주면 URL 꼴이, 포함만 보면 끝 공백과 URL 꼴이 인증을 지났다(auth·board). 판정을 업무 핸들러 하나(auth 는 `GET /api/v1/accounts/me`, board 는 `GET /api/v1/posts/me` 의 핸들러)에만 두면 프로브 경로(auth 의 `/test/current-account`, board 의 `/test/current-member`)가 그 토큰을 받았다. board 에서 `@CurrentMember` 의 `resolveArgument` 에만 두면 선택적 해석이 그 토큰을 받았고, 선택적 해석이 그 거부를 `null` 로 낮추면 익명으로 200 이었다. `Jwt#getIssuer()` 로 견주면(auth) 계약값 그대로인 토큰이 500 `C005` 였다. 디코더에서 보는 꼴은 위 「택하지 않은 것」 대로였다 — 프로브 경로의 URL 꼴도 같았다. 두 정의의 변이 표가 이것을 옮긴다
+- **member 의 테스트**(잰 것) — 사본의 `TestTokenFactory.tokenIssuedBy`(sp-member `0ce99d9` 의 `TestTokenFactory.java:97`~`:101`)에 `null` 을 주면 `IllegalArgumentException`(「value cannot be null」)이었다. 그 `sign` 이 `null` 인 `iss` 를 싣지 않게 넓히고 M-26 의 검증표의 줄을 둔 사본에서 전체 스위트(550건 — 있던 546건과 새 줄)가 녹색이었다. 판정의 조건(`ClaimContractValidator.java:96`)을 바꾼 변이마다 전체 스위트를 돌리자 있던 546건은 녹색이고 새 줄은 그 변이가 받는 토큰의 줄만 빨갰다 — 있을 때만 보면 없는 줄, 다듬거나 앞부분만 견주면 공백 줄, 대소문자를 접으면 대소문자 줄, 뒷부분만 견주면 URL 줄, 포함만 보면 공백 줄과 URL 줄이다. M-26 의 변이 표가 이것을 옮긴다
+- **프레임워크**(`javap` — Spring Boot 3.5.16 의 `OAuth2ResourceServerJwtConfiguration$JwtDecoderConfiguration`·`KeyValueCondition`) — 공개키 디코더(`jwtDecoderByPublicKeyValue`)는 `JwtValidators.createDefault()` 에 컨텍스트의 검증기 빈을 더할 뿐 발급자를 보지 않는다. `issuer-uri` 가 있으면 그 디코더의 조건이 맞지 않고 `jwtDecoderByIssuerUri` 가 `SupplierJwtDecoder` 를 만든다
+- **테스트**(읽은 것) — auth 의 `JwtConfigTest`(sp-auth `afb410e` 의 `JwtConfigTest.java:62`~`:102`)가 디코더의 검증기 집합과 `iss` 가 다른 토큰이 디코더를 지나는 것을 고정하고, board 의 `JwtDecoderValidatorsTest`(sp-board `4d87502` 의 `JwtDecoderValidatorsTest.java:92`~`:104`)가 기동된 디코더의 집합을 고정한다. 인자 해석의 claim 줄은 `sub`·`role` 만 본다 — auth 의 `SecurityConfigTest` 의 `인자_해석이_거부한_401_도_챌린지를_싣는다`(`SecurityConfigTest.java:424`~`:442`), board 의 `OptionalCurrentMemberArgumentResolverTest` 의 `contractViolations`(`OptionalCurrentMemberArgumentResolverTest.java:199`~`:207`)다. 두 서비스의 토큰 픽스처는 `iss` 를 계약값으로 못박는다(sp-auth 의 `TestTokens.java:51`, sp-board 의 `TestTokenFactory.java:146`)
+
+**고치지 않는 자리**
+- [../api-contract.md §8.5](../api-contract.md)의 표·겹침의 블록인용·「무인증 경로에 실린 토큰」·「`WWW-Authenticate`」 — `iss` 의 위반도 그 규칙 안이다(그 문서 §6 의 새 줄이 그것을 계약 위반 토큰으로 정한다). 겹침은 위에서 잰 대로 그 블록인용과 같다
+- [../conventions.md §6.1](../conventions.md)의 `A001`·`A002`·`A003` 블록인용 — 인자 해석의 거부가 `BusinessException` 으로 처리기에 온다는 서술이 `iss` 에도 그대로다
+- [../security.md](../security.md) — §4 의 흐름은 발급하는 claim 과 서명 검증만 적고 §2 의 표는 키와 할 수 있는 일만 적는다. claim 검사를 그리지 않아 그대로 참이다. §2 의 「member·board는 공개키로 검증만」 과 §3 의 키 회전 행의 「검증 측(member·board)」 은 공개키를 받는 두 서비스를 말한다 — §2 의 표가 auth 의 발급·검증을 적는다
+- [../api-contract.md §6](../api-contract.md)의 「member·board는 공개키로 검증만 한다」 — 두 서비스가 발급하지 않는다는 문장이라 참이다
+- [../architecture.md](../architecture.md)의 §1 그림과 §4.1 — 그림은 서비스마다 주된 일을 적고, §4.1 은 member·board 가 네트워크 호출 없이 요청자를 식별하는 신원 전파를 적는다. auth 가 검증하지 않는다고 적지 않는다
+- [../adr/0004](../adr/0004-rs256-over-hs256.md)의 「member-service는 개인키로 서명하고, board-service는 공개키로 검증만 한다」 — auth 를 가르기 전의 결정 기록이다([../adr/0012](../adr/0012-auth-as-separate-service.md)의 키 표가 auth 의 발급·검증을 적는다)
+- 위 M-04·M-11·D-44 절의 `iss` 에 관한 문장과 [integration.md](integration.md) I-04 의 claim 계약 위반 줄 — 그날의 기록이다. M-11 의 블록인용 「auth 는 `iss` 검증기를 아예 붙이지 않았다」 는 AU-37 뒤에도 참이다 — 디코더의 이야기다
+
+**다루지 않는다** — 다른 claim(예: `aud`)의 검사, `kid`, 두 서비스의 인증 경로가 그 인자를 받는다는 것을 기계로 묶는 것([../tech-stack.md §2.1](../tech-stack.md)의 블록인용 — 손으로 유지하는 목록 그대로다), 실서버 측정.
+
+**고친 것**
+- [../api-contract.md](../api-contract.md) — 문서 머리와 §6 의 첫 줄(검증하는 서비스), §6 의 `iss` 줄
+- [../tech-stack.md](../tech-stack.md) — §2.1 의 「Claim 계약 검증은 이 목록에 없다」 문단, 집행 지점 표, board 의 전제 블록인용과 그 뒤의 auth 블록인용, `D-18` 블록인용의 선택적 리졸버 괄호
+- [../requirements/board.md](../requirements/board.md) — §9.1 의 claim 계약 위반 괄호
+- 이 문서 — 이 절
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-37·M-26, §1.1 의 표와 그림, §1.2 의 표와 순서 문단, §5.1 의 「결함 수정 항목이 실서버로 넘긴 것」 문단, §5.3 의 `iss` 줄과 member 의 테스트 줄
+- [phase2-board.md](phase2-board.md) — B-42, §1.1 의 표와 그림, §1.2 의 표와 의존 문단, §4.1 의 첫 문단, §4.3 의 「새 후보 둘」 줄
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — §1.1 의 표와 그림
+- [../docs/checklist.md](../docs/checklist.md) — `D-58` 줄(`review`)과 머리의 범위·생긴 까닭. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] `iss` 의 소비자 검사와 그 응답은 [../api-contract.md §6](../api-contract.md)에, 집행 지점은 [../tech-stack.md §2.1](../tech-stack.md)에 있고 그 밖의 정본·계획은 그 절을 가리킨다
+- [ ] 정본·계획에 auth·board 가 `iss` 를 보지 않는 것을 계약으로 읽히게 하는 현재형이 없다 — 코드가 오기 전까지의 사실은 코드 표지(AU-37·B-42)와 함께 적는다. 셋이 모두 집행한다고 읽히던 [../tech-stack.md §2.1](../tech-stack.md)의 문장은 같은 절의 표와 맞는다. [../api-contract.md](../api-contract.md)는 검증하는 서비스를 member·board 로 한정하지 않는다
+- [ ] 세 정의의 검증표에는 테스트로 쓸 수 있는 줄만 있고, 변이마다 잡는 줄이 있다([../process/review-policy.md §5.3](../process/review-policy.md))
+- [ ] 세 계획의 §1 이 새 항목을 담는다 — 두 서버 계획의 단계 표·그림·의존 표·순서 문단과 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 표·그림. 새 항목의 겹치는 칸은 저장소마다 `git log --follow` 와 맞는다
+- [ ] 잰 것·읽은 것·추론이 갈린다. 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| harness 의 `tools/check_harness.py --layout docs` 를 sp-docs 에서 | 개정 전의 HEAD 와 같다 — copies 의 `DIFFERS` 는 위 D-57 의 검증표가 적은 까닭 그대로다 |
+| 「읽은 것과 잰 것」 의 측정을 세 저장소를 클론한 사본에서 다시 한다 | 같다 |
+| 「프레임워크」 의 `javap` 를 Spring Boot 3.5.16 의 jar 에서 다시 한다 | 같다 |
+| 이 항목과 세 정의가 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
+| 두 서버 계획의 §1.2 에서 새 항목의 줄과 겹치는 칸을 저장소마다 `git log --follow` 와 대조한다 | 세 정의가 고칠 파일을 고친 2차 항목이 그 칸에 있다 |
+| 이 항목이 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
+| sp-docs 를 `iss`·「발급자」·「집행」 으로 훑는다 | auth·board 가 `iss` 를 보지 않는 것을 계약으로 읽히게 하는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록, 위 「고치지 않는 자리」 다 |
+| sp-docs 를 「검증은」·「검증만」·「검증 측」 으로 훑는다 | 검증하는 서비스를 member·board 로 한정하는 현재형이 없다 — 「검증만」 은 그 서비스가 발급하지 않는다는 문장이다. 그렇게 읽힐 만한 자리는 위 「고치지 않는 자리」 에 있다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`docs/checklist.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md`·`tech-stack.md` 다 |
 | 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-14 다. CR 이 없다 |
 
 ---

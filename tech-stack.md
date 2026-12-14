@@ -2,8 +2,8 @@
 title: 기술 스택과 로컬 환경
 type: spec
 status: frozen
-version: v54
-updated: 2026-12-12
+version: v55
+updated: 2026-12-14
 read_when: "의존성 버전을 정하거나, 프로젝트를 스캐폴딩하거나, 로컬 환경을 구성할 때"
 related: [conventions.md, adr/0005-no-docker-in-mvp.md, adr/0007-shared-code-policy.md]
 ---
@@ -88,7 +88,7 @@ spring:
 
 > 의존성 이름에 `oauth2`가 붙지만 OAuth2 인가 서버가 필요한 것이 아니다. 표준 JWT(RFC 7519) 검증기 부분만 사용한다.
 
-**Claim 계약 검증은 이 목록에 없다.** 스타터는 서명·만료만 보고 [api-contract.md §6](api-contract.md)의 `sub`·`role`·`iss` 가 계약대로인지는 보지 않는다. 그래서 **세 서비스가 서로 다른 층에서 집행한다.** `sub`·`role` 이 **누락된** 두 경우는 외부로 나가는 답이 같다 — **셋 다 401 `A002`** 이고 본문이 바이트 동일이며 `Content-Type` 만 갈린다(member 만 `charset=UTF-8` 이다. I-04 실측).
+**Claim 계약 검증은 이 목록에 없다.** 스타터는 서명·만료만 보고 [api-contract.md §6](api-contract.md)의 `sub`·`role`·`iss` 가 계약대로인지는 보지 않는다. 그래서 **세 서비스가 서로 다른 층에서 집행한다.** `sub`·`role` 이 **누락된** 두 경우는 외부로 나가는 답이 같다 — **셋 다 401 `A002`** 이고 본문이 바이트 동일이며 `Content-Type` 만 갈린다(member 만 `charset=UTF-8` 이다. I-04 실측). **`iss` 는 2026-12-14 `D-58` 이 auth·board 의 집행에 더했다**(아래 표) — 코드는 AU-37·B-42 가 고치고, 그 전의 코드에서 `iss` 를 보는 것은 member 뿐이다. 앞 판에서는 이 문단이 셋이 모두 `iss` 를 집행한다고 읽혔는데 표는 auth·board 의 행에 `iss` 를 적지 않았다.
 
 > **그때 그 일치는 "누락" 두 경우에 한했다. `role` 이 "있지만 열거 밖인 값" 이면 갈렸다 — I-04 리뷰 실측(M-12·B-12 전).** `{"role":"BOGUS"}` 로 서명한 토큰에 **auth 401 `A002` · member 200 · board 200** 이었다(계약대로의 토큰으로 대조군을 먼저 고정했으므로 서명 문제가 아니다). auth 만 `Role.valueOf` 로 값을 검사했고 member·board 는 `hasText` 만 봤다. §6 이 `role` 을 `USER | ADMIN` 으로 못박으므로 **두 서비스가 계약 밖 토큰을 통과시켰다.** **D-02 가 2026-10-18 에 "거부한다" 로 정했고 `M-12`(sp-member `bfc835f`)·`B-12`(sp-board `c9b5bb4`)가 두 집행 지점에 열거 검사를 더해 셋 다 401 `A002` 로 맞췄다.** 앞 판은 이 문단을 현재형으로 적고 「아직 맞지 않았다(두 항목이 `todo` 다)」 였다(2026-11-24 `D-29` 가 고쳤다).
 >
@@ -100,15 +100,17 @@ spring:
 
 | 서비스 | 집행 지점 | 어떻게 |
 | --- | --- | --- |
-| member | **디코더** | `ClaimContractValidator`(M-04)가 `BadJwtException` 을 던진다 |
-| board | **`@CurrentMember` 리졸버** | `accountId` 의 `NumberFormatException`·`NullPointerException` 과 `role` 의 허용값 검사(`ContractRole`, B-12 — 앞 판은 `hasText` 가드만 적었다) |
-| auth | **`@CurrentAccount` 리졸버** | `Long.valueOf(jwt.getSubject())` 와 `Role.valueOf(…)` 를 `IllegalArgumentException`·`NullPointerException` 으로 받는다 (I-04 실측 — 앞 판에는 이 행이 없었다) |
+| member | **디코더** | `ClaimContractValidator`(M-04)가 `iss`·`sub`·`role` 을 보고 `BadJwtException` 을 던진다 |
+| board | **`@CurrentMember` 리졸버** | `accountId` 의 `NumberFormatException`·`NullPointerException` 과 `role` 의 허용값 검사(`ContractRole`, B-12 — 앞 판은 `hasText` 가드만 적었다), `iss` 가 계약값인지(`D-58` — B-42 가 더한다) |
+| auth | **`@CurrentAccount` 리졸버** | `Long.valueOf(jwt.getSubject())` 와 `Role.valueOf(…)` 를 `IllegalArgumentException`·`NullPointerException` 으로 받는다 (I-04 실측 — 앞 판에는 이 행이 없었다), `iss` 가 계약값인지(`D-58` — AU-37 이 더한다) |
 
-> **board 쪽은 전제가 하나 붙는다.** 집행이 리졸버에 있으므로 보호는 **`@CurrentMember` 를 받는 핸들러에서만** 성립한다. B-09 시점에 인증이 필요한 경로 **일곱 개 전부가 그것을 받는다**(실측). `.authenticated()` 만 걸린 핸들러가 `@CurrentMember` 없이 생기면 **`role`·`sub` 가 빠진 토큰이 통과한다.**
+> **board 쪽은 전제가 하나 붙는다.** 집행이 리졸버에 있으므로 보호는 **`@CurrentMember` 를 받는 핸들러에서만** 성립한다. B-09 시점에 인증이 필요한 경로 **일곱 개 전부가 그것을 받는다**(실측). `.authenticated()` 만 걸린 핸들러가 `@CurrentMember` 없이 생기면 **`role`·`sub` 가 빠진 토큰이 통과한다.** B-42 뒤로는 `iss` 가 계약 밖인 토큰도 그렇다(`D-58`).
 >
 > **그 "전부" 를 기계로 묶는 것은 없다.** board 의 `JwtAuthenticationTest` 가 인증 필요 경로를 `@CsvSource` 로 **손으로 유지하는 목록**으로 들고 있어, 새 핸들러가 그 목록에 추가되지 않으면 아무것도 빨개지지 않는다(B-09 리뷰어 지적). 전제를 적어 두는 것으로 받고, 세 서비스가 같은 답을 내는지는 I-04 가 응답으로 비교한다.
 >
-> **2026-11-11 `D-18` 이 board 에 두 가지를 더한다.** 새 인증 경로(좋아요·첨부 올리기·지우기, [api-contract.md §4](api-contract.md))도 `@CurrentMember` 를 받아야 위 집행이 성립하고, 위 손 목록에 들어가야 한다. 그리고 `GET /api/v1/posts/{id}` 가 **인증을 선택으로** 받으므로([api-contract.md §4.8](api-contract.md)) 토큰이 있을 때 계정을 꺼내는 **선택적 리졸버**가 생긴다 — **그 리졸버도 `@CurrentMember` 리졸버와 같은 검사를 한다**(`sub` 누락·숫자 아님, `role` 누락·열거 밖 → 401 `A002` — 열거 검사는 B-12 가 더했다). 토큰이 없을 때만 `null` 이고, 검사에 실패한 토큰을 `null` 로 낮추면 계약 밖 토큰이 익명으로 통과하는 새 통로가 된다.
+> **auth 도 같은 전제다**(2026-12-14 `D-58` 이 적었다). 집행이 `@CurrentAccount` 리졸버에 있으므로 보호는 그것을 받는 핸들러에서만 성립한다. 그날 읽은 sp-auth `afb410e`·sp-board `4d87502` 에서 인증이 필요한 업무 핸들러는 모두 그 인자(board 는 `@CurrentMember`)를 받는다(코드 읽기). 그 인자를 받지 않는 인증 경로의 응답 — 예: 인가가 막는 `/actuator/**` 의 403 `A004`, 핸들러가 없는 경로의 404 `C004` — 은 토큰의 계정을 쓰지 않고, 두 서비스에서 계약 밖 토큰(`role` 이 열거 밖, `iss` 가 다름)에도 계약대로인 토큰과 같은 응답이었다(`D-58` 이 쟀다). member 는 그 둘에서도 401 `A002` 다 — 디코더가 집행한다.
+>
+> **2026-11-11 `D-18` 이 board 에 두 가지를 더한다.** 새 인증 경로(좋아요·첨부 올리기·지우기, [api-contract.md §4](api-contract.md))도 `@CurrentMember` 를 받아야 위 집행이 성립하고, 위 손 목록에 들어가야 한다. 그리고 `GET /api/v1/posts/{id}` 가 **인증을 선택으로** 받으므로([api-contract.md §4.8](api-contract.md)) 토큰이 있을 때 계정을 꺼내는 **선택적 리졸버**가 생긴다 — **그 리졸버도 `@CurrentMember` 리졸버와 같은 검사를 한다**(`sub` 누락·숫자 아님, `role` 누락·열거 밖 → 401 `A002` — 열거 검사는 B-12 가 더했다. `D-58` 뒤로 `iss` 가 계약값이 아니거나 없는 것도 — B-42 가 더한다). 토큰이 없을 때만 `null` 이고, 검사에 실패한 토큰을 `null` 로 낮추면 계약 밖 토큰이 익명으로 통과하는 새 통로가 된다.
 >
 > **그때도 권한이 올라가지는 않는다.** `RoleClaimConverter` 는 null 검사 없이 `ROLE_null` 을 조립하지만, board 에는 `hasRole`·`@PreAuthorize` 사용처가 없고 권한 판정을 서비스가 `LoginMember.role()` 문자열로 한다(실측). 그래서 지금의 비대칭은 **방어 깊이의 차이**이고 관측되는 계약의 차이가 아니다 — [plan/integration.md](plan/integration.md) I-04 가 그 동일성을 3자로 비교한다.
 

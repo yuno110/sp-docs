@@ -2,7 +2,7 @@
 title: API 계약
 type: spec
 status: frozen
-version: v67
+version: v68
 updated: 2026-12-14
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
@@ -11,7 +11,7 @@ related: [domain-model.md, security.md, requirements/member.md, requirements/boa
 
 엔드포인트·응답 형식·에러 코드·토큰 Claim의 정본은 이 문서다.
 
-**§6 JWT Claim은 세 서비스가 공유하는 계약 지점이다.** 발급은 auth 하나, 검증은 member·board 둘이다. 여기를 바꾸면 셋이 함께 바뀌어야 하므로 개정 시 세 서비스 담당이 모두 확인한다.
+**§6 JWT Claim은 세 서비스가 공유하는 계약 지점이다.** 발급은 auth 하나이고 검증은 세 서비스가 한다(auth 는 자기가 발급한 토큰을 보호 경로에서 — [tech-stack.md §2.1](tech-stack.md)). 여기를 바꾸면 셋이 함께 바뀌어야 하므로 개정 시 세 서비스 담당이 모두 확인한다.
 
 **§5 내부 API도 board와 member가 공유하는 계약 지점이다.** 1차부터 board가 쓰기 경로에서 호출한다([adr/0012](adr/0012-auth-as-separate-service.md) §6).
 
@@ -755,7 +755,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 
 ## 6. JWT Claim 계약
 
-**세 서비스가 공유하는 계약이다.** 발급은 auth 하나, 검증은 member·board 둘이다.
+**세 서비스가 공유하는 계약이다.** 발급은 auth 하나이고 검증은 세 서비스가 한다(auth 는 자기가 발급한 토큰을 보호 경로에서 — [tech-stack.md §2.1](tech-stack.md)). 앞 판은 이 줄과 문서 머리에서 「검증은 member·board 둘이다」 였다(2026-12-14 `D-58`).
 
 | Claim | 타입 | 값 | 용도 |
 | --- | --- | --- | --- |
@@ -770,6 +770,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 - payload는 암호화되지 않는다. 이메일 등 불필요한 개인정보를 넣지 않는다
 - **`nickname` claim은 없다.** auth는 닉네임을 소유하지 않는다. 작성자 스냅샷은 §5의 내부 API로 얻는다([adr/0012](adr/0012-auth-as-separate-service.md) §3·§6)
 - **소비자는 `role` 값이 열거 안인지 검증하고, 아니면 401 `A002`로 거부한다.** `USER`·`ADMIN` 밖의 값(예: `BOGUS`)은 **계약 위반 토큰**이다 — 서명이 유효해도 그렇다. **2026-10-18 에 D-02 가 추가한 요구다** — 그 전 판은 값만 못박고 소비자 검증을 말하지 않았다. I-04 리뷰 실측 때는 맞지 않았다 — auth 는 거부하고 member·board 는 통과시켰다. `M-12`(sp-member `bfc835f`)·`B-12`(sp-board `c9b5bb4`)가 두 서비스에 열거 검사를 더해 맞췄다(2026-11-24 `D-29` 가 「아직 맞지 않았다」 를 고쳤다). 거부 사유를 응답으로 구별하지 않는다(누락·공백·열거 밖이 **모두 401 `A002`** — §8.5 의 "그 밖의 claim 검증 실패" 행을 구체화한 것이다). 무인증 경로에서 그 토큰이 받는 응답은 board 의 상세 조회(§4.8·[requirements/board.md §9.1](requirements/board.md) — 401 `A002`) 말고는 약속하지 않는다 — 집행 지점이 서비스마다 다르다(§8.5 의 「무인증 경로에 실린 토큰」, 2026-12-07 `D-44`)
+- **소비자는 `iss` 가 `auth-service` 인지도 검증하고, 아니면 401 `A002`로 거부한다**(2026-12-14 `D-58`). 글자가 하나라도 다르거나(대소문자·공백도) `iss` 가 없으면 **계약 위반 토큰**이다 — 서명이 유효해도 그렇다. 거부 사유를 가르지 않는 것과 무인증 경로의 한정은 위 `role` 줄과 같다. 거부하는 자리는 서비스마다 다르다 — member 는 디코더, auth·board 는 토큰의 계정을 꺼내는 인자 해석이다([tech-stack.md §2.1](tech-stack.md)의 집행 지점 표와 그 아래 전제). auth·board 의 코드는 AU-37·B-42 가 고친다 — 그 전의 코드는 `iss` 를 보지 않아 `iss` 만 다른 토큰을 인증 경로에서도 받는다(2026-12-07 `D-44` 가 쟀다). 앞 판은 `iss` 의 값만 적고 소비자의 검사를 적지 않았다
 - **권한 판정은 이 Claim만으로 한다.** 권한을 다른 서비스에 되묻지 않는다. 프로필 보유 확인(§4.2)은 권한 판정이 아니라 작성자 스냅샷 취득이다
 - **이 Claim 은 Access Token 의 것이다.** Refresh Token 은 JWT 가 아니다(§2.1) — 소비자에게 실려 오면 §8.5 표의 JWT 가 아닌 값의 행이다. 앞 판은 두 토큰을 가르지 않았고, AU-35 전의 코드는 Refresh Token 도 이 Claim 의 JWT 로 발급한다(2026-12-12 `D-57`)
 - **검증은 오프라인이다.** 따라서 탈퇴·권한 박탈이 기존 토큰에 즉시 반영되지 않는다. 최대 노출은 Access Token 만료까지이며, 잔여 권한은 그 `role`이 가진 모든 변경 권한이다 — ADMIN이면 **타인 글·댓글 삭제를 포함한다**([security.md §5.2](security.md)). AU-35 전의 코드에서는 Refresh Token 이 Access Token 자리에서 통해 그 노출이 Refresh Token 의 만료(14일)까지다(2026-12-12 `D-57` — [security.md §5.3](security.md)의 블록인용)
