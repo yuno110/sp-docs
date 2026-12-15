@@ -2,8 +2,8 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v113
-updated: 2026-12-14
+version: v114
+updated: 2026-12-15
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
 ---
@@ -6315,6 +6315,65 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | sp-docs 를 「조회수 판정의 창」·「판정 행과 +1」·「404 판정 뒤에만」·「INSERT 뒤의 실패」·「그 뒤의 실패로」 로 훑는다 | 판정이 판정 중에 지워진 글에 쓰는 것으로, 또는 처음 넣은 판정이 실패로만 되돌아가는 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록이다 |
 | sp-docs 의 `git diff --cached --name-only` | `docs/checklist.md`·`domain-model.md`·`nfr.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md` 다 |
 | 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-14 다. CR 이 없다 |
+
+### D-61 F-17·AU-35·D-17 뒤로 낡은 sp-frontend 의 「경계」 문장과 주석을 고친다 — 동작 코드는 그대로이고, F-18 을 세운다 [계획 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 남아 있던 두 관찰 — 「경계」 의 끝 문장이 F-17 뒤로 낡았다는 줄(2026-12-08, 위 D-51 이 정한 자리)과 AU-35 뒤로 맞지 않게 되는 화면의 근거의 줄(2026-12-12, 위 D-57) — 과, 이 개정이 F-18 을 정의하며 찾은 D-17 의 유예와 어긋나는 문장이다. sp-frontend 는 F-18 이 고친다 |
+| 참조 | [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-17·F-18·§1.1·§1.2·§2·§5, [phase2.md](phase2.md)의 F-02, [../api-contract.md §2.1](../api-contract.md)·§8.5, [../requirements/member.md §6.2](../requirements/member.md)·§6.3, [../security.md §3](../security.md), [../process/review-policy.md §5.3](../process/review-policy.md)·§8·§8.1, D-17·D-51·D-57 |
+
+**사용자가 2026-12-15 에 승인했다 — 두 관찰을 F 항목으로 고친다.** 같은 날 이 개정이 찾은 D-17 의 유예와 어긋나는 문장도 F-18 에 넣기로 승인했다. 두 줄은 sp-frontend `CLAUDE.md` 를 사용자 승인 없이 고치지 않아 남아 있었다. F-18 을 세워, 구현 워커가 `CLAUDE.md` 「경계」 의 문장과 같은 근거를 쓰는 코드 주석·테스트 설명을 함께 고치고 리뷰 뒤에 커밋한다. 동작 코드는 바꾸지 않는다.
+
+**무엇이 낡았나**(sp-frontend `91740b2` — 코드 읽기)
+- **F-17 뒤로** — 「경계」 의 Access Token 을 싣지 않는 요청의 줄이 「계정 생성과 중복 확인은 아직 정하지 않아 인터셉터가 싣는다」 로 끝나는데, F-17(`982815a`) 뒤의 코드는 그 셋에 `Authorization: null` 을 준다. 그 문장을 가리키는 두 주석은 F-17 의 동작을 적는다 — 어긋난 것은 가리키는 문장이다
+- **AU-35 뒤로** — Refresh Token 은 난수라(sp-auth `d36d98d`, [../api-contract.md §2.1](../api-contract.md)) 같은 계정이 같은 초에 받아도 값이 다르다([../requirements/member.md §6.2](../requirements/member.md)의 블록인용). 「경계」 의 자동 재발급 두 줄과 그 동작의 주석·테스트 설명이 Refresh Token 에 대해 같은 초의 같은 문자열을 근거로 든다. 토큰을 가리지 않고 그 근거를 든 문장은 Access Token 에 대해서만 참이다 — Access Token 은 여전히 같은 초에 같은 문자열이다(같은 블록인용). 401 복구 주석의 「A001·A002 는 재발급해도 같은 결과」 는 서명 키를 다시 만든 뒤에는 맞지 않는다([../security.md §3](../security.md)의 「키 재생성」 행 — 추론)
+- **D-17 뒤로** — 「경계」 의 「자동 재발급은 Refresh Token 하나에 하나만 날린다」 줄과 `src/lib/api/client.ts` 의 `refreshAccessToken` 주석이, 같은 Refresh Token 으로 두 번 재발급하면 하나가 회전의 조건부 UPDATE 에 지고 그 실패가 먼저 도착하면 세션이 끝난다고 적는다. 2026-11-11 `D-17` 뒤로 진 쪽이 보낸 값은 직전 토큰이라 회전부터 10초 안이면 유예로 200 이다([../requirements/member.md §6.3](../requirements/member.md) — [phase2.md](phase2.md)의 F-02 의 완료 기준도 「그 뒤로는 회전에 지더라도 10초 안이면 유예로 200 이다」 로 적는다). 이 개정이 F-18 을 정의하며 찾았다. 개발 빌드의 토큰 실험 화면(`src/pages/TokenLabPage.tsx`)의 수동 재발급 패널도 둘째 버튼 — 회전으로 밀려난 직전 토큰을 다시 보낸다 — 쪽의 문구와 결과 판정이 그 재발급은 거부된다는 D-17 전의 사실을 기대한다. 그 재발급도 회전부터 10초 안이면 200 이다([../requirements/member.md §6.3](../requirements/member.md)의 표). 이 개정의 리뷰가 찾았다. 회전하면 옛 토큰이 곧바로 끝난다는 같은 근거로 회전 뒤 옛 토큰의 다음 재발급이 거부된다고 단정한 문장(예: 「받은 토큰을 버리면 …」)은 유예 밖에서만 참이다 — 이것도 이 개정의 리뷰가 찾았다
+- **F-18 이 고칠 문장이 다루는 동작은 그대로 맞다** — 같은 초의 근거를 든 문장에서는 위 D-57 이 [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 적은 대로다. 「경계」 의 끝 문장의 세 요청은 F-17 이 뗀 대로이고, 401 복구는 `A003` 만 재발급으로 복구한다(코드 읽기). Refresh Token 하나에 재발급 하나만 날리는 동작도 그대로 둔다
+
+**정한 것**
+- **F-18 을 세운다**(사용자가 승인했다) — 자리를 찾는 법, 걸린 문장을 가르는 규칙, 산출물과 완료 기준은 F-18 이 갖는다. 화면 의존은 F-17, 서버 의존은 AU-35 다
+- **D-17 의 유예와 어긋나는 문장도 F-18 이 고친다**(사용자가 같은 날 승인했다) — 위 「무엇이 낡았나」 의 「경계」 줄과 `refreshAccessToken` 주석의 문장이다. 근거는 [../requirements/member.md §6.3](../requirements/member.md)과 [phase2.md](phase2.md)의 F-02 의 완료 기준의 D-17 뒤를 적은 문장(위 인용)이다. [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 그 줄을 두고 F-18 이 받는다고 적었다
+- **회전 뒤 옛 토큰의 다음 재발급이 거부된다고 단정한 문장은 F-18 이 받지 않는다**(이 개정이 정했다) — 유예 밖에서만 참이다. 까닭은 F-18 의 「다루지 않는다」 다. [phase2-frontend-integration.md §5](phase2-frontend-integration.md)의 D-17 의 줄 끝에 받을 항목을 정하지 않은 관찰로 적었다 — 사용자가 승인한 범위에 드는지 따로 정한다
+- **토큰 실험 화면의 둘째 버튼 쪽은 F-18 이 받지 않는다**(이 개정이 정했다) — 그 문구와 결과 판정은 화면이 실행하는 줄이라 고치면 동작이 바뀌어 사용자가 승인한 범위를 넘고, 그 분기의 주석만 고치면 바로 아래의 판정과 어긋난다. 자리와 까닭, 같은 파일에서 F-18 이 고치는 첫 버튼의 주석과의 구분은 F-18 의 「다루지 않는다」 가 갖는다. [phase2-frontend-integration.md §5](phase2-frontend-integration.md)에 받을 항목을 정하지 않은 관찰로 두었다
+- **자리는 줄이 아니라 모양으로 찾는다**(이 개정이 정했다) — `91740b2` 에서 걸린 자리의 이름은 F-18 의 산출물에 적었고, 구현은 그때의 커밋에서 다시 훑는다
+- **두 주석은 고치지 않는다**(이 개정이 정했다) — `src/features/auth/api.ts` 의 머리 주석과 `src/lib/api/client.test.ts` 의 it.each 위 주석은 가리키는 문장을 고치면 맞는다
+- **F-18 은 [phase2-frontend-integration.md §2](phase2-frontend-integration.md)의 순서대로 돌리고, 실행되는 줄의 비교를 완료 기준에 더한다**(이 개정이 정했다) — 새 테스트가 없어 검증표·변이표를 두지 않는다([../process/review-policy.md §5.3](../process/review-policy.md)). 비교의 방법과 정규화 강도, 그 문서 §2 의 반증 — 운영 코드에 넣는 변이 하나와, 그것에 더하는 그 비교의 양성 대조 — 은 F-18 의 완료 기준이 갖는다. sp-frontend `91740b2` 의 `package.json` 에 lint 스크립트는 없다(코드 읽기)
+- **두 중복 확인 요청의 query 테스트는 F-18 이 받지 않는다**(이 개정이 정했다) — 까닭은 F-18 의 「다루지 않는다」 다
+- **§5 의 두 줄을 닫는다** — F-18 이 받는다고 적고 앞 판을 남겼다
+
+**다루지 않는다** — 화면의 동작과 테스트의 준비·단언(토큰 실험 화면의 둘째 버튼 쪽도 그렇다 — F-18 의 「다루지 않는다」), 회전 뒤 옛 토큰의 다음 재발급이 거부된다고 단정한 문장(유예 밖에서만 참이고 받을 항목은 정하지 않았다 — F-18 의 「다루지 않는다」), sp-frontend 의 `docs/checklist.md` 의 F-18 줄(오케스트레이터가 더한다).
+
+**고치지 않는 자리**
+- [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-17 — 그날의 항목 정의다. 산출물의 `CLAUDE.md` 줄과 완료 기준의 승인 조건도 그렇다
+- 같은 문서 §5 의 첫 줄의 「사용자가 승인하면 sp-frontend `CLAUDE.md` 「경계」 도 갖는다」 — 조건이고 그대로 참이다
+- 위 D-51·D-57 절 — 그날의 기록이다
+
+**고친 것**
+- [phase2-frontend-integration.md](phase2-frontend-integration.md) — F-18, §1.1 의 표(화면의 줄과, 결함 수정의 줄의 AU-35 끝 문장)와 그림, §1.2 의 표(F-18 의 줄과 F-16 의 줄의 괄호), §5 의 두 줄(앞 판을 적었다)과 새 줄 — D-17 의 줄(F-18 이 받는다. 유예 밖에서만 참인 문장은 받지 않고 받을 항목을 정하지 않았다)과 토큰 실험 화면의 줄(받을 항목을 정하지 않았다)
+- 이 문서 — 이 절
+- [../docs/checklist.md](../docs/checklist.md) — `D-61` 줄(`review`)과 머리의 범위·생긴 까닭. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] F-18 이 [phase2-frontend-integration.md](phase2-frontend-integration.md)의 형식(산출물·완료 기준·검증·변이)을 갖추고 — 검증표·변이표를 두지 않는 까닭을 적는다 — 그 문서의 §1.1·§1.2 가 그것을 싣는다
+- [ ] §5 의 두 줄이 F-18 이 받는다고 적고 앞 판을 남긴다. D-17 의 새 줄도 F-18 이 받는다고 적고, 토큰 실험 화면의 새 줄은 받을 항목을 정하지 않았다고 적는다
+- [ ] F-18 은 자리를 줄 번호·수 없이 모양으로 찾게 적고, `91740b2` 에서 걸린 자리가 그 산출물에 있다 — D-17 의 유예와 어긋나는 문장의 자리와 그 근거([../requirements/member.md §6.3](../requirements/member.md), [phase2.md](phase2.md)의 F-02 의 완료 기준의 D-17 뒤를 적은 문장)를 포함한다. 토큰 실험 화면의 둘째 버튼 쪽은 그 「다루지 않는다」 가 이름과 까닭으로 갖는다
+- [ ] 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| sp-frontend `91740b2` 를 「§6.2」·「같은 초」·「아직 정하지 않아」·「재발급해도」·「먼저 도착하면」 으로 훑는다 | 걸린 자리가 모두 F-18 의 산출물에 있다 |
+| D-17 의 문장, 토큰 실험 화면의 둘째 버튼, 유예 밖에서만 참인 문장의 근거를 [../requirements/member.md §6.3](../requirements/member.md)의 표와 [phase2.md](phase2.md)의 F-02 의 완료 기준의 「그 뒤로는 회전에 지더라도 10초 안이면 유예로 200 이다」 와 대조한다 | 직전 토큰을 보낸 재발급은 — 회전에 진 쪽이든 손으로 다시 보낸 것이든 받은 토큰을 버린 뒤의 것이든 — 회전부터 10초 안이면 200 이고 유예 밖이면 `A002` 다 |
+| sp-frontend `91740b2` 의 사본에서 F-18 의 완료 기준이 적은 변이를 넣고 `src/stores/authStore.test.tsx` 를 돌린 뒤 되돌린다 | 같은 초에 다시 로그인한 세션이 도는 재발급을 함께 기다리는 테스트가 변이 전에는 녹색이고 변이에서 단언의 실패로 빨갛다. 되돌린 파일이 원본과 바이트로 같다 |
+| 이 항목과 F-18 이 든 코드 저장소의 문장·이름을 그 커밋의 `git show` 와 대조한다 | 그 문장·이름이 그 커밋에 있다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조·안인 것은 뺀다 |
+| 이 항목이 더한 링크를 열어 가리킨 내용이 그 대상에 있는지 본다 — `tools/check_refs.py` 는 있음만 보고 옳은 절인지는 보지 않는다([../process/review-policy.md §8](../process/review-policy.md)) | 가리킨 내용이 그 대상에 있다 |
+| sp-docs 의 `git diff --cached --name-only` | `docs/checklist.md`·`plan/phase1.md`·`plan/phase2-frontend-integration.md` 다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-15 다. CR 이 없다 |
 
 ---
 ## 7. 다음 단계
