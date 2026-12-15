@@ -2,8 +2,8 @@
 title: 게시판 기능 요구사항
 type: requirements
 status: frozen
-version: v17
-updated: 2026-12-14
+version: v18
+updated: 2026-12-15
 read_when: "board-service의 기능을 구현하거나 완료 기준을 확인할 때"
 related: [../api-contract.md, ../domain-model.md, ../security.md, ../adr/0003-writer-snapshot.md]
 ---
@@ -197,7 +197,7 @@ QueryDSL `BooleanExpression`으로 동적 조건을 조합한다.
 
 - **작성자 자신의 조회도 센다.** 사용자 결정이 "동일 사용자 24h 1회" 만 정했다
 - **같은 사람이 로그인 전과 뒤에 보면 두 조회자다** — 판정 키가 다르다
-- **응답의 `viewCount` 는 판정이 반영된 값이다.** 집계되지 않은 조회도 200 이고 그때의 값을 돌려준다. 읽는 시점의 요건은 §9.3
+- **응답의 `viewCount` 는 판정이 반영된 값이다.** 집계되지 않은 조회도 200 이고 그때의 값을 돌려준다 — 404 판정 뒤 응답을 읽기 전에 그 글이 지워진 조회는 집계와 무관하게 404 `P001` 이다. 판정이 세기 전에 지워졌으면 위 표의 행대로이고(교착의 예외도 그 행에 있다), 판정이 센 뒤에 지워졌거나 세지 않는 조회면 응답의 읽기가 그 글을 찾지 못한다(§5 의 규칙 1). 앞 판에는 이 단서가 없었다(2026-12-15 `D-63`). 읽는 시점의 요건은 §9.3
 - 시각은 앱 시계(`LocalDateTime.now()`)로 정한다. DB 의 `NOW()` 를 쓰지 않는다 — [../domain-model.md §2.2](../domain-model.md)가 재사용 유예에서 같은 선택을 했다
 
 ### 9.3 구현 요건

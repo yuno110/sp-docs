@@ -2,8 +2,8 @@
 title: API 계약
 type: spec
 status: frozen
-version: v68
-updated: 2026-12-14
+version: v69
+updated: 2026-12-15
 read_when: "엔드포인트를 구현하거나, 요청·응답 형식·에러 코드·JWT Claim을 확인할 때"
 related: [domain-model.md, security.md, requirements/member.md, requirements/board.md]
 ---
@@ -692,7 +692,7 @@ Access Token은 탈퇴 후에도 만료까지 통과하므로([security.md §5.3
 
 **잘못된 토큰을 익명으로 낮추지 않는다.** 낮추면 만료된 토큰을 든 화면이 401 을 받지 못해 재발급 흐름이 돌지 않고, 응답의 `liked` 가 `null` 로 바뀌어 "로그아웃된 것처럼" 보인다. 다른 보호 경로와 같은 401 이 나가야 화면의 처리가 하나로 남는다.
 
-**`viewCount` 는 판정이 반영된 값이다** — 판정이 커밋된 뒤에 시작된 읽기의 값이다. 24시간 안의 재조회는 집계하지 않고 지금의 값을 돌려준다. 판정 규칙은 [requirements/board.md §9](requirements/board.md)가, 저장소의 선택은 [adr/0014](adr/0014-view-count-dedup.md)가 적는다.
+**`viewCount` 는 판정이 반영된 값이다** — 판정이 커밋된 뒤에 시작된 읽기의 값이다. 24시간 안의 재조회는 집계하지 않고 지금의 값을 돌려준다 — 그 글이 404 판정 뒤 응답을 읽기 전에 지워졌으면 집계와 무관하게 404 `P001` 이다(교착의 예외와 함께 [requirements/board.md §9.2](requirements/board.md)가 적는다. 앞 판에는 이 단서가 없었다 — 2026-12-15 `D-63`). 판정 규칙은 [requirements/board.md §9](requirements/board.md)가, 저장소의 선택은 [adr/0014](adr/0014-view-count-dedup.md)가 적는다.
 
 > **1차의 상세 조회는 요청마다 `view_count` 를 +1 했다**(P-05, B-11 이 좁은 UPDATE 로 고쳤다). 1차 항목들의 조회수 기준(P-05 의 「상세 조회 시 +1」)은 그 시점의 계약이다.
 

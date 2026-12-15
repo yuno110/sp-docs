@@ -2,7 +2,7 @@
 title: 1차 작업 계획
 type: plan
 status: living
-version: v115
+version: v116
 updated: 2026-12-15
 read_when: "작업 항목의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md를 본다"
 related: [README.md, integration.md, ../process/dev-workflow.md, ../requirements/member.md, ../requirements/board.md]
@@ -6190,8 +6190,8 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
   - member — 잰 경로 모두(인증 경로, 무인증 경로, `GET /actuator/beans`, 핸들러가 없는 경로)에서 `iss` 의 변형과 다른 값의 만료한 꼴이 필터의 401 `A002` 와 헤더 하나였다. 판정이 값이 있을 때만 보게 바꾼 사본에서 전체 스위트(546건)가 녹색이었고 없는 토큰이 인증을 지났다
   - `iss` 의 값 — 디코더가 만든 `Jwt` 의 `iss` 는 문자열이었다(`auth-service`·`https://auth-service` 모두). `Jwt#getIssuer()` 는 `auth-service` 에서 `IllegalArgumentException` 을 던졌다(auth 사본) — 값을 URL 로 바꾸는 접근자다. member 의 판정은 claim 을 문자열로 견준다(`ClaimContractValidator.java:94`~`:100`)
 - **시험판**(잰 것) — auth 사본의 `CurrentAccountArgumentResolver` 가 `sub`·`role` 앞에서 `iss` claim 의 문자열을 계약값과 견주어 다르거나 없으면 `TokenAuthenticationException(A002)` 을 던지게, board 사본의 `loginMember` 가 같은 판정으로 `BusinessException(A002)` 을 던지게 했다. 위 `iss` 의 변형이 두 서비스의 그 인자를 받는 경로(board 는 선택적 해석도) 모두에서 401 `A002`, `WWW-Authenticate` 하나(`Bearer realm="sp", error="invalid_token"`), 해석된 예외가 그 예외였다. 무인증 경로·`/actuator/beans`·핸들러가 없는 경로·만료한 꼴의 응답은 고치기 전과 같았다. 전체 스위트(sp-auth 1039·sp-board 935건 — 프로브를 뺀 수)가 녹색이었다
-- **변이**(잰 것, 시험판에서) — 거부를 `BusinessException` 으로 던지면(auth) 401 `A002` 에 헤더가 없었다. 대소문자를 접으면 대소문자만 다른 값이, 값이 있을 때만 보면 없는 토큰이, 다듬거나 앞부분만 견주면 끝 공백의 값이, 뒷부분만 견주면 URL 꼴이, 포함만 보면 끝 공백과 URL 꼴이 인증을 지났다(auth·board). 판정을 업무 핸들러 하나(auth 는 `GET /api/v1/accounts/me`, board 는 `GET /api/v1/posts/me` 의 핸들러)에만 두면 프로브 경로(auth 의 `/test/current-account`, board 의 `/test/current-member`)가 그 토큰을 받았다. board 에서 `@CurrentMember` 의 `resolveArgument` 에만 두면 선택적 해석이 그 토큰을 받았고, 선택적 해석이 그 거부를 `null` 로 낮추면 익명으로 200 이었다. `Jwt#getIssuer()` 로 견주면(auth) 계약값 그대로인 토큰이 500 `C005` 였다. 디코더에서 보는 꼴은 위 「택하지 않은 것」 대로였다 — 프로브 경로의 URL 꼴도 같았다. 두 정의의 변이 표가 이것을 옮긴다
-- **member 의 테스트**(잰 것) — 사본의 `TestTokenFactory.tokenIssuedBy`(sp-member `0ce99d9` 의 `TestTokenFactory.java:97`~`:101`)에 `null` 을 주면 `IllegalArgumentException`(「value cannot be null」)이었다. 그 `sign` 이 `null` 인 `iss` 를 싣지 않게 넓히고 M-26 의 검증표의 줄을 둔 사본에서 전체 스위트(550건 — 있던 546건과 새 줄)가 녹색이었다. 판정의 조건(`ClaimContractValidator.java:96`)을 바꾼 변이마다 전체 스위트를 돌리자 있던 546건은 녹색이고 새 줄은 그 변이가 받는 토큰의 줄만 빨갰다 — 있을 때만 보면 없는 줄, 다듬거나 앞부분만 견주면 공백 줄, 대소문자를 접으면 대소문자 줄, 뒷부분만 견주면 URL 줄, 포함만 보면 공백 줄과 URL 줄이다. M-26 의 변이 표가 이것을 옮긴다
+- **변이**(잰 것, 시험판에서) — 거부를 `BusinessException` 으로 던지면(auth) 401 `A002` 에 헤더가 없었다. 대소문자를 접으면 대소문자만 다른 값이, 값이 있을 때만 보면 없는 토큰이, 다듬거나 앞부분만 견주면 끝 공백의 값이, 뒷부분만 견주면 URL 꼴이, 포함만 보면 끝 공백과 URL 꼴이 인증을 지났다(auth·board). 판정을 업무 핸들러 하나(auth 는 `GET /api/v1/accounts/me`, board 는 `GET /api/v1/posts/me` 의 핸들러)에만 두면 프로브 경로(auth 의 `/test/current-account`, board 의 `/test/current-member`)가 그 토큰을 받았다. board 에서 `@CurrentMember` 의 `resolveArgument` 에만 두면 선택적 해석이 그 토큰을 받았고, 선택적 해석이 그 거부를 `null` 로 낮추면 익명으로 200 이었다. `Jwt#getIssuer()` 로 견주면(auth) 계약값 그대로인 토큰이 500 `C005` 였다. 디코더에서 보는 꼴은 위 「택하지 않은 것」 대로였다 — 프로브 경로의 URL 꼴도 같았다. 두 정의의 변이 표가 이것을 옮긴다 — 앞부분만·포함만 견주는 꼴은 변이 표가 아니라 AU-37 의 「줄을 고른 까닭」 이 옮긴다
+- **member 의 테스트**(잰 것) — 사본의 `TestTokenFactory.tokenIssuedBy`(sp-member `0ce99d9` 의 `TestTokenFactory.java:97`~`:101`)에 `null` 을 주면 `IllegalArgumentException`(「value cannot be null」)이었다. 그 `sign` 이 `null` 인 `iss` 를 싣지 않게 넓히고 M-26 의 검증표의 줄을 둔 사본에서 전체 스위트(550건 — 있던 546건과 새 줄)가 녹색이었다. 판정의 조건(`ClaimContractValidator.java:96`)을 바꾼 변이마다 전체 스위트를 돌리자 있던 546건은 녹색이고 새 줄은 그 변이가 받는 토큰의 줄만 빨갰다 — 있을 때만 보면 없는 줄, 다듬거나 앞부분만 견주면 공백 줄, 대소문자를 접으면 대소문자 줄, 뒷부분만 견주면 URL 줄, 포함만 보면 공백 줄과 URL 줄이다. M-26 의 변이 표가 이것을 옮긴다 — 앞부분만·포함만 견주는 꼴은 변이 표가 아니라 그 「줄을 고른 까닭」 이 옮긴다
 - **프레임워크**(`javap` — Spring Boot 3.5.16 의 `OAuth2ResourceServerJwtConfiguration$JwtDecoderConfiguration`·`KeyValueCondition`) — 공개키 디코더(`jwtDecoderByPublicKeyValue`)는 `JwtValidators.createDefault()` 에 컨텍스트의 검증기 빈을 더할 뿐 발급자를 보지 않는다. `issuer-uri` 가 있으면 그 디코더의 조건이 맞지 않고 `jwtDecoderByIssuerUri` 가 `SupplierJwtDecoder` 를 만든다
 - **테스트**(읽은 것) — auth 의 `JwtConfigTest`(sp-auth `afb410e` 의 `JwtConfigTest.java:62`~`:102`)가 디코더의 검증기 집합과 `iss` 가 다른 토큰이 디코더를 지나는 것을 고정하고, board 의 `JwtDecoderValidatorsTest`(sp-board `4d87502` 의 `JwtDecoderValidatorsTest.java:92`~`:104`)가 기동된 디코더의 집합을 고정한다. 인자 해석의 claim 줄은 `sub`·`role` 만 본다 — auth 의 `SecurityConfigTest` 의 `인자_해석이_거부한_401_도_챌린지를_싣는다`(`SecurityConfigTest.java:424`~`:442`), board 의 `OptionalCurrentMemberArgumentResolverTest` 의 `contractViolations`(`OptionalCurrentMemberArgumentResolverTest.java:199`~`:207`)다. 두 서비스의 토큰 픽스처는 `iss` 를 계약값으로 못박는다(sp-auth 의 `TestTokens.java:51`, sp-board 의 `TestTokenFactory.java:146`)
 
@@ -6311,7 +6311,7 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목과 B-43 이 든 코드 저장소의 문장과 줄 번호를 그 커밋의 `git show` 와 대조한다 | 그 문장이 그 자리에 있다 |
 | [phase2-board.md §1.2](phase2-board.md)의 B-43 줄을 sp-board 의 `git log --follow` 와 대조한다 | B-43 이 고치는 네 파일을 고친 2차 항목이 그 줄에 있고, 그 항목들의 줄에 B-43 이 있다 |
 | 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조인 것은 뺀다 |
-| 이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다 | 대상 파일이 있다 |
+| 이 항목이 더한 링크를 연다 | 대상 파일이 있다 |
 | sp-docs 를 「조회수 판정의 창」·「판정 행과 +1」·「404 판정 뒤에만」·「INSERT 뒤의 실패」·「그 뒤의 실패로」 로 훑는다 | 판정이 판정 중에 지워진 글에 쓰는 것으로, 또는 처음 넣은 판정이 실패로만 되돌아가는 것으로 읽히는 현재형이 없다. 걸린 것은 앞 판의 인용과 그날의 기록이다 |
 | sp-docs 의 `git diff --cached --name-only` | `docs/checklist.md`·`domain-model.md`·`nfr.md`·`plan/phase1.md`·`plan/phase2-board.md`·`plan/phase2-frontend-integration.md`·`requirements/board.md` 다 |
 | 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-14 다. CR 이 없다 |
@@ -6451,6 +6451,84 @@ H2 프로브와 변이의 결과는 sp-board 의 `LikeService`·`PostRepository`
 | 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조·안인 것은 뺀다 |
 | 이 항목이 더한 링크를 열어 가리킨 내용이 그 대상에 있는지 본다 — `tools/check_refs.py` 는 있음만 보고 옳은 절인지는 보지 않는다([../process/review-policy.md §8](../process/review-policy.md)) | 가리킨 내용이 그 대상에 있다 |
 | sp-docs 의 `git diff --cached --name-only` | `docs/checklist.md`·`plan/phase1.md`·`plan/phase2-frontend-integration.md` 다 |
+| 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-15 다. CR 이 없다 |
+
+### D-63 지난 리뷰들이 남긴 문서의 작은 어긋남 — 정본은 지금에 맞추고, 기록은 적은 날 이미 거짓이던 문장만 고친다 [정본 개정]
+
+| | |
+| --- | --- |
+| 저장소 | `yuno110/sp-docs` |
+| 의존 | 없다. 1차 완료와 무관하다([../docs/checklist.md](../docs/checklist.md)의 머리). 위 D-55·D-57·D-58·D-60·D-62 가 쓴 문서에 남은 어긋남이고, 리뷰들이 nit 로 남겼다. 코드 저장소는 읽기만 했다 |
+| 참조 | [../process/review-policy.md §7](../process/review-policy.md)·§8·§8.1, [../requirements/member.md §6.0](../requirements/member.md), [../requirements/board.md §9.2](../requirements/board.md)·§9.3, [../api-contract.md §4.8](../api-contract.md), [../domain-model.md §2.2](../domain-model.md), [../tech-stack.md §2.1](../tech-stack.md), [phase2-auth-member.md](phase2-auth-member.md)의 AU-34·AU-35·AU-37·M-26, [phase2-board.md](phase2-board.md)의 B-42·B-43, [phase2-frontend-integration.md](phase2-frontend-integration.md)의 F-19, D-29·D-32·D-34·D-56 |
+
+**오케스트레이터가 2026-12-15 에 열었다.** 동작을 바꾸지 않는 문서 개정이다 — 위 D-29·D-32·D-38 과 같은 종류다. 지난 리뷰들이 nit 로 남긴 자리를 오케스트레이터가 모아 넘겼고, 이 개정이 자리마다 정본·코드·커밋으로 다시 확인해 고칠지 둘지를 아래 원칙으로 정했다. 코드 항목은 세우지 않는다.
+
+**무엇이 낡았나**(sp-docs `da9f619` 와 sp-auth `582a1e8`·sp-member `6c169d0`·sp-board `9b87421`·sp-frontend `03e04fb` 를 읽었다. 언제부터인지는 그 저장소들의 `git log`·`git show` 로 보았다)
+1. **AU-34 변이 표의 「필터의 네 줄」**([phase2-auth-member.md](phase2-auth-member.md)) — 「필터의 헤더를 `BearerTokenAuthenticationEntryPoint`(기본 설정)에 맡긴다」 행이다. 그 행을 적은 판(위 D-55 의 커밋 `692ebe6`)에서도 AU-34 의 「줄을 고른 까닭」 은 필터의 줄을 다섯째 줄(내장 서버 줄)까지 셌다 — 수가 처음부터 맞지 않았다. 그 변이에서 그 줄들이 빨갛다는 주장은 참이다. 그 행의 「(쟀다)」 는 위 D-55 의 헤더 관측(그 절의 「Spring 의 Bearer 진입점」)에서 따라 나오고, 내장 서버 줄에서 그 변이를 잰 것은 AU-34 의 구현과 리뷰다 — 그 변이를 넣자 내장 서버 줄까지 필터가 낸 401 의 줄이 모두 빨갰다(세션 scratchpad 의 `au34/logs/`·`au34-review1/logs/` — 저장소에 없다)
+2. **[../requirements/member.md §6.0](../requirements/member.md)의 「같은」 줄의 끝 문장**(위 D-57 이 썼다) — 「재확인이 없으면 대소문자나 끝 공백만 다른 값이 행을 찾고도 …」 는 두 경우를 한 길로 적었다. 같은 판이 두 열을 `ascii_bin` 으로 정했고(`V10` — sp-auth `d36d98d`), 이진 콜레이션에서 대소문자만 다른 값으로는 행을 찾지 못한다 — 그 길에 드는 것은 PAD SPACE 로 행을 찾는 끝 공백만 다른 값이다(둘 다 문서 읽기 — [../domain-model.md §2.2](../domain-model.md)). 대소문자만 다른 값이 그 길에 드는 것은 콜레이션이 대소문자를 가리지 않을 때다 — D-57 의 리뷰가 H2 에서 그렇게 재현했다. sp-auth `582a1e8` 의 `AuthService.reissue` 의 주석은 「콜레이션에 따라」 로 둘을 가른다(코드 읽기)
+3. **AU-35 변이 표의 「재지 않았다」 와 측정 표시가 없는 줄**([phase2-auth-member.md](phase2-auth-member.md)) — AU-35 의 구현과 리뷰가 그 변이들을 그 항목의 테스트로 쟀다(세션 scratchpad 의 `au35/logs/`·`au35-review1/` — 저장소에 없다. sp-auth `d36d98d` 의 커밋 메시지는 변이의 결과를 적지 않는다). 그 표의 표시는 표 앞 문단이 D-57 과 그 리뷰의 측정으로 정의한다 — 「재지 않았다」 와 측정 표시가 없는 줄은 그때 재지 않았다는 뜻이고 지금도 참이다
+4. **위 D-58 절의 「두 정의의 변이 표가 이것을 옮긴다」·「M-26 의 변이 표가 이것을 옮긴다」**(그 절의 「읽은 것과 잰 것」 의 변이 줄과 member 의 테스트 줄의 끝) — 그 줄들이 적은 꼴 가운데 앞부분만 견주는 꼴(`startsWith`)과 포함만 보는 꼴(`contains`)은 AU-37·B-42·M-26 의 변이 표에 행이 없고 AU-37·M-26 의 「줄을 고른 까닭」 에만 있다. 세 정의는 D-58 의 커밋(`9fec9e3`) 뒤로 바뀌지 않았다 — 처음부터 어긋났다. 같은 꼴의 문장(「… 변이 표가 이것을 옮긴다」·「… 변이표가 적는다」)을 위 D-55~D-62 에서 훑었다 — 어긋난 것은 이 두 자리다
+5. **B-42 의 정의**([phase2-board.md](phase2-board.md))
+   - (가) 변이 문단은 `Jwt#getIssuer()` 로 견주는 꼴을 쓰라고 적고, board 에서 재었는지는 적지 않는다 — `BadJwtException` 을 던지는 검증기만 「board 에서 재지 않았다」 로 적는다. 위 D-58 의 변이 줄은 그 꼴을 auth 에서 쟀다고 적는다(「(auth)」). B-42 의 구현과 리뷰는 board 에서 그 꼴을 쟀다(세션 scratchpad 의 `b42/logs/`·`b42-review1/logs/` — 저장소에 없다)
+   - (나) 산출물의 주석 줄이 `LikeController` 의 javadoc 을 [../tech-stack.md §2.1](../tech-stack.md)의 board 전제와 「같은 문장이다」 로 적었다. sp-board `4d87502` 의 그 javadoc 은 「`.authenticated()` 만 걸린 핸들러에서는 `sub`·`role` 이 계약 밖인 토큰이 통과한다」 이고, 그 블록인용은 「`.authenticated()` 만 걸린 핸들러가 `@CurrentMember` 없이 생기면 `role`·`sub` 가 빠진 토큰이 통과한다」 다 — 같은 전제이고 글자가 다르다. B-42 를 세운 판(`9fec9e3`)과 그 앞 판에서도 그랬다 — 처음부터 어긋났다
+   - (다) 같은 줄의 「가드가 늘어 낡으므로 지금의 가드에 맞춘다」 는 새 수(예: 세 가드뿐)를 부를 수 있는 말이다. B-42 의 구현은 그 javadoc 을 수 없이 성질로 적었다(sp-board `b43792c` 의 `JwtAuthenticationTest` — 「`CurrentMemberArgumentResolver` 의 claim 가드다」)
+6. **B-43 의 머리와 [../requirements/board.md §9.2](../requirements/board.md)·[../api-contract.md §4.8](../api-contract.md)**
+   - B-43 의 머리(위 D-60 이 썼다)는 교착 예외를 「고친 뒤에는 진 요청이 500 `C005` 일 것이다(추론 — …)」 로 적고 DB 를 가르지 않았다 — 그 머리의 H2 측정은 지금 코드의 것(「지금 코드는 셋 다 404 였고」)뿐이었다. 같은 판의 위 D-60 은 H2 에서 고친 시험판이 그 경우에 셋 다 404 이고 교착이 없었다고 적고(「닫는 모양」), 그 절의 「남는 위험 하나가 넓어진다」 와 [../requirements/board.md §9.3](../requirements/board.md)의 D-24 블록인용도 H2 의 404 를 함께 적는다 — 처음부터 어긋났다. B-43 의 테스트는 H2 에서 돈다. 같은 말을 적은 [phase2-frontend-integration.md §1.1](phase2-frontend-integration.md)의 결함 수정 줄(「진 요청은 판정의 다른 교착처럼 500 `C005` 일 것이다」)은 화면이 닿는 실서버의 일이라 그대로 참이다
+   - §9.2 의 표 아래 「집계되지 않은 조회도 200 이고 그때의 값을 돌려준다」 는 위 D-60 이 그 표에 더한 행 — 판정이 세기 전에 그 글이 지워진 조회는 집계하지 않고 응답은 404 `P001` — 과 어긋나고, 그 행 밖에서도 맞지 않는다 — 404 판정 뒤 응답을 읽기 전에 그 글이 지워진 조회는 집계와 무관하게 404 `P001` 이다. 세지 않는 조회(예: 24시간 안의 재조회)와 판정이 센 뒤의 삭제는 응답의 읽기가 그것을 낸다 — sp-board `9b87421` 의 `PostService.getDetail` 이 404 판정·판정·응답의 읽기를 차례로 하고, 응답의 읽기(`PostReader.getActiveById`)는 지워지지 않은 글만 찾아 없으면 `P001` 을 던진다(코드 읽기). [../api-contract.md §4.8](../api-contract.md)의 「24시간 안의 재조회는 집계하지 않고 지금의 값을 돌려준다」 도 같은 꼴이다. 그 행 밖의 경우와 §4.8 은 이 개정의 리뷰 1라운드 뒤에 더했다
+7. **위 D-60 절의 검증표의 「`tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다」** — 2026-12-12 `D-56`(`69fb62f`) 뒤로 그 도구는 라벨에 절 번호가 없는 링크의 대상도 본다(그 도구의 머리 주석, [../process/review-policy.md §8](../process/review-policy.md)의 표). D-60 의 커밋(`8930240`, 2026-12-14)은 그 뒤라 처음부터 거짓이었다. 같은 뜻의 문장(「절 번호가 없는 링크를 보지 않는다」·「라벨에 `§` 가 없는 링크를 건너뛴다」 꼴)을 훑었다 — 위 D-04·D-08·D-34~D-54 절의 것은 모두 D-56 앞에 커밋돼 그때의 도구에 참이었고, 위 D-56 절의 것은 앞 도구를 적은 과거형이다. 그 뒤의 D-61·D-62 는 「있음만 보고 옳은 절인지는 보지 않는다」 로 적었다
+8. **F-19 의 완료 기준의 끝 줄의 「그 절의 절차로」**([phase2-frontend-integration.md](phase2-frontend-integration.md), 위 D-62 의 재리뷰가 남긴 nit) — 앞 문장이 sp-frontend `README.md` 의 부모 절 「실제 서비스와의 e2e」 를 가리켜, 「그 절」 이 그 부모 절로도 하위 절 「e2e 가 남긴 데이터」 로도 읽힌다. DB 의 행을 정리하는 절차는 그 하위 절에 있고 그 하위 절은 부모 절 안에 있다(sp-frontend `149eb4c`·`03e04fb` 의 `README.md`) — 어느 쪽으로 읽어도 그 절차에 닿는다
+
+**정한 것 — 원칙**(이 개정이 정했다 — 위 D-29·D-32·D-34 의 선례를 따른다)
+- **정본과 살아 있는 계획의 문장은 지금 사실과 어긋나면 고친다** — 지금을 말하는 문서다. 뜻을 바꾼 자리에는 앞 판을 짧게 남긴다 — 위 D-29·D-32·D-58 이 정본에 앞 판을 남긴 꼴이다
+- **지난 D 절과 `done` 항목의 정의는 그날의 기록이다 — 그날 참이던 문장은 그 뒤의 사실로 낡아도 둔다.** 위 D-29·D-32·D-34 가 `done` 항목의 「I-14 가 잰다」 같은 문장을 정의 시점의 문장이라 둔 것, D-57·D-59·D-60·D-61 의 「그날의 기록이다」 와 D-61·D-62 의 「그날의 항목 정의다」 와 같다. 구현과 리뷰가 그 뒤에 잰 것도 `done` 항목의 정의에 옮겨 적지 않는다 — 위 D-32 가 AU-25·M-17 의 본문에 블록인용을 붙이지 않은 것과 같고, 구현 리뷰의 결과는 수정 워커에게 가고 통과하면 끝난다([../process/review-policy.md §7](../process/review-policy.md))
+- **그 기록 안에서도 적은 날에 이미 거짓이던 문장은 고친다** — 같은 판의 다른 자리나 그 전에 선 사실과 어긋난 문장이다. 위 D-29 가 D-26 절의 참조와 산출물을 그 자리에서 고쳤고, D-29·D-32·D-34 가 `done` 항목의 표와 문구를 고쳤다. D 절은 그 자리에서 고치고 앞 판은 이 절이 적는다. `done` 항목은 고친 뒤 블록인용에 날짜·`D-63`·무엇을 왜·앞 판과 「판정을 뒤집지 않는다」 를 단다(위 D-34 의 「블록인용의 꼴」)
+- **그날 거짓이 아니던 모호함과 빠진 표시는 기록이라 둔다** — 위 D-32 가 I-15 정의의 바인드 로거 문장을 참이라 그대로 둔 것과 같다. 고치면 그날 쓴 정의를 다시 쓰게 된다
+
+**정한 것 — 자리마다**
+1. **고친다** — 처음부터 맞지 않던 수다. 수를 걷고 「필터가 낸 401 의 줄」 로 적었다. AU-34 는 `done` 이라 그 변이 표 뒤에 블록인용을 달았다
+2. **고친다** — 정본이다. 두 경우를 갈라 적었다 — 이진 콜레이션에서 재확인이 막는 것은 끝 공백만 다른 값이고(추론), 대소문자만 다른 값은 콜레이션이 대소문자를 가리지 않을 때 그 길에 든다. 앞 판을 그 줄에 남겼다
+3. **기록이라 둔다** — 그 표시는 표 앞 문단의 정의대로 지금도 참이고 AU-35 는 `done` 이다. 구현과 리뷰가 잰 것을 옮겨 적지 않는다(위 원칙)
+4. **고친다** — D 절이지만 처음부터 거짓이다. 두 자리의 끝에 앞부분만·포함만 견주는 꼴은 변이 표가 아니라 「줄을 고른 까닭」 이 옮긴다고 더했다. 앞 판은 「두 정의의 변이 표가 이것을 옮긴다」·「M-26 의 변이 표가 이것을 옮긴다」 로 끝났다
+5. (가) **기록이라 둔다** — 거짓이 아니다. D-58 이 board 에서 그 꼴을 재지 않았다는 것은 위 D-58 의 변이 줄(「(auth)」)이 적는다. (나) **고친다** — 처음부터 거짓이다. 「같은 전제를 적은 문장이다」 로 고치고 B-42 의 변이 표 뒤에 블록인용을 달았다. (다) **기록이라 둔다** — 거짓이 아니고 이미 쓰인 지시다. 구현은 수 없이 성질로 적었다
+6. **고친다** — B-43 의 머리에 「실 MySQL 에서」 와 고친 시험판의 H2 측정을 더하고 그 변이 표 뒤에 블록인용을 달았다. §9.2 와 §4.8 은 정본이라 위 원칙대로 지금 사실에 맞춘다 — §4.8 은 위 D-60 이 「고치지 않는 자리」 로 둔 절이고, D-60 의 그 줄은 그날의 기록이라 둔다. 각 자리에 404 판정 뒤 응답을 읽기 전에 그 글이 지워진 조회는 집계와 무관하게 404 `P001` 이라는 단서와 앞 판을 적었다
+7. **고친다** — 위 D-60 절의 그 줄에서 거짓인 구절을 뺐다. 그 줄의 확인과 기대는 그대로다 — 그날 한 일이다. 앞 판은 「이 항목이 더한 링크를 연다 — `tools/check_refs.py` 는 절 번호가 없는 링크를 보지 않는다」 였다. 위 D-04·D-08·D-34~D-54 절의 같은 뜻의 문장은 기록이라 둔다
+8. **기록이라 둔다** — F-19 는 `done` 이고, 어느 쪽으로 읽어도 같은 절차에 닿아 거짓이 아니다. 위 D-62 의 「정한 것」 은 DB 의 행과 그 정리 절차를 「e2e 가 남긴 데이터」 로 적는다
+
+**다루지 않는다** — 코드 저장소의 문장(리뷰들이 남긴 관찰이다). 예: sp-auth `afb410e` 가 더한 `AuthService` 의 javadoc 「그 값으로 행을 찾으면 응답이 500 이 된다」 와 `RefreshTokenRepository` 의 javadoc 「넘기면 조회가 예외로 끝난다」 가 실 MySQL 의 일이라는 것을 밝히지 않는다 — H2 는 그 비교를 받는다(위 D-59). sp-auth `d36d98d` 가 더한 `AuthServiceTest` 의 `회전_뒤_만료_시각의_직전_토큰은_A002` 의 판정 시각을 1초 늦출지. sp-board `b43792c` 가 더한 `TestTokenFactory.tokenIssuedBy` 의 javadoc 문구. 정의 없이 코드 저장소를 고치지 않는다(sp-docs `CLAUDE.md` 의 「고치지 않는 것」) — 다음에 그 파일을 고치는 항목이나 따로 세운 항목의 후보다.
+
+**고친 것**
+- [phase2-auth-member.md](phase2-auth-member.md) — AU-34 의 변이 표의 한 칸과 그 표 뒤의 블록인용(1)
+- [phase2-board.md](phase2-board.md) — B-42 의 산출물의 주석 줄과 그 변이 표 뒤의 블록인용(5 의 나), B-43 의 머리 문단과 그 변이 표 뒤의 블록인용(6)
+- [../requirements/member.md](../requirements/member.md) — §6.0 의 「같은」 줄의 끝(2)
+- [../requirements/board.md](../requirements/board.md) — §9.2 의 `viewCount` 줄(6)
+- [../api-contract.md](../api-contract.md) — §4.8 의 `viewCount` 문단(6)
+- 이 문서 — 위 D-58 절의 두 줄의 끝(4), 위 D-60 절의 검증표의 링크 줄(7), 이 절
+- [../docs/checklist.md](../docs/checklist.md) — `D-63` 줄(`review`)과 머리의 범위·생긴 까닭. 코드 저장소는 고치지 않았다
+
+**완료 기준**
+- [ ] 자리마다 처분(고친다·기록이라 둔다)과 까닭이 이 절에 있고, 원칙이 선례를 가리킨다
+- [ ] 기록(지난 D 절·`done` 항목)에서 고친 자리는 적은 날에 이미 어긋났다는 것이 그 판의 글자나 커밋으로 확인된다 — 1 은 `692ebe6`, 4·5 의 나는 `9fec9e3`, 6 의 B-43 과 7 은 `8930240`
+- [ ] `done` 항목의 고친 자리 뒤에 블록인용(날짜·`D-63`·무엇을 왜·앞 판·「판정을 뒤집지 않는다」)이 있고, 정본의 고친 자리에 앞 판이 있다
+- [ ] 동작을 바꾸는 문장과 코드 항목이 없다. 코드 저장소를 고치지 않는다
+- [ ] 이 변경이 거짓으로 만드는 문장이 남지 않는다 — **근거의 모양으로 훑는다**([../process/review-policy.md §8.1](../process/review-policy.md))
+- [ ] 정본 산문 규칙([../process/review-policy.md §8.1](../process/review-policy.md))을 지킨다. `tools/check_refs.py` 통과
+
+**검증**
+
+| 확인 | 기대 |
+| --- | --- |
+| `python -X utf8 tools/check_refs.py` | 종료 코드 0, `version bumps: OK` |
+| 1 을 `692ebe6` 의 AU-34·D-55 절과 대조한다 | 진입점을 맡기는 행이 「필터의 네 줄」 이고, 같은 판의 「줄을 고른 까닭」 에 다섯째 줄이 있다. 그 행의 「(쟀다)」 를 변이 문단이 D-55 의 측정으로 정의하고, D-55 절의 「Spring 의 Bearer 진입점」 이 그 헤더를 적는다 |
+| 2 를 sp-auth `d36d98d` 의 `V10` 과 [../domain-model.md §2.2](../domain-model.md)와 대조한다 | 두 열이 `ascii_bin` 이다. 이진 콜레이션은 대소문자를 가르고 끝 공백은 PAD SPACE 라 가리지 않을 것이라고 문서 읽기로 적혀 있다 |
+| 4 를 `9fec9e3` 과 그 뒤의 AU-37·B-42·M-26 과 대조한다 | 변이 표에 앞부분만·포함만 견주는 행이 없고 AU-37·M-26 의 「줄을 고른 까닭」 에 있다. 세 정의가 그 뒤로 바뀌지 않았다 |
+| 5 의 나를 sp-board `4d87502` 의 `LikeController` 와 `9fec9e3` 의 [../tech-stack.md §2.1](../tech-stack.md)과 대조한다 | 두 문장의 글자가 다르다 |
+| 6 을 `8930240` 의 D-60 절·B-43·[../requirements/board.md §9.2](../requirements/board.md)·§9.3 과 대조한다 | 고친 시험판의 H2 404(교착 없음)는 D-60 의 「닫는 모양」 에 있고 B-43 의 머리에는 지금 코드의 것만 있었다. D-60 의 「남는 위험 하나가 넓어진다」 와 §9.3 의 D-24 블록인용은 500 의 추론과 H2 의 404 를 함께 적는다. §9.2 의 표에 지워진 글의 행이 있다 |
+| 6 의 집계되지 않은 조회를 sp-board `9b87421` 의 `PostService.getDetail`·`PostReader.getActiveById`·`ViewCountJudge.judge` 와 대조한다 | 404 판정·판정·응답의 읽기가 차례로 끝난다. 판정은 세는 경로의 +1 에서만 글을 보고, 응답의 읽기는 지워지지 않은 글만 찾아 없으면 `P001` 을 던진다 |
+| 7 을 `tools/check_refs.py` 의 머리 주석, [../process/review-policy.md §8](../process/review-policy.md)의 표, 같은 뜻의 문장을 가진 D 절들의 커밋 날짜(`git log`)와 대조한다 | D-56 뒤로 도구가 라벨에 절 번호가 없는 링크도 본다. 그 문장을 가진 절 가운데 이 절 말고 D-56 뒤에 커밋된 것은 D-60 이다 |
+| 이 항목과 고친 문서가 「」 로 인용한 글자를 원문과 대조한다 | 원문에 있다. 인용이 아니라 이름·강조·안인 것은 뺀다 |
+| 이 항목이 더한 링크를 열어 가리킨 내용이 그 대상에 있는지 본다 — `tools/check_refs.py` 는 있음만 보고 옳은 절인지는 보지 않는다([../process/review-policy.md §8](../process/review-policy.md)) | 가리킨 내용이 그 대상에 있다 |
+| sp-docs 를 「필터의 네 줄」·「재확인이 없으면」·「변이 표가 이것을 옮긴다」·「같은 문장이다」·「진 요청」·「집계되지 않은 조회도」·「지금의 값을 돌려준다」·「절 번호가 없는 링크」 로 훑는다 | 걸린 것은 고친 자리, 위 「정한 것」 이 기록이라 둔 자리, 앞 판의 인용, 이 절, 그리고 참인 문장이다 |
+| sp-docs 의 `git diff --cached --name-only` | `api-contract.md`·`docs/checklist.md`·`plan/phase1.md`·`plan/phase2-auth-member.md`·`plan/phase2-board.md`·`requirements/board.md`·`requirements/member.md` 다 |
 | 이 항목이 고친 개정 대상의 front matter 와 줄끝 | `version` 이 하나 오르고 `updated` 가 2026-12-15 다. CR 이 없다 |
 
 ---

@@ -2,8 +2,8 @@
 title: 2차 작업 계획 — auth·member 기능 확장
 type: plan
 status: living
-version: v27
-updated: 2026-12-14
+version: v28
+updated: 2026-12-15
 read_when: "2차 기능 확장의 auth·member 작업 항목(AU-12 부터·M-14 부터)의 범위·의존·마이그레이션 번호·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 담당 저장소의 checklist.md 를 본다"
 related: [phase2.md, phase1.md, integration.md, ../requirements/member.md, ../domain-model.md, ../api-contract.md, ../security.md, ../conventions.md, ../tech-stack.md]
 ---
@@ -1670,9 +1670,11 @@ logback-spring.xml
 | 처리기가 403 에 싣는다 — 예: 403 인 `BusinessException` 에 `insufficient_scope` 를 싣는다 | 처리기의 403 줄 — 그 응답에만 실렸다(쟀다) |
 | 대응표에 다른 코드를 넣는다 — 예: `A004` 에 `insufficient_scope` | 대응표의 값 줄 — HTTP 의 줄은 모두 그대로였다(쟀다) |
 | `A001` 에도 `error="invalid_token"` 을 싣는다 | 첫째 줄·대응표의 값 줄(쟀다) |
-| 필터의 헤더를 `BearerTokenAuthenticationEntryPoint`(기본 설정)에 맡긴다 | 필터의 네 줄 — 맨 `Bearer` 와 `error_description`·`error_uri` 가 실렸다(쟀다) |
+| 필터의 헤더를 `BearerTokenAuthenticationEntryPoint`(기본 설정)에 맡긴다 | 필터가 낸 401 의 줄 — 맨 `Bearer` 와 `error_description`·`error_uri` 가 실렸다(쟀다) |
 | 진입점이 본문을 쓴 뒤에 헤더를 단다 | 내장 서버 줄 — MockMvc 의 줄은 녹색이었다(리뷰 3라운드가 쟀다) |
 | 하위형의 갈래가 로그를 `error` 로 남긴다 | 처리기 줄(재지 않았다) |
+
+> **2026-12-15 `D-63` 이 위 변이 표의 「필터의 헤더를 `BearerTokenAuthenticationEntryPoint`(기본 설정)에 맡긴다」 행에서 줄의 수를 걷었다**(앞 판은 「필터의 네 줄」). 그 행을 적은 판에도 필터가 낸 401 의 줄에는 위 「줄을 고른 까닭」 의 다섯째 줄(내장 서버 줄)이 있었다. **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ### AU-35 Refresh Token 을 JWT 가 아닌 난수로 발급하고 재발급은 저장값으로 판정한다 [결함 수정]
 

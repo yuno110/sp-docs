@@ -2,8 +2,8 @@
 title: 2차 board 작업 계획
 type: plan
 status: living
-version: v29
-updated: 2026-12-14
+version: v30
+updated: 2026-12-15
 read_when: "2차 기능 확장의 board 작업 항목(B-14 부터)의 범위·의존·완료 기준을 확인하거나 다음 할 일을 고를 때. 상태는 sp-board 의 docs/checklist.md 를 본다"
 related: [phase2.md, phase1.md, phase2-auth-member.md, phase2-frontend-integration.md, ../requirements/board.md, ../domain-model.md, ../api-contract.md, ../nfr.md]
 ---
@@ -1672,7 +1672,7 @@ DELETE /posts/{id}  한 트랜잭션
 - 계약값 — main 코드의 한 곳에 둔다. 테스트는 리터럴로 서명한다 — `TestTokenFactory` 의 javadoc(`TestTokenFactory.java:48`~`:54`)이 그 까닭을 적는다. 자리와 이름은 구현이 고른다
 - 디코더는 그대로다 — 검증기 빈을 더하지 않는다. `JwtDecoderValidatorsTest` 의 기동된 디코더 줄(`JwtDecoderValidatorsTest.java:92`~`:104`)이 그것을 고정한다
 - 검증표의 자리 — `@CurrentMember` 의 줄은 `JwtAuthenticationTest` 에(B-41 의 `인자_해석이_거부한_401_도_챌린지를_싣는다` — `JwtAuthenticationTest.java:533`~`:551` 가 같은 꼴이다), 선택적 해석의 줄은 `OptionalCurrentMemberArgumentResolverTest` 의 `claim_계약_위반은_A002`(`:148`~`:176` — 두 인자 해석을 지나 거부한 자리를 보고 본문을 바이트로 견준다)의 인자(`contractViolations`, `:199`~`:207`)에 두기를 권한다. 토큰은 `TestTokenFactory` 에 `iss` 를 고르는 메서드를 더해 만든다 — 지금의 `sign`(`:144`~`:158`)은 `iss` 를 계약값으로 못박는다. 고르는 것은 구현이다
-- 주석 — `sub`·`role` 만 적은 자리에 `iss` 를 더한다: `CurrentMemberArgumentResolver.java:23`~`:28`·`:55`~`:57`, `OptionalCurrentMemberArgumentResolver.java:25`~`:26` 의 표의 줄, `OptionalCurrentMemberArgumentResolverTest.java:199` 의 javadoc, `LikeController.java:22`~`:25` 의 javadoc(「`.authenticated()` 만 걸린 핸들러에서는 `sub`·`role` 이 계약 밖인 토큰이 통과한다」 — [../tech-stack.md §2.1](../tech-stack.md)의 board 전제와 같은 문장이다). `JwtAuthenticationTest.java:403`~`:408` 의 javadoc 은 그 상황을 드러내는 지점을 리졸버의 「두 가드뿐」 이라 적는다 — 가드가 늘어 낡으므로 지금의 가드에 맞춘다. `JwtAuthenticationTest.java:320`~`:321` 의 「발급은 auth 하나이고 검증은 member·board 둘이므로 (sp-docs/api-contract.md §6)」 — 그 절의 문장을 2026-12-14 `D-58` 이 고쳤다(검증은 세 서비스가 한다). 그 절의 지금 문장에 맞춘다
+- 주석 — `sub`·`role` 만 적은 자리에 `iss` 를 더한다: `CurrentMemberArgumentResolver.java:23`~`:28`·`:55`~`:57`, `OptionalCurrentMemberArgumentResolver.java:25`~`:26` 의 표의 줄, `OptionalCurrentMemberArgumentResolverTest.java:199` 의 javadoc, `LikeController.java:22`~`:25` 의 javadoc(「`.authenticated()` 만 걸린 핸들러에서는 `sub`·`role` 이 계약 밖인 토큰이 통과한다」 — [../tech-stack.md §2.1](../tech-stack.md)의 board 전제와 같은 전제를 적은 문장이다). `JwtAuthenticationTest.java:403`~`:408` 의 javadoc 은 그 상황을 드러내는 지점을 리졸버의 「두 가드뿐」 이라 적는다 — 가드가 늘어 낡으므로 지금의 가드에 맞춘다. `JwtAuthenticationTest.java:320`~`:321` 의 「발급은 auth 하나이고 검증은 member·board 둘이므로 (sp-docs/api-contract.md §6)」 — 그 절의 문장을 2026-12-14 `D-58` 이 고쳤다(검증은 세 서비스가 한다). 그 절의 지금 문장에 맞춘다
 
 **완료 기준**
 - [ ] **auth 의 그 항목의 완료 기준을 board 에서 지킨다** — 「`@CurrentAccount` 를 받는 경로」 는 `@CurrentMember`·`@OptionalCurrentMember` 를 받는 경로로, `JwtConfigTest` 는 `JwtDecoderValidatorsTest` 로, `TokenAuthenticationException` 은 `BusinessException` 으로, 주석만 고치는 파일은 `OptionalCurrentMemberArgumentResolver`·`LikeController` 로 읽는다. 「무인증 경로의 응답은 그대로다」 에서 `@OptionalCurrentMember` 를 받는 상세 조회는 뺀다 — 그 응답은 이 항목이 바꾼다. 「빨강을 보인다」 의 고치기 전은 sp-board `4d87502` 그대로다
@@ -1692,6 +1692,8 @@ DELETE /posts/{id}  한 트랜잭션
 | `@CurrentMember` 의 `resolveArgument` 에서만 본다 | 선택적 해석의 줄 — 그 리졸버가 그 토큰을 받았다(쟀다) |
 | 선택적 해석이 그 거부를 `null` 로 낮춘다 | 선택적 해석의 줄 — 익명으로 200 이었다(쟀다) |
 
+> **2026-12-15 `D-63` 이 위 산출물의 주석 줄에서 「같은 문장이다」 를 「같은 전제를 적은 문장이다」 로 고쳤다.** 그 javadoc(sp-board `4d87502`)은 「`sub`·`role` 이 계약 밖인 토큰이 통과한다」 이고 [../tech-stack.md §2.1](../tech-stack.md)의 board 전제 블록인용은 「`role`·`sub` 가 빠진 토큰이 통과한다」 다 — 이 항목을 세운 판에도 글자가 달랐다. **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
+
 ### B-43 조회수 판정이 판정 중에 지워진 글에 쓰지 않는다 — +1 의 글 조건과 0행의 되돌림 [결함 수정]
 
 | | |
@@ -1703,7 +1705,7 @@ DELETE /posts/{id}  한 트랜잭션
 | 마이그레이션 | 없음 |
 | 참조 | [../requirements/board.md §9.3](../requirements/board.md)·§9.2, [../domain-model.md §4.5](../domain-model.md)·§6·§6.2, [../process/review-policy.md §4.1](../process/review-policy.md), [phase1.md](phase1.md) D-60·D-24·B-11, 이 문서의 B-21·B-25·B-38·B-40 |
 
-**2026-12-14 `D-60` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) 조회수 판정의 창 — 404 판정 뒤 판정이 세기 전에 그 글이 지워진다 — 을 닫기로 정했다([../requirements/board.md §9.3](../requirements/board.md)의 +1 행과 표 아래 문단, [../domain-model.md §4.5](../domain-model.md)). 잰 것은 D-60 이 갖는다. **응답은 바뀌지 않는다** — 그 경합의 상세 조회는 지금도 404 `P001` 이다. 같은 키로 셋 이상이 처음 보는 중에 그 글이 지워진 교착은 예외다 — 지금 코드는 셋 다 404 였고(H2 — D-60 이 쟀다) 고친 뒤에는 진 요청이 500 `C005` 일 것이다(추론 — [../requirements/board.md §9.3](../requirements/board.md)의 D-24 블록인용의 「남는 위험」). 바뀌는 것은 지워진 글에 남던 판정 행·기준 시각·`view_count` 다. B-21 의 판정을 고친다 — 판정의 차례와 B-25 의 격리 수준, UNIQUE 충돌의 처리는 그대로이고 B-21·B-25 의 완료 기준을 깨지 않는다.
+**2026-12-14 `D-60` 이 세웠다.** 오케스트레이터가 그날(사용자가 맡겼다) 조회수 판정의 창 — 404 판정 뒤 판정이 세기 전에 그 글이 지워진다 — 을 닫기로 정했다([../requirements/board.md §9.3](../requirements/board.md)의 +1 행과 표 아래 문단, [../domain-model.md §4.5](../domain-model.md)). 잰 것은 D-60 이 갖는다. **응답은 바뀌지 않는다** — 그 경합의 상세 조회는 지금도 404 `P001` 이다. 같은 키로 셋 이상이 처음 보는 중에 그 글이 지워진 교착은 예외다 — 지금 코드는 셋 다 404 였고(H2 — D-60 이 쟀다) 고친 뒤에는 실 MySQL 에서 진 요청이 500 `C005` 일 것이다(추론 — [../requirements/board.md §9.3](../requirements/board.md)의 D-24 블록인용의 「남는 위험」. H2 에서는 고친 시험판도 셋 다 404 였고 교착이 없었다 — D-60 이 쟀다). 바뀌는 것은 지워진 글에 남던 판정 행·기준 시각·`view_count` 다. B-21 의 판정을 고친다 — 판정의 차례와 B-25 의 격리 수준, UNIQUE 충돌의 처리는 그대로이고 B-21·B-25 의 완료 기준을 깨지 않는다.
 
 **무엇이 틀렸나**(sp-board `b43792c` — D-60 이 사본에서 쟀다)
 - **판정이 글의 삭제를 보지 않는다** — 상세 조회는 404 판정(`PostService.java:214`)·판정(`:217`)·응답의 읽기(`:220`~`:221`)를 트랜잭션을 나눠 차례로 끝낸다. 404 판정은 잠그지 않는 읽기다(`PostReader.java:42`~`:46` 의 `existsByIdAndDeletedFalse`). 판정(`ViewCountJudge.java:114`~`:132`)의 +1(`PostRepository.java:235`~`:237`)에 글 조건이 없고, 그 javadoc(`:224`~`:226`)이 「상세 조회가 그 판정을 먼저 지난 뒤 조회수 판정이 이 문장을 발행한다」 를 까닭으로 든다. `getDetail` 의 javadoc(`PostService.java:203`~`:205`)이 그 창을 적는다
@@ -1765,6 +1767,8 @@ GET /posts/{id}
 | +1 에 조건을 두지 않고 +1 뒤에 잠그지 않는 읽기로 글을 다시 보아 지워졌으면 던진다 | 녹색 — H2 에서 404 이고 남는 것이 없다(쟀다) | 녹색(쟀다) | 녹색(쟀다) | 빨갛다 — `ViewCountJudgeTest` 의 넷(쟀다) |
 | +1 에 조건을 두지 않고 판정의 첫머리에서 글을 잠금 읽기로 본다 | 빨갛다 — 끼운 삭제가 판정의 잠금에 막혔다. ① 은 H2 의 잠금 대기 한도를 넘겨 실패했고 응답은 200, ③ 은 쓰지 못했다(쟀다) | 빨갛다 — ① 과 같다(쟀다) | 녹색(쟀다) | 빨갛다 — `ViewCountJudgeTest` 의 여섯과 동시 조회·끼워넣기·UNIQUE 충돌의 여섯 — 뒤의 것은 잠금 예외나 500 이었다(쟀다) |
 | 첫 조회의 +1 을 INSERT 앞으로 옮긴다 — 글 조건과 0행의 되돌림은 위 모양대로 둔다([phase1.md](phase1.md)의 D-60 의 「택하지 않은 것」) | 녹색(리뷰가 쟀다) | 녹색(리뷰가 쟀다) | 녹색(리뷰가 쟀다) | 빨갛다 — `ViewCountJudgeTest` 의 넷과 `PostServiceTest` 의 같은 키의 동시 첫 조회(리뷰가 쟀다) |
+
+> **2026-12-15 `D-63` 이 위 머리 문단의 교착 예외에 「실 MySQL 에서」 와 고친 시험판의 H2 측정을 더했다.** 앞 판은 「고친 뒤에는 진 요청이 500 `C005` 일 것이다」 로 DB 를 가르지 않았고 H2 의 측정은 지금 코드의 것만 적었는데, 이 항목을 세운 판의 [phase1.md](phase1.md) D-60 은 H2 에서 고친 시험판이 그 경우에 셋 다 404 이고 교착이 없었다고 적었다(그 절의 「닫는 모양」). **이 항목의 판정을 뒤집지 않는다**([../process/review-policy.md §8.1](../process/review-policy.md)).
 
 ## 4. 넘기는 것
 
